@@ -1,0 +1,220 @@
+const Users = require("../models/user/users");
+const UserOTP = require("../models/user/userOTP");
+const UserAuth = require("../models/user/userAuth");
+const sequelize = require("../models/index");
+const { Sequelize, QueryTypes, Op } = require("sequelize");
+
+class userRepository {
+  // Register a new user
+  async createUser(uuid, mobile, isCreator) {
+    try {
+      const result = await Users.create({
+        uuid: uuid,
+        mobile_no: mobile,
+        is_creator: isCreator,
+        created_by: uuid,
+        updated_by: uuid,
+      });
+      return result;
+    } catch (error) {
+      console.log(error);
+    }
+  }
+
+  // Update user auth
+  async updateUserAuth(user_id, token) {
+    let result;
+    result = await UserAuth.update(
+      { auth_token: token, status: 1 },
+      { where: { user_id: user_id } }
+    );
+    return result;
+  }
+
+  // Create user auth
+  async createUserAuth(user_id, uuid, token) {
+    const result = await UserAuth.create({
+      user_id: user_id,
+      uuid: uuid,
+      auth_token: token,
+    });
+    return result;
+  }
+
+  // Create user OTP
+  async updateUserOTP(user_id, uuid, OTP, OTPExpireTime) {
+    const result = await UserOTP.update(
+      {
+        otp_code: OTP,
+        expires_at: OTPExpireTime,
+      },
+      {
+        where: {
+          user_id: user_id,
+          uuid: uuid,
+        },
+      }
+    );
+    return result;
+  }
+
+  // Create user OTP
+  async createUserOTP(user_id, uuid, OTP, OTPExpireTime, token) {
+    const result = await UserOTP.create({
+      user_id: user_id,
+      uuid: uuid,
+      otp_code: OTP,
+      expires_at: OTPExpireTime,
+      auth_token: token,
+    });
+    return result;
+  }
+
+  // Find a user by mobile
+  async findUserByMobile(mobile_no) {
+    try {
+      // 2) Query
+      const user = await Users.findOne({
+        where: { mobile_no },
+        // attributes: ["user_id", "uuid", "mobile_no", "is_creator"], // optional: limit fields
+        // raw: true, // optional: return plain object
+      });
+
+      // 3) Return not found distinctly if you want
+      return user;
+    } catch (err) {
+      return { ok: false, error: sanitizeError(err) };
+    }
+  }
+
+  // Find a user by Auth Token
+  async findAuthByUserId(user_id) {
+    const authRecord = await UserAuth.findOne({
+      where: {
+        user_id: user_id,
+      },
+    });
+
+    return authRecord ? authRecord.toJSON() : null;
+  }
+
+  // Find a user by OTP
+  async findOTPByUserId(user_id, uuid) {
+    const otpRecord = await UserOTP.findOne({
+      where: {
+        user_id: user_id,
+        uuid: uuid,
+      },
+    });
+    return otpRecord ? otpRecord.toJSON() : null;
+  }
+
+  // Check user by Auth Token
+  async tokenCheck(authToken) {
+    const userAuth = await UserAuth.findOne({
+      where: {
+        auth_token: authToken,
+      },
+    });
+    return userAuth ? userAuth.toJSON() : null;
+  }
+
+  // Find a user by OTP
+  async validUserByOTP(mobile_no, otp) {
+    const user = await Users.findOne({
+      where: { mobile_no },
+    });
+
+    if (!user) {
+      return null;
+    }
+
+    const userId = user.user_id;
+    const userCode = user.uuid;
+
+    // Find OTP for the user
+    const userOtp = await UserOTP.findOne({
+      where: {
+        user_id: userId,
+        uuid: userCode,
+        otp_code: otp,
+      },
+    });
+    return userOtp ? userOtp.toJSON() : null;
+  }
+
+  // Verified a OTP by Mobile
+  async verifiedUserByOTP(mobile_no, otp, currentDateTime) {
+    const [update] = await Users.update(
+      { otp_verified: 1, updated_at: new Date() },
+      {
+        where: { mobile_no },
+      }
+    );
+
+    if (update) {
+      // Find the user by mobile
+      const user = await Users.findOne({
+        where: { mobile_no },
+      });
+
+      // Check if user exists
+      if (!user) {
+        return null;
+      }
+
+      const userId = user.user_id;
+      const userCode = user.uuid;
+
+      const userOtp = await UserOTP.findOne({
+        where: {
+          user_id: userId,
+          uuid: userCode,
+          otp_code: otp,
+          expires_at: { [Op.gt]: currentDateTime },
+        },
+      });
+
+      return userOtp ? userOtp.toJSON() : null;
+    }
+  }
+
+  // User Logout Token Delete
+  async tokenDelete(mobile_no, authToken, uuid) {
+    const rows = await UserAuth.destroy({
+      where: {
+        auth_token: authToken,
+        uuid: uuid,
+      },
+    });
+
+    if (rows) {
+      const update = await Users.update(
+        { otp_verified: 0 },
+        { where: { mobile_no: mobile_no } }
+      );
+      return update;
+    }
+  }
+
+  // User Soft Delete
+  async userSoftDelete(mobile_no, uuid) {
+    const update_user = await Users.update(
+      { is_deleted: 1, otp_verified: 0 },
+      { where: { mobile_no: mobile_no, uuid: uuid } }
+    );
+    return update_user;
+  }
+
+  async findUserByUUID(uuid) {
+    const userRecord = await Users.findOne({
+      where: {
+        uuid: uuid,
+      },
+    });
+
+    return userRecord ? userRecord.toJSON() : null;
+  }
+}
+
+module.exports = new userRepository();
