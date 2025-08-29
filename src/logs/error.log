@@ -42,3 +42,7 @@ notNull Violation: users.role cannot be null - Type: SequelizeValidationError - 
 2025-08-20T15:46:07.495Z - ERROR: creatorRepository.createViewer is not a function - Type: TypeError - Location: at exports.createCreator (D:\Glimz\backend\src\controllers\creatorController.js:49:45)
 2025-08-21T08:13:06.361Z - ERROR: sanitizeError is not defined - Type: ReferenceError - Location: at userRepository.findUserByMobile (D:\Glimz\backend\src\repositories\userRepository.js:86:34)
 2025-08-21T08:13:26.320Z - ERROR: sanitizeError is not defined - Type: ReferenceError - Location: at userRepository.findUserByMobile (D:\Glimz\backend\src\repositories\userRepository.js:86:34)
+2025-08-29T21:16:10.457Z - ERROR: undefined - Type: Error - Location: Unknown location
+2025-08-29T21:23:14.034Z - ERROR: undefined - Type: Error - Location: Unknown location
+2025-08-29T21:55:53.050Z - ERROR: undefined - Type: Error - Location: Unknown location
+2025-08-29T22:04:53.543Z - ERROR: undefined - Type: Error - Location: Unknown location

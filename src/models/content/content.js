@@ -48,21 +48,21 @@ const Content = sequelize.define(
     },
     thumbnail: {
       type: DataTypes.STRING, // Storing the URL or file path for the cover image
-      allowNull: false, // This can be nullable if not all content requires a cover image
+      allowNull: true, // This can be nullable if not all content requires a cover image
     },
     teaser: {
       type: DataTypes.STRING,
-      allowNull: false,
+      allowNull: true,
     },
     video: {
       type: DataTypes.STRING,
-      allowNull: false,
+      allowNull: true,
     },
     adult: {
       type: DataTypes.BOOLEAN,
       allowNull: false,
     },
-    is_Playlist: {
+    is_playlist: {
       type: DataTypes.BOOLEAN,
       allowNull: false,
       defaultValue: false,
@@ -70,7 +70,7 @@ const Content = sequelize.define(
     genre: {
       type: DataTypes.JSONB,
     },
-    isPaid: {
+    is_paid: {
       type: DataTypes.BOOLEAN,
       allowNull: false,
       defaultValue: false,
@@ -86,16 +86,24 @@ const Content = sequelize.define(
       onDelete: "CASCADE",
     },
     views_count: {
-      type: DataTypes.TEXT,
+      type: DataTypes.BIGINT,
+      allowNull: false,
+      defaultValue: 0,
     },
     likes_count: {
-      type: DataTypes.TEXT,
+      type: DataTypes.BIGINT,
+      allowNull: false,
+      defaultValue: 0,
     },
     share_count: {
-      type: DataTypes.TEXT,
+      type: DataTypes.BIGINT,
+      allowNull: false,
+      defaultValue: 0,
     },
     comment_count: {
-      type: DataTypes.TEXT,
+      type: DataTypes.BIGINT,
+      allowNull: false,
+      defaultValue: 0,
     },
     is_deleted: {
       type: DataTypes.INTEGER,

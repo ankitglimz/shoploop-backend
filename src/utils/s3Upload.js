@@ -15,8 +15,8 @@ async function uploadBufferToS3({ bucket, key, body, contentType }) {
   return { bucket, key };
 }
 
-function publicS3Url({ bucket, region, key }) {
-  return `https://${bucket}.s3.${region}.amazonaws.com/${key}`;
+function publicS3Url(key) {
+  return `https://glimz.s3.ap-south-1.amazonaws.com/${key}`;
 }
 
 module.exports = { uploadBufferToS3, publicS3Url };

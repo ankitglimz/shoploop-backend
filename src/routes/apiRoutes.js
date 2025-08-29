@@ -4,7 +4,8 @@ const userController = require("../controllers/userController");
 const viewerController = require("../controllers/viewerController");
 const creatorController = require("../controllers/creatorController");
 const auth = require("../middlewares/authMiddleware");
-const { upload } = require("../config/multer");
+const { fileUpload, uploadSingle, uploadContent } = require("../config/multer");
+// const { isCreator } = require("../middlewares/roleMiddleware");
 
 router.post("/user/login", userController.login);
 router.post("/user/otp-verified", userController.otpVerified);
@@ -14,10 +15,9 @@ router.post("/user/resend-otp", userController.resendOTP);
 router.post(
   "/viewer/create",
   auth.authMiddleware,
-  upload.single("profile_image"),
+  uploadSingle,
   viewerController.createViewer
 );
-
 router.get("/viewer/getDetail", viewerController.getViewerDetail);
 
 //Creator APIs
@@ -26,19 +26,67 @@ router.post(
   auth.authMiddleware,
   creatorController.createCreator
 );
-// router.post(
-//   "/user/update",
-//   authUser.authUserMiddleware,
-//   userController.updateUserDetails
+
+router.post(
+  "/creator/content/upload",
+  auth.authMiddleware,
+  fileUpload("content"),
+  creatorController.uploadContent
+);
+
+router.get(
+  "/creator/content/:contentId",
+  auth.authMiddleware,
+  creatorController.getContentById
+);
+
+// router.get(
+//   "/creator/content",
+//   auth.authMiddleware,
+//   creatorController.getCreatorContent
 // );
 
-// router.post("/creator/login", creatorController.login);
-// router.post("/creator/otp-Verified", creatorController.otpVerified);
-// router.post("/creator/resend-otp", creatorController.resendOTP);
+// // Playlist Management Routes
 // router.post(
-//   "/creator/update",
-//   authCreator.authCreatorMiddleware,
-//   creatorController.updateCreatorDetails
+//   "/creator/playlists",
+//   auth.authMiddleware,
+//   creatorController.createPlaylist
+// );
+
+// router.get(
+//   "/creator/playlists",
+//   auth.authMiddleware,
+//   creatorController.getCreatorPlaylists
+// );
+
+// router.get(
+//   "/creator/playlists/:playlistId",
+//   auth.authMiddleware,
+//   creatorController.getPlaylist
+// );
+
+// router.put(
+//   "/creator/playlists/:playlistId",
+//   auth.authMiddleware,
+//   creatorController.updatePlaylist
+// );
+
+// router.delete(
+//   "/creator/playlists/:playlistId",
+//   auth.authMiddleware,
+//   creatorController.deletePlaylist
+// );
+
+// router.post(
+//   "/creator/playlists/:playlistId/contents/:contentId",
+//   auth.authMiddleware,
+//   creatorController.addToPlaylist
+// );
+
+// router.put(
+//   "/creator/playlists/:playlistId/reorder",
+//   auth.authMiddleware,
+//   creatorController.reorderPlaylist
 // );
 
 module.exports = router;

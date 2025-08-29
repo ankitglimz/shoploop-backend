@@ -121,6 +121,10 @@ class viewerRepository {
       console.log(error);
     }
   }
+
+  async updateDetails(uuid, data) {
+    const result = await Viewers.Up;
+  }
 }
 
 module.exports = new viewerRepository();

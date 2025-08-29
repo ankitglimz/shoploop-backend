@@ -2,7 +2,7 @@
 
 module.exports = {
   up: async (queryInterface, Sequelize) => {
-    await queryInterface.createTable("price_list", {
+    await queryInterface.createTable("price_lists", {
       price_id: {
         type: Sequelize.INTEGER,
         primaryKey: true,
@@ -61,21 +61,27 @@ module.exports = {
     });
 
     // Helpful indexes
-    await queryInterface.addIndex("price_list", ["content_id"], {
+    await queryInterface.addIndex("price_lists", ["content_id"], {
       name: "idx_price_list_content_id",
     });
-    await queryInterface.addIndex("price_list", ["creator_id"], {
+    await queryInterface.addIndex("price_lists", ["creator_id"], {
       name: "idx_price_list_creator_id",
     });
-    await queryInterface.addIndex("price_list", ["uuid"], {
+    await queryInterface.addIndex("price_lists", ["uuid"], {
       name: "idx_price_list_uuid",
     });
   },
 
   down: async (queryInterface, Sequelize) => {
-    await queryInterface.removeIndex("price_list", "idx_price_list_uuid");
-    await queryInterface.removeIndex("price_list", "idx_price_list_creator_id");
-    await queryInterface.removeIndex("price_list", "idx_price_list_content_id");
-    await queryInterface.dropTable("price_list");
+    await queryInterface.removeIndex("price_lists", "idx_price_list_uuid");
+    await queryInterface.removeIndex(
+      "price_lists",
+      "idx_price_list_creator_id"
+    );
+    await queryInterface.removeIndex(
+      "price_lists",
+      "idx_price_list_content_id"
+    );
+    await queryInterface.dropTable("price_lists");
   },
 };

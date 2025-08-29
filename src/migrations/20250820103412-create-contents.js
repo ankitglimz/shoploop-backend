@@ -47,21 +47,21 @@ module.exports = {
       },
       thumbnail: {
         type: Sequelize.STRING,
-        allowNull: false,
+        allowNull: true,
       },
       teaser: {
         type: Sequelize.STRING,
-        allowNull: false,
+        allowNull: true,
       },
       video: {
         type: Sequelize.STRING,
-        allowNull: false,
+        allowNull: true,
       },
       adult: {
         type: Sequelize.BOOLEAN,
         allowNull: false,
       },
-      is_Playlist: {
+      is_playlist: {
         type: Sequelize.BOOLEAN,
         allowNull: false,
         defaultValue: false,
@@ -69,7 +69,7 @@ module.exports = {
       genre: {
         type: Sequelize.JSONB,
       },
-      isPaid: {
+      is_paid: {
         type: Sequelize.BOOLEAN,
         allowNull: false,
         defaultValue: false,
@@ -85,16 +85,24 @@ module.exports = {
         onDelete: "CASCADE",
       },
       views_count: {
-        type: Sequelize.TEXT,
+        type: Sequelize.BIGINT,
+        allowNull: false,
+        defaultValue: 0,
       },
       likes_count: {
-        type: Sequelize.TEXT,
+        type: Sequelize.BIGINT,
+        allowNull: false,
+        defaultValue: 0,
       },
       share_count: {
-        type: Sequelize.TEXT,
+        type: Sequelize.BIGINT,
+        allowNull: false,
+        defaultValue: 0,
       },
       comment_count: {
-        type: Sequelize.TEXT,
+        type: Sequelize.BIGINT,
+        allowNull: false,
+        defaultValue: 0,
       },
       is_deleted: {
         type: Sequelize.INTEGER,

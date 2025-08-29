@@ -90,3 +90,17 @@ exports.creatorSchema = Joi.object({
         'content_length must be one of: "less than 10 min", "10-20 min", "20-30 min", "greater than 30 min"',
     }),
 });
+
+// Content upload validation schema
+// exports.contentUploadSchema = Joi.object({
+//   title: Joi.string().required(),
+//   description: Joi.string().required(),
+//   // category: Joi.string().required(),
+//   // duration: Joi.number().required(),
+//   // is_public: Joi.boolean().default(true),
+//   adult: Joi.boolean().default(false),
+//   is_playlist: Joi.boolean().default(false),
+//   is_paid: Joi.boolean().default(false),
+//   // tags: Joi.string().optional(),
+//   playlist_id: Joi.string().allow("").optional(),
+// });

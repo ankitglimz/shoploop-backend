@@ -2,7 +2,7 @@ const { DataTypes } = require("sequelize");
 const sequelize = require("../index");
 
 const PriceList = sequelize.define(
-  "price_list",
+  "price_lists",
   {
     price_id: {
       type: DataTypes.INTEGER,
@@ -54,7 +54,7 @@ const PriceList = sequelize.define(
     },
   },
   {
-    table_name: "price_list",
+    table_name: "price_lists",
     timestamps: true,
     underscored: true,
   }
