@@ -7,8 +7,9 @@ module.exports = {
         type: Sequelize.INTEGER,
         autoIncrement: true,
         allowNull: false,
+        primaryKey: true, // ✅ must be primary key
         references: {
-          model: "whishlist", // must match your users table name
+          model: "whishlist",
           key: "whishlist_id",
         },
         onUpdate: "CASCADE",
@@ -18,7 +19,7 @@ module.exports = {
         type: Sequelize.INTEGER,
         allowNull: false,
         references: {
-          model: "user", // must match your users table name
+          model: "user",
           key: "user_id",
         },
         onUpdate: "CASCADE",
@@ -28,7 +29,7 @@ module.exports = {
         type: Sequelize.UUID,
         allowNull: false,
         references: {
-          model: "user", // same users table
+          model: "user",
           key: "uuid",
         },
         onUpdate: "CASCADE",
@@ -38,7 +39,7 @@ module.exports = {
         type: Sequelize.INTEGER,
         allowNull: false,
         references: {
-          model: "content", // must match your content table name
+          model: "content",
           key: "content_id",
         },
         onUpdate: "CASCADE",
@@ -54,9 +55,21 @@ module.exports = {
         defaultValue: Sequelize.literal("CURRENT_TIMESTAMP"),
       },
     });
+
+    // ✅ Add composite unique constraint
+    await queryInterface.addConstraint("whishlist_details", {
+      fields: ["user_id", "content_id"],
+      type: "unique",
+      name: "unique_user_content", // custom constraint name
+    });
   },
 
   async down(queryInterface, Sequelize) {
+    // Drop unique constraint before dropping table
+    await queryInterface.removeConstraint(
+      "whishlist_details",
+      "unique_user_content"
+    );
     await queryInterface.dropTable("whishlist_details");
   },
 };

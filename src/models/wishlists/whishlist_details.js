@@ -23,6 +23,7 @@ const WhishlistDetails = sequelize.define(
       },
       onUpdate: "CASCADE",
       onDelete: "CASCADE",
+      unique: "unique_user_content", // ✅ part of composite unique
     },
     uuid: {
       type: DataTypes.UUID,
@@ -43,6 +44,7 @@ const WhishlistDetails = sequelize.define(
       },
       onUpdate: "CASCADE",
       onDelete: "CASCADE",
+      unique: "unique_user_content", // ✅ part of composite unique
     },
     is_deleted: {
       type: DataTypes.INTEGER,
@@ -58,6 +60,12 @@ const WhishlistDetails = sequelize.define(
     tableName: "whishlist_details",
     timestamps: true,
     underscored: true,
+    indexes: [
+      {
+        unique: true,
+        fields: ["user_id", "content_id"], // ✅ enforce uniqueness at DB level
+      },
+    ],
   }
 );
 

@@ -98,7 +98,7 @@ exports.login = async (req, res) => {
       return res.json({
         status: true,
         code: 200,
-        message: "User registered, OTP has been sent successfully!",
+        message: "New User registered, OTP has been sent successfully!",
         otp: OTP,
       });
     } else {
