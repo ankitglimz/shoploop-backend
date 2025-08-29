@@ -67,3 +67,21 @@ exports.createViewer = async (req, res) => {
     });
   }
 };
+
+exports.getViewerDetail = async (req, res) => {
+  const { uuid } = req.body;
+  const ViewerDetail = await viewerRepository.getViewerDetail(uuid);
+  if (!ViewerDetail) {
+    return res.json({
+      status: true,
+      code: 200,
+      message: "Viewer is not Registered",
+    });
+  }
+  return res.json({
+    status: true,
+    code: 200,
+    message: "Viewer is Registered",
+    ViewerDetail,
+  });
+};

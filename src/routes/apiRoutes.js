@@ -10,6 +10,7 @@ router.post("/user/login", userController.login);
 router.post("/user/otp-verified", userController.otpVerified);
 router.post("/user/resend-otp", userController.resendOTP);
 
+//Viewer APIs
 router.post(
   "/viewer/create",
   auth.authMiddleware,
@@ -17,6 +18,9 @@ router.post(
   viewerController.createViewer
 );
 
+router.get("/viewer/getDetail", viewerController.getViewerDetail);
+
+//Creator APIs
 router.post(
   "/creator/create",
   auth.authMiddleware,
