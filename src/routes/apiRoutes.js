@@ -18,7 +18,11 @@ router.post(
   uploadSingle,
   viewerController.createViewer
 );
-router.get("/viewer/getDetail", viewerController.getViewerDetail);
+router.get(
+  "/viewer/getDetail",
+  auth.authMiddleware,
+  viewerController.getViewerDetail
+);
 
 //Creator APIs
 router.post(
