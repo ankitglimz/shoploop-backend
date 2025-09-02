@@ -43,6 +43,13 @@ module.exports = {
         defaultValue: Sequelize.literal("CURRENT_TIMESTAMP"),
       },
     });
+
+    // ✅ Add composite unique constraint
+    await queryInterface.addConstraint("whishlist", {
+      fields: ["whishlist_name", "user_id"],
+      type: "unique",
+      name: "unique_whishlist_user", // custom constraint name
+    });
   },
 
   async down(queryInterface, Sequelize) {

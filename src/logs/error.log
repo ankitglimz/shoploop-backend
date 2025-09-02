@@ -46,3 +46,4 @@ notNull Violation: users.role cannot be null - Type: SequelizeValidationError - 
 2025-08-29T21:23:14.034Z - ERROR: undefined - Type: Error - Location: Unknown location
 2025-08-29T21:55:53.050Z - ERROR: undefined - Type: Error - Location: Unknown location
 2025-08-29T22:04:53.543Z - ERROR: undefined - Type: Error - Location: Unknown location
+2025-09-01T05:44:03.509Z - ERROR: Account ACfc943e290c6a15e8b61953b5f256b500 exceeded the 9 daily messages limit - Type: Error - Location: at success (D:\Glimz\backend\node_modules\twilio\lib\base\Version.js:79:23)

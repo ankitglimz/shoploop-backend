@@ -3,12 +3,22 @@ const https = require("https");
 const fs = require("fs");
 require("./models/index");
 require("dotenv").config();
+const cors = require("cors");
 const bodyParser = require("body-parser");
 const apiRoutes = require("./routes/apiRoutes");
 
 const app = express();
 const port = process.env.PORT || 3000;
 
+// OR custom CORS for more security
+app.use(
+  cors({
+    origin: ["http://localhost:3000", "https://www.glimznow.com/"], // allowed origins
+    methods: ["GET", "POST", "PUT", "DELETE"], // allowed methods
+    allowedHeaders: ["Content-Type", "auth_token", "uuid"], // headers you pass
+    credentials: true, // if you need cookies
+  })
+);
 app.use(express.json());
 app.use(bodyParser.json());
 app.use("/api", apiRoutes);

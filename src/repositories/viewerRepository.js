@@ -8,6 +8,7 @@ const userRepository = require("../repositories/userRepository");
 const path = require("path");
 const { uploadBufferToS3, publicS3Url } = require("../utils/s3Upload");
 const { Sequelize, QueryTypes, Op } = require("sequelize");
+const Whishlist = require("../models/wishlists/wishlist");
 
 const PROFILE_DEFAULT_URL =
   "https://glimz.s3.ap-south-1.amazonaws.com/static/defaults/profile.png";
@@ -122,9 +123,43 @@ class viewerRepository {
     }
   }
 
-  async updateDetails(uuid, data) {
-    const result = await Viewers.Up;
-  }
+  // async getWhishlist(whishlist_id, uuid) {
+  //   try {
+  //     const query = `SELECT
+  //       w.whishlist_id,
+  //       w.whishlist_name,
+  //       w.uuid,
+  //       w.user_id,
+  //       v.username,
+  //       wd.content_id,
+  //       c.title,
+  //       c.video,
+  //       c.thumbnail,
+  //       c.teaser,
+  //       c.likes_count,
+  //       c.comment_count,
+  //       c.share_count,
+  //       c.views_count
+  //     FROM whishlist w
+  //     INNER JOIN viewer v ON v.user_id = w.user_id
+  //     LEFT JOIN whishlist_details wd ON wd.whishlist_id = w.whishlist_id AND wd.is_deleted = 0
+  //     LEFT JOIN content c ON c.content_id = wd.content_id
+  //     WHERE w.user_id = :userId AND w.is_deleted = 0
+  //     ORDER BY w.whishlist_id DESC, w.created_at DESC`;
+
+  //     return whishlistDetail;
+  //   } catch (error) {
+  //     console.log(error);
+  //   }
+  // }
+
+  // async createWhishlist(data) {
+  //   try{
+  //     if(data.whishlist_id){
+
+  //     }
+  //   }
+  // }
 }
 
 module.exports = new viewerRepository();

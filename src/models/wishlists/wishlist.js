@@ -12,6 +12,7 @@ const Whishlist = sequelize.define(
     whishlist_name: {
       type: DataTypes.TEXT,
       allowNull: false,
+      unique: "unique_whishlist_user", // 👈 part of composite unique
     },
     user_id: {
       type: DataTypes.INTEGER,
@@ -22,6 +23,7 @@ const Whishlist = sequelize.define(
       },
       onUpdate: "CASCADE",
       onDelete: "CASCADE",
+      unique: "unique_whishlist_user", // 👈 part of composite unique
     },
     uuid: {
       type: DataTypes.UUID,
