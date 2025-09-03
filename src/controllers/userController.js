@@ -67,33 +67,34 @@ exports.login = async (req, res) => {
       const encodedOTP = encodeURIComponent(OTP);
 
       // Construct the URL with correct parameters
-      // const url = `https://www.fast2sms.com/dev/bulkV2?authorization=${process.env.SMS_API_KEY}&route=dlt&sender_id=SBDL84&message=173321&variables_values=${encodedOTP}&numbers=${getMobile}&flash=0`;
+      const url = `https://www.fast2sms.com/dev/bulkV2?authorization=${process.env.SMS_API_KEY}&route=dlt&sender_id=GLNOW&message=197543&variables_values=${encodedOTP}| 5 minutes&flash=0&numbers=${getMobile}`;
 
-      // axios
-      //   .get(url)
-      //   .then((response) => {
-      //     if (response.data.return === false) {
-      //       console.error("API Error:", response.data.message);
-      //     } else {
-      //       console.log("API Response:", response.data);
-      //     }
-      //   })
-      //   .catch((error) => {
-      //     console.error("Error:", error.message);
-      //   });
-      const resp = await client.messages.create({
-        to: toE164(getMobile),
-        // EITHER use a Messaging Service...
-        messagingServiceSid: process.env.TWILIO_MESSAGING_SERVICE_SID,
-        // ...or a single sender number: from: process.env.TWILIO_FROM,
+      axios
+        .get(url)
+        .then((response) => {
+          if (response.data.return === false) {
+            console.error("API Error:", response.data.message);
+          } else {
+            console.log("API Response:", response.data);
+          }
+        })
+        .catch((error) => {
+          console.error("Error:", error.message);
+          console.log(url);
+        });
+      // const resp = await client.messages.create({
+      //   to: toE164(getMobile),
+      //   // EITHER use a Messaging Service...
+      //   messagingServiceSid: process.env.TWILIO_MESSAGING_SERVICE_SID,
+      //   // ...or a single sender number: from: process.env.TWILIO_FROM,
 
-        // Use your template:
-        contentSid: process.env.TWILIO_CONTENT_SID, // e.g. HXxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-        contentVariables: JSON.stringify({
-          2: encodedOTP,
-        }),
-        // if your template is like: "Use {{1}} to sign in. Expires in {{2}} minutes."
-      });
+      //   // Use your template:
+      //   contentSid: process.env.TWILIO_CONTENT_SID, // e.g. HXxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      //   contentVariables: JSON.stringify({
+      //     2: encodedOTP,
+      //   }),
+      // if your template is like: "Use {{1}} to sign in. Expires in {{2}} minutes."
+      // });
 
       return res.json({
         status: true,
@@ -127,33 +128,33 @@ exports.login = async (req, res) => {
       const mobile_no = user.mobile_no;
       const encodedOTP = encodeURIComponent(OTP);
       // Construct the URL with correct parameters
-      // const url = `https://www.fast2sms.com/dev/bulkV2?authorization=${process.env.SMS_API_KEY}&route=otp&sender_id=SBDL84&message=173321&variables_values=${encodedOTP}&numbers=${mobile_no}&flash=0`;
-      // console.log("API Key:", process.env.SMS_API_KEY);
-      // axios
-      //   .get(url)
-      //   .then((response) => {
-      //     if (response.data.return === false) {
-      //       console.error("API Error:", response.data.message);
-      //     } else {
-      //       console.log("API Response:", response.data);
-      //     }
-      //   })
-      //   .catch((error) => {
-      //     console.error("Error:", error.message);
-      //   });
-      const resp = await client.messages.create({
-        to: toE164(mobile_no),
-        // EITHER use a Messaging Service...
-        messagingServiceSid: process.env.TWILIO_MESSAGING_SERVICE_SID,
-        // ...or a single sender number: from: process.env.TWILIO_FROM,
+      const url = `https://www.fast2sms.com/dev/bulkV2?authorization=${process.env.SMS_API_KEY}&route=dlt&sender_id=GLNOW&message=197543&variables_values=${encodedOTP}| 5 minutes&flash=0&numbers=${mobile_no}`;
+      console.log("API Key:", process.env.SMS_API_KEY);
+      axios
+        .get(url)
+        .then((response) => {
+          if (response.data.return === false) {
+            console.error("API Error:", response.data.message);
+          } else {
+            console.log("API Response:", response.data);
+          }
+        })
+        .catch((error) => {
+          console.error("Error:", error.message);
+        });
+      // const resp = await client.messages.create({
+      //   to: toE164(mobile_no),
+      //   // EITHER use a Messaging Service...
+      //   messagingServiceSid: process.env.TWILIO_MESSAGING_SERVICE_SID,
+      //   // ...or a single sender number: from: process.env.TWILIO_FROM,
 
-        // Use your template:
-        contentSid: process.env.TWILIO_CONTENT_SID, // e.g. HXxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-        contentVariables: JSON.stringify({
-          2: encodedOTP,
-        }),
-        // if your template is like: "Use {{1}} to sign in. Expires in {{2}} minutes."
-      });
+      //   // Use your template:
+      //   contentSid: process.env.TWILIO_CONTENT_SID, // e.g. HXxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      //   contentVariables: JSON.stringify({
+      //     2: encodedOTP,
+      //   }),
+      //   // if your template is like: "Use {{1}} to sign in. Expires in {{2}} minutes."
+      // });
       // console.log("Message SID:", resp.sid);
 
       return res.json({
@@ -291,8 +292,7 @@ exports.resendOTP = async (req, res) => {
     const encodedOTP = encodeURIComponent(OTP);
 
     // Construct the URL with correct parameters
-    const url = `https://www.fast2sms.com/dev/bulkV2?authorization=${process.env.SMS_API_KEY}&route=dlt&sender_id=SBDL84&message=173321&variables_values=${encodedOTP}&numbers=${Mobile}&flash=0`;
-
+    const url = `https://www.fast2sms.com/dev/bulkV2?authorization=${process.env.SMS_API_KEY}&route=dlt&sender_id=GLNOW&message=197543&variables_values=${encodedOTP}| 5 minutes&flash=0&numbers=${Mobile}`;
     axios
       .get(url)
       .then((response) => {
