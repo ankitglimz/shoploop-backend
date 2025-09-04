@@ -248,6 +248,63 @@ class userRepository {
       console.log(error);
     }
   }
+
+  async getUniqueWishlistName(uuid, wishlist_name) {
+    try {
+      const result = await Wishlist.findOne({
+        where: {
+          uuid: uuid,
+          wishlist_name: wishlist_name,
+          is_deleted: 0,
+        },
+      });
+      return result ? result.toJSON() : null;
+    } catch (error) {
+      console.log(error);
+    }
+  }
+
+  async getUserWishlists(uuid) {
+    try {
+      const query = `Select w.wishlist_id, w.wishlist_name,
+    w.user_id, w.uuid,
+    wd.content_id, c.title,
+    c.description, c.thumbnail,
+    c.video, c.teaser,
+    cr.username as creator_username, cr.first_name as creator_first_name, cr.last_name as creator_last_name, cr.profile_image as creator_profile_image,
+    w.created_at, w.updated_at
+    from wishlist w
+    LEFT JOIN wishlist_details wd ON wd.wishlist_id=w.wishlist_id
+    LEFT JOIN content c ON c.content_id=wd.content_id
+    LEFT JOIN creator cr ON cr.user_id=c.user_id
+    where w.is_deleted=0 and wd.is_deleted=0 
+    and w.uuid = :uuid`;
+      const results = await sequelize.query(query, {
+        replacements: { uuid },
+        type: sequelize.QueryTypes.SELECT,
+      });
+      if (!results || results.length === 0) {
+        return {
+          ok: true,
+          message: "No wishlist found",
+          data: [],
+        };
+      }
+      return {
+        ok: true,
+        message: "Wishlists Fetched",
+        data: results,
+      };
+    } catch (error) {
+      console.error("Error fetching wishlist:", error);
+      return {
+        ok: false,
+        code: 500,
+        message: "Failed to fetch wishlist",
+        error: error.message,
+      };
+    }
+  }
 }
 
 module.exports = new userRepository();

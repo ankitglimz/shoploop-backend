@@ -15,6 +15,11 @@ router.post(
   auth.authMiddleware,
   userController.createWishlist
 );
+router.get(
+  "/user/getUserWishlist",
+  auth.authMiddleware,
+  userController.getUserWishlists
+);
 
 //Viewer APIs
 router.post(

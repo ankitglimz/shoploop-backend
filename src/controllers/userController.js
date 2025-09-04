@@ -300,6 +300,19 @@ exports.createWishlist = async (req, res) => {
   try {
     const { wishlist_name, content_id } = req.body;
     const uuid = req.headers["uuid"];
+    const result = await userRepository.getUniqueWishlistName(
+      uuid,
+      wishlist_name
+    );
+    if (result) {
+      return res.status(result.code || 500).json({
+        status: false,
+        code: result.code || 500,
+        message: "Wishlist Already Exits!!",
+        error: result.error,
+      });
+    }
+
     const wishlist = await userRepository.createWishlist(
       uuid,
       wishlist_name,
@@ -318,6 +331,32 @@ exports.createWishlist = async (req, res) => {
       code: 200,
       message: "Wishlist is Created",
       wishlist,
+    });
+  } catch (error) {
+    logger.logError("Error creating wishlist:", error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: "Internal server error",
+      error: error.message,
+    });
+  }
+};
+
+exports.getUserWishlists = async (req, res) => {
+  try {
+    const uuid = req.headers["uuid"];
+    const result = await userRepository.getUserWishlists(uuid);
+    if (!result.ok) {
+      return res.status(result.code || 500).json({
+        status: false,
+        message: "Failed to fetch wishlist",
+        error: result.error,
+      });
+    }
+    return res.json({
+      status: true,
+      result,
     });
   } catch (error) {
     logger.logError("Error creating wishlist:", error);
