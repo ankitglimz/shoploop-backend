@@ -305,6 +305,21 @@ class userRepository {
       };
     }
   }
+
+  async addContentToWishlist(uuid, wishlist_id, content_id) {
+    try {
+      const { user_id } = await this.findUserByUUID(uuid);
+      const result = await WishlistDetails.create({
+        uuid: uuid,
+        user_id: user_id,
+        wishlist_id: wishlist_id,
+        content_id: content_id,
+      });
+      return { ok: true, data: result };
+    } catch (error) {
+      console.log(error);
+    }
+  }
 }
 
 module.exports = new userRepository();

@@ -5,7 +5,6 @@ const viewerController = require("../controllers/viewerController");
 const creatorController = require("../controllers/creatorController");
 const auth = require("../middlewares/authMiddleware");
 const { fileUpload, uploadSingle, uploadContent } = require("../config/multer");
-// const { isCreator } = require("../middlewares/roleMiddleware");
 
 router.post("/user/login", userController.login);
 router.post("/user/otp-verified", userController.otpVerified);
@@ -19,6 +18,11 @@ router.get(
   "/user/getUserWishlist",
   auth.authMiddleware,
   userController.getUserWishlists
+);
+router.post(
+  "/user/addToWishlist",
+  auth.authMiddleware,
+  userController.addContentToWishlist
 );
 
 //Viewer APIs

@@ -368,3 +368,35 @@ exports.getUserWishlists = async (req, res) => {
     });
   }
 };
+
+exports.addContentToWishlist = async (req, res) => {
+  const { wishlist_id, content_id } = req.body;
+  const uuid = req.headers["uuid"];
+  try {
+    const result = await userRepository.addContentToWishlist(
+      uuid,
+      wishlist_id,
+      content_id
+    );
+    if (!result.ok) {
+      return res.status(result.code || 500).json({
+        status: false,
+        message: "Failed to add to wishlist",
+        error: result.error,
+      });
+    }
+    return res.json({
+      status: true,
+      message: "Added to wishlist",
+      result,
+    });
+  } catch (error) {
+    logger.logError("Error creating wishlist:", error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: "Internal server error",
+      error: error.message,
+    });
+  }
+};
