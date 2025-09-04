@@ -2,15 +2,18 @@
 
 module.exports = {
   async up(queryInterface, Sequelize) {
-    await queryInterface.createTable("whishlist_details", {
-      whishlist_id: {
+    await queryInterface.createTable("wishlist_details", {
+      id: {
         type: Sequelize.INTEGER,
+        primaryKey: true,
         autoIncrement: true,
+      },
+      wishlist_id: {
+        type: Sequelize.INTEGER,
         allowNull: false,
-        primaryKey: true, // ✅ must be primary key
         references: {
-          model: "whishlist",
-          key: "whishlist_id",
+          model: "wishlist",
+          key: "wishlist_id",
         },
         onUpdate: "CASCADE",
         onDelete: "CASCADE",
@@ -54,10 +57,15 @@ module.exports = {
         allowNull: true,
         defaultValue: Sequelize.literal("CURRENT_TIMESTAMP"),
       },
+      updated_at: {
+        type: Sequelize.DATE,
+        allowNull: true,
+        defaultValue: Sequelize.literal("CURRENT_TIMESTAMP"),
+      },
     });
 
     // ✅ Add composite unique constraint
-    await queryInterface.addConstraint("whishlist_details", {
+    await queryInterface.addConstraint("wishlist_details", {
       fields: ["user_id", "content_id"],
       type: "unique",
       name: "unique_user_content", // custom constraint name
@@ -67,9 +75,9 @@ module.exports = {
   async down(queryInterface, Sequelize) {
     // Drop unique constraint before dropping table
     await queryInterface.removeConstraint(
-      "whishlist_details",
+      "wishlist_details",
       "unique_user_content"
     );
-    await queryInterface.dropTable("whishlist_details");
+    await queryInterface.dropTable("wishlist_details");
   },
 };

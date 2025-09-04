@@ -1,15 +1,19 @@
 const { DataTypes } = require("sequelize");
 const sequelize = require("../index");
 
-const WhishlistDetails = sequelize.define(
-  "whishlist_details",
+const WishlistDetails = sequelize.define(
+  "wishlist_details",
   {
-    whishlist_id: {
+    id: {
       type: DataTypes.INTEGER,
-      autoIncrement: true, // Auto-incrementing like ID
+      primaryKey: true,
+      autoIncrement: true,
+    },
+    wishlist_id: {
+      type: DataTypes.INTEGER,
       references: {
-        model: "whishlist",
-        key: "whishlist_id",
+        model: "wishlist",
+        key: "wishlist_id",
       },
       onUpdate: "CASCADE",
       onDelete: "CASCADE",
@@ -55,9 +59,14 @@ const WhishlistDetails = sequelize.define(
       allowNull: true,
       defaultValue: DataTypes.NOW,
     },
+    updated_at: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      defaultValue: DataTypes.NOW,
+    },
   },
   {
-    tableName: "whishlist_details",
+    tableName: "wishlist_details",
     timestamps: true,
     underscored: true,
     indexes: [
@@ -69,4 +78,4 @@ const WhishlistDetails = sequelize.define(
   }
 );
 
-module.exports = WhishlistDetails;
+module.exports = WishlistDetails;

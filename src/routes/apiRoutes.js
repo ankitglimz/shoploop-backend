@@ -10,6 +10,11 @@ const { fileUpload, uploadSingle, uploadContent } = require("../config/multer");
 router.post("/user/login", userController.login);
 router.post("/user/otp-verified", userController.otpVerified);
 router.post("/user/resend-otp", userController.resendOTP);
+router.post(
+  "/user/createWishlist",
+  auth.authMiddleware,
+  userController.createWishlist
+);
 
 //Viewer APIs
 router.post(
@@ -29,6 +34,11 @@ router.post(
   "/creator/create",
   auth.authMiddleware,
   creatorController.createCreator
+);
+router.get(
+  "/creator/getDetail",
+  auth.authMiddleware,
+  creatorController.getCreatorDetail
 );
 
 router.post(

@@ -1,6 +1,8 @@
 const Users = require("../models/user/users");
 const UserOTP = require("../models/user/userOTP");
 const UserAuth = require("../models/user/userAuth");
+const Wishlist = require("../models/wishlists/wishlist");
+const WishlistDetails = require("../models/wishlists/wishlist_details");
 const sequelize = require("../models/index");
 const { Sequelize, QueryTypes, Op } = require("sequelize");
 
@@ -214,6 +216,37 @@ class userRepository {
     });
 
     return userRecord ? userRecord.toJSON() : null;
+  }
+
+  async createWishlist(uuid, wishlist_name, content_id) {
+    const t = await sequelize.transaction();
+    try {
+      const { user_id } = await this.findUserByUUID(uuid);
+      const wishlist = await Wishlist.create(
+        {
+          uuid: uuid,
+          user_id: user_id,
+          wishlist_name: wishlist_name,
+        },
+        { transaction: t }
+      );
+
+      await WishlistDetails.create(
+        {
+          uuid: uuid,
+          user_id: user_id,
+          wishlist_id: wishlist.wishlist_id,
+          content_id: content_id,
+        },
+        { transaction: t }
+      );
+
+      await t.commit();
+      return { ok: true, data: wishlist };
+    } catch (error) {
+      await t.rollback();
+      console.log(error);
+    }
   }
 }
 

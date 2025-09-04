@@ -85,5 +85,3 @@ exports.getViewerDetail = async (req, res) => {
     ViewerDetail,
   });
 };
-
-exports.createWhishlist = async (req, res) => {};

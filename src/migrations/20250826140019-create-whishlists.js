@@ -2,14 +2,14 @@
 
 module.exports = {
   async up(queryInterface, Sequelize) {
-    await queryInterface.createTable("whishlist", {
-      whishlist_id: {
+    await queryInterface.createTable("wishlist", {
+      wishlist_id: {
         type: Sequelize.INTEGER,
         primaryKey: true,
         autoIncrement: true,
         allowNull: false,
       },
-      whishlist_name: {
+      wishlist_name: {
         type: Sequelize.TEXT,
         allowNull: false,
       },
@@ -42,17 +42,22 @@ module.exports = {
         allowNull: true,
         defaultValue: Sequelize.literal("CURRENT_TIMESTAMP"),
       },
+      updated_at: {
+        type: Sequelize.DATE,
+        allowNull: true,
+        defaultValue: Sequelize.literal("CURRENT_TIMESTAMP"),
+      },
     });
 
     // ✅ Add composite unique constraint
-    await queryInterface.addConstraint("whishlist", {
-      fields: ["whishlist_name", "user_id"],
+    await queryInterface.addConstraint("wishlist", {
+      fields: ["wishlist_name", "user_id"],
       type: "unique",
-      name: "unique_whishlist_user", // custom constraint name
+      name: "unique_wishlist_user", // custom constraint name
     });
   },
 
   async down(queryInterface, Sequelize) {
-    await queryInterface.dropTable("whishlist");
+    await queryInterface.dropTable("wishlist");
   },
 };

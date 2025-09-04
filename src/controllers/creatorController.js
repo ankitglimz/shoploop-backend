@@ -88,6 +88,23 @@ exports.createCreator = async (req, res) => {
   }
 };
 
+exports.getCreatorDetail = async (req, res) => {
+  const uuid = req.headers["uuid"];
+  const creatorDetail = await creatorRepository.getCreatorDetail(uuid);
+  if (!creatorDetail) {
+    return res.json({
+      status: true,
+      code: 200,
+      message: "Creator is not Registered",
+    });
+  }
+  return res.json({
+    status: true,
+    code: 200,
+    message: "Creator is Registered",
+    creatorDetail,
+  });
+};
 /**
  * Upload content (video, thumbnail, teaser)
  * @param {Object} req - Express request object

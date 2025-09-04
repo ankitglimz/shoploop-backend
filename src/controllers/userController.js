@@ -82,19 +82,6 @@ exports.login = async (req, res) => {
           console.error("Error:", error.message);
           console.log(url);
         });
-      // const resp = await client.messages.create({
-      //   to: toE164(getMobile),
-      //   // EITHER use a Messaging Service...
-      //   messagingServiceSid: process.env.TWILIO_MESSAGING_SERVICE_SID,
-      //   // ...or a single sender number: from: process.env.TWILIO_FROM,
-
-      //   // Use your template:
-      //   contentSid: process.env.TWILIO_CONTENT_SID, // e.g. HXxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-      //   contentVariables: JSON.stringify({
-      //     2: encodedOTP,
-      //   }),
-      // if your template is like: "Use {{1}} to sign in. Expires in {{2}} minutes."
-      // });
 
       return res.json({
         status: true,
@@ -142,20 +129,6 @@ exports.login = async (req, res) => {
         .catch((error) => {
           console.error("Error:", error.message);
         });
-      // const resp = await client.messages.create({
-      //   to: toE164(mobile_no),
-      //   // EITHER use a Messaging Service...
-      //   messagingServiceSid: process.env.TWILIO_MESSAGING_SERVICE_SID,
-      //   // ...or a single sender number: from: process.env.TWILIO_FROM,
-
-      //   // Use your template:
-      //   contentSid: process.env.TWILIO_CONTENT_SID, // e.g. HXxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-      //   contentVariables: JSON.stringify({
-      //     2: encodedOTP,
-      //   }),
-      //   // if your template is like: "Use {{1}} to sign in. Expires in {{2}} minutes."
-      // });
-      // console.log("Message SID:", resp.sid);
 
       return res.json({
         status: true,
@@ -323,36 +296,36 @@ exports.resendOTP = async (req, res) => {
   }
 };
 
-// exports.updateUserDetails = async (req, res) => {
-//   const { first_name, last_name, username, email } = req.body;
-//   const uuid = req.headers["uuid"];
-//   const { error } = userValidation.userDetailSchema.validate(name);
-//   if (error)
-//     return res.json({
-//       status: false,
-//       code: 202,
-//       message: error.details[0].message,
-//     });
-//   try {
-//     const userDetail = await userRepository.updateUserDetails(
-//       uuid,
-//       first_name,
-//       last_name,
-//       username,
-//       email
-//     );
-//     return res.json({
-//       status: true,
-//       code: 200,
-//       message: "User Details Updated Successfully!",
-//     });
-//   } catch (error) {
-//     console.error(error);
-//     logger.logError(error);
-//     return res.json({
-//       status: false,
-//       code: 500,
-//       message: "Server error",
-//     });
-//   }
-// };
+exports.createWishlist = async (req, res) => {
+  try {
+    const { wishlist_name, content_id } = req.body;
+    const uuid = req.headers["uuid"];
+    const wishlist = await userRepository.createWishlist(
+      uuid,
+      wishlist_name,
+      content_id
+    );
+    if (!wishlist.ok) {
+      return res.status(result.code || 500).json({
+        status: false,
+        code: result.code || 500,
+        message: result.message || "Failed to create wishlist",
+        error: result.error,
+      });
+    }
+    return res.json({
+      status: true,
+      code: 200,
+      message: "Wishlist is Created",
+      wishlist,
+    });
+  } catch (error) {
+    logger.logError("Error creating wishlist:", error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: "Internal server error",
+      error: error.message,
+    });
+  }
+};
