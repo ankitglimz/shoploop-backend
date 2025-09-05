@@ -20,8 +20,7 @@ module.exports = {
       },
       is_creator: {
         type: Sequelize.INTEGER,
-        allowNull: false,
-        defaultValue: 0,
+        allowNull: true,
       },
       is_deleted: {
         type: Sequelize.INTEGER,

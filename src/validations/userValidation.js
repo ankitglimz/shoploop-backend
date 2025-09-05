@@ -10,12 +10,12 @@ exports.userSchema = Joi.object({
       "string.empty": "Mobile number cannot be empty",
       "any.required": "Mobile number is required",
     }),
-  isCreator: Joi.number().integer().valid(0, 1).required().messages({
-    "number.base": "isCreator must be a number (0 or 1)",
-    "number.integer": "isCreator must be an integer (0 or 1)",
-    "any.only": "isCreator must be 0 or 1",
-    "any.required": "isCreator is required",
-  }),
+  // isCreator: Joi.number().integer().valid(0, 1).required().messages({
+  //   "number.base": "isCreator must be a number (0 or 1)",
+  //   "number.integer": "isCreator must be an integer (0 or 1)",
+  //   "any.only": "isCreator must be 0 or 1",
+  //   "any.required": "isCreator is required",
+  // }),
 });
 
 // Validation mobile number OTP

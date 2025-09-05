@@ -13,7 +13,6 @@ class userRepository {
       const result = await Users.create({
         uuid: uuid,
         mobile_no: mobile,
-        is_creator: isCreator,
         created_by: uuid,
         updated_by: uuid,
       });
@@ -21,6 +20,15 @@ class userRepository {
     } catch (error) {
       console.log(error);
     }
+  }
+
+  async updateUser(uuid, isCreator) {
+    let result;
+    result = await Users.update(
+      { is_creator: isCreator },
+      { where: { uuid: uuid, is_deleted: 0, otp_verified: 1 } }
+    );
+    return result;
   }
 
   // Update user auth

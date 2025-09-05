@@ -33,7 +33,7 @@ exports.login = async (req, res) => {
   const OTP = uniqueGenerator.generateUniqueOTP();
 
   try {
-    const { mobile_no, isCreator } = req.body;
+    const { mobile_no } = req.body;
 
     // Check if user exists
     const user = await userRepository.findUserByMobile(mobile_no);
@@ -47,7 +47,7 @@ exports.login = async (req, res) => {
     if (!user) {
       const created_uuid = uniqueGenerator.generateUniqueCode();
       // Create new user
-      await userRepository.createUser(created_uuid, mobile_no, isCreator);
+      await userRepository.createUser(created_uuid, mobile_no);
       const getNewUser = await userRepository.findUserByMobile(mobile_no);
 
       const { user_id, uuid } = getNewUser;
@@ -88,6 +88,7 @@ exports.login = async (req, res) => {
         code: 200,
         message: "New User registered, OTP has been sent successfully!",
         otp: OTP,
+        user,
       });
     } else {
       if (user.is_deleted == 1) {
@@ -135,6 +136,7 @@ exports.login = async (req, res) => {
         code: 200,
         message: "User updated, OTP has been sent successfully!",
         otp: OTP,
+        user,
       });
     }
   } catch (error) {

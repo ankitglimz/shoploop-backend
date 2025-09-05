@@ -60,6 +60,8 @@ exports.createCreator = async (req, res) => {
       });
     }
 
+    const isCreator = 1;
+    await userRepository.updateUser(uuid, isCreator);
     const creator = await creatorRepository.createCreator(
       uuid,
       first_name,

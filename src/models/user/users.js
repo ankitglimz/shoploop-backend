@@ -24,8 +24,7 @@ const Users = sequelize.define(
     },
     is_creator: {
       type: DataTypes.INTEGER,
-      allowNull: false,
-      defaultValue: 0,
+      allowNull: true,
     },
     is_deleted: {
       type: DataTypes.INTEGER,

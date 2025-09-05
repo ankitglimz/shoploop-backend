@@ -44,6 +44,8 @@ exports.createViewer = async (req, res) => {
         message: "Username not available",
       });
     }
+    const isCreator = 0;
+    await userRepository.updateUser(uuid, isCreator);
     const viewer = await viewerRepository.createViewer(
       uuid,
       first_name,
