@@ -21,17 +21,6 @@ module.exports = {
         onDelete: "CASCADE",
       },
 
-      content_id: {
-        type: Sequelize.INTEGER,
-        allowNull: false,
-        references: {
-          model: "content",
-          key: "content_id",
-        },
-        onUpdate: "CASCADE",
-        onDelete: "CASCADE",
-      },
-
       uuid: {
         type: Sequelize.UUID,
         allowNull: false,

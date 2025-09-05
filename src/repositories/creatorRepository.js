@@ -7,7 +7,6 @@ const Creators = require("../models/creator/creators");
 const Content = require("../models/content/content");
 const Playlist = require("../models/playlist/playlist");
 const PlaylistDetails = require("../models/playlist/playlist_details");
-const PlaylistList = require("../models/playlist/playlist_list");
 const PriceList = require("../models/price/priceList");
 const userRepository = require("../repositories/userRepository");
 const { Sequelize, QueryTypes, Op } = require("sequelize");
@@ -193,103 +192,116 @@ class creatorRepository {
         { transaction: t }
       );
       if (contentData.is_playlist === "true") {
-        const addToPlaylist = await Playlist.create(
-          {
-            creator_id: contentData.creator_id,
-            content_id: content.content_id,
-            uuid: uuid,
-            playlist_title: contentData.playlist_title,
-          },
-          { transaction: t }
-        );
-
-        const addToPlaylistDetails = await PlaylistDetails.create(
-          {
-            playlist_id: addToPlaylist.playlist_id,
-            creator_id: contentData.creator_id,
-            content_id: content.content_id,
-            uuid: uuid,
-            price: contentData.price,
-          },
-          { transaction: t }
-        );
-
-        const addToPlaylistList = await PlaylistList.create(
-          {
-            playlist_id: addToPlaylist.playlist_id,
-            creator_id: contentData.creator_id,
-            uuid: uuid,
-            bundle_price: contentData.bundle_price,
-          },
-          { transaction: t }
-        );
-
-        await PriceList.create(
-          {
-            content_id: content.content_id,
-            creator_id: contentData.creator_id,
-            uuid: uuid,
-            price: contentData.price,
-          },
-          { transaction: t }
-        );
-
-        videoKey = `content/${uuid}/Playlist/${addToPlaylist.playlist_id}/${timestamp}${videoExt}`;
-        thumbnailKey = `thumbnail/${uuid}/Playlist/${addToPlaylist.playlist_id}/${timestamp}${thumbnailExt}`;
-        if (teaserFile) {
-          const teaserExt = pickExtension(
-            teaserFile.mimetype,
-            teaserFile.originalname
+        if (contentData.playlist_id) {
+          const updatePlaylist = await Playlist.update(
+            { bundle_price: contentData.bundle_price },
+            {
+              where: {
+                uuid: uuid,
+                playlist_id: contentData.playlist_id,
+                is_deleted: 0,
+              },
+            }
           );
-          teaserKey = `preview/${uuid}/Playlist/${addToPlaylist.playlist_id}/${timestamp}${teaserExt}`;
-        }
-        await uploadBufferToS3({
-          bucket: process.env.AWS_S3_BUCKET,
-          key: videoKey,
-          body: videoFile.buffer,
-          contentType: videoFile.mimetype,
-        });
+          const addToPlaylistDetails = await PlaylistDetails.create(
+            {
+              playlist_id: contentData.playlist_id,
+              creator_id: contentData.creator_id,
+              content_id: content.content_id,
+              uuid: uuid,
+              price: contentData.price,
+            },
+            { transaction: t }
+          );
+        } else {
+          const addToPlaylist = await Playlist.create(
+            {
+              creator_id: contentData.creator_id,
+              uuid: uuid,
+              playlist_title: contentData.playlist_title,
+              bundle_price: contentData.bundle_price,
+            },
+            { transaction: t }
+          );
 
-        await uploadBufferToS3({
-          bucket: process.env.AWS_S3_BUCKET,
-          key: thumbnailKey,
-          body: thumbnailFile.buffer,
-          contentType: thumbnailFile.mimetype,
-        });
+          const addToPlaylistDetails = await PlaylistDetails.create(
+            {
+              playlist_id: addToPlaylist.playlist_id,
+              creator_id: contentData.creator_id,
+              content_id: content.content_id,
+              uuid: uuid,
+              price: contentData.price,
+            },
+            { transaction: t }
+          );
 
-        if (teaserFile && teaserKey) {
+          await PriceList.create(
+            {
+              content_id: content.content_id,
+              creator_id: contentData.creator_id,
+              uuid: uuid,
+              price: contentData.price,
+            },
+            { transaction: t }
+          );
+
+          videoKey = `content/${uuid}/Playlist/${addToPlaylist.playlist_id}/${timestamp}${videoExt}`;
+          thumbnailKey = `thumbnail/${uuid}/Playlist/${addToPlaylist.playlist_id}/${timestamp}${thumbnailExt}`;
+          if (teaserFile) {
+            const teaserExt = pickExtension(
+              teaserFile.mimetype,
+              teaserFile.originalname
+            );
+            teaserKey = `preview/${uuid}/Playlist/${addToPlaylist.playlist_id}/${timestamp}${teaserExt}`;
+          }
           await uploadBufferToS3({
             bucket: process.env.AWS_S3_BUCKET,
-            key: teaserKey,
-            body: teaserFile.buffer,
-            contentType: teaserFile.mimetype,
+            key: videoKey,
+            body: videoFile.buffer,
+            contentType: videoFile.mimetype,
           });
-        }
 
-        await t.commit();
+          await uploadBufferToS3({
+            bucket: process.env.AWS_S3_BUCKET,
+            key: thumbnailKey,
+            body: thumbnailFile.buffer,
+            contentType: thumbnailFile.mimetype,
+          });
 
-        await Content.update(
-          {
-            playlist_id: addToPlaylist.playlist_id,
-            video: publicS3Url(videoKey),
-            thumbnail: publicS3Url(thumbnailKey),
-            teaser: teaserKey
-              ? publicS3Url(teaserKey)
-              : publicS3Url(thumbnailKey),
-          },
-          {
-            where: {
-              content_id: content.content_id,
-            },
+          if (teaserFile && teaserKey) {
+            await uploadBufferToS3({
+              bucket: process.env.AWS_S3_BUCKET,
+              key: teaserKey,
+              body: teaserFile.buffer,
+              contentType: teaserFile.mimetype,
+            });
           }
-        );
 
-        const updateContent = await this.getContentById(content.content_id);
+          await t.commit();
 
-        return {
-          ok: true,
-          data: updateContent.data,
-        };
+          await Content.update(
+            {
+              playlist_id: addToPlaylist.playlist_id,
+              video: publicS3Url(videoKey),
+              thumbnail: publicS3Url(thumbnailKey),
+              teaser: teaserKey
+                ? publicS3Url(teaserKey)
+                : publicS3Url(thumbnailKey),
+            },
+            {
+              where: {
+                content_id: content.content_id,
+              },
+            }
+          );
+
+          const updateContent = await this.getContentById(content.content_id);
+
+          return {
+            ok: true,
+            data: updateContent.data,
+          };
+        }
       }
 
       await PriceList.create(
@@ -326,7 +338,28 @@ class creatorRepository {
       }
 
       await t.commit();
-
+      if (contentData.playlist_id) {
+        await Content.update(
+          {
+            playlist_id: contentData.playlist_id,
+            video: publicS3Url(videoKey),
+            thumbnail: publicS3Url(thumbnailKey),
+            teaser: teaserKey
+              ? publicS3Url(teaserKey)
+              : publicS3Url(thumbnailKey),
+          },
+          {
+            where: {
+              content_id: content.content_id,
+            },
+          }
+        );
+        const updateContent = await this.getContentById(content.content_id);
+        return {
+          ok: true,
+          data: updateContent.data,
+        };
+      }
       await Content.update(
         {
           video: publicS3Url(videoKey),
@@ -386,6 +419,79 @@ class creatorRepository {
         ok: false,
         code: 500,
         message: "Failed to get content",
+        error: error.message,
+      };
+    }
+  }
+
+  async getPlaylistById(playlist_id) {
+    try {
+      const playlist = await Playlist.findOne({
+        where: {
+          playlist_id: playlist_id,
+          is_deleted: 0,
+        },
+      });
+
+      if (!playlist) {
+        return {
+          ok: false,
+          code: 404,
+          message: "Playlist not found",
+        };
+      }
+
+      return {
+        ok: true,
+        data: playlist,
+      };
+    } catch (error) {
+      console.error("Error getting playlist:", error);
+      return {
+        ok: false,
+        code: 500,
+        message: "Failed to get playlist",
+        error: error.message,
+      };
+    }
+  }
+
+  async getPlaylistDetails(uuid, playlist_id) {
+    try {
+      const query = `select p.playlist_id, p.uuid, cr.first_name, cr.last_name, cr.username,
+    p.playlist_title, p.bundle_price,
+    pd.content_id, c.title, c.description, 
+    c.thumbnail, c.teaser, c.video, pd.price,
+    c.views_count, c.likes_count, c.share_count, c.comment_count
+    from playlist p
+    LEFT JOIN playlist_details pd ON pd.playlist_id = p.playlist_id
+    LEFT JOIN content c ON c.content_id = pd.content_id
+    LEFT JOIN creator cr ON cr.uuid = p.uuid
+    where p.playlist_id = :playlist_id and p.uuid = :uuid and p.is_deleted=0 and cr.is_deleted=0`;
+
+      const results = await sequelize.query(query, {
+        replacements: { playlist_id, uuid },
+        type: sequelize.QueryTypes.SELECT,
+      });
+
+      if (!results || results.length === 0) {
+        return {
+          ok: true,
+          message: "No Playlist found",
+          data: [],
+        };
+      }
+      return {
+        ok: true,
+        message: "Playlist Fetched",
+        data: results,
+      };
+    } catch (error) {
+      console.error("Error fetching playlist:", error);
+      return {
+        ok: false,
+        code: 500,
+        message: "Failed to fetch playlist",
         error: error.message,
       };
     }

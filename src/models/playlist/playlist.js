@@ -20,16 +20,6 @@ const Playlist = sequelize.define(
       onUpdate: "CASCADE",
       onDelete: "CASCADE",
     },
-    content_id: {
-      type: DataTypes.INTEGER,
-      allowNull: false,
-      references: {
-        model: "content",
-        key: "content_id",
-      },
-      onUpdate: "CASCADE",
-      onDelete: "CASCADE",
-    },
     uuid: {
       type: DataTypes.UUID,
       allowNull: false,
@@ -43,6 +33,10 @@ const Playlist = sequelize.define(
     playlist_title: {
       type: DataTypes.TEXT,
       allowNull: false,
+    },
+    bundle_price: {
+      type: DataTypes.INTEGER,
+      defaultValue: 0,
     },
     is_deleted: {
       type: DataTypes.INTEGER,

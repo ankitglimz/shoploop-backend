@@ -124,6 +124,16 @@ exports.uploadContent = async (req, res) => {
       body.playlist_id = null;
     }
 
+    if (body.playlist_id != null) {
+      const result = await creatorRepository.getPlaylistById(body.playlist_id);
+      if (!result) {
+        return res.status(404).json({
+          status: false,
+          code: 404,
+          message: "Playlist not found",
+        });
+      }
+    }
     // Check if required files are present
     if (!req.files?.video?.[0] || !req.files?.thumbnail?.[0]) {
       return res.status(400).json({
