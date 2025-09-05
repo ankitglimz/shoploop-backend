@@ -44,6 +44,7 @@ router.post(
   auth.authMiddleware,
   creatorController.createCreator
 );
+
 router.get(
   "/creator/getDetail",
   auth.authMiddleware,
