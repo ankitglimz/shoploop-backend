@@ -213,6 +213,38 @@ class creatorRepository {
             },
             { transaction: t }
           );
+
+          videoKey = `content/${uuid}/Playlist/${contentData.playlist_id}/${timestamp}${videoExt}`;
+          thumbnailKey = `thumbnail/${uuid}/Playlist/${contentData.playlist_id}/${timestamp}${thumbnailExt}`;
+          if (teaserFile) {
+            const teaserExt = pickExtension(
+              teaserFile.mimetype,
+              teaserFile.originalname
+            );
+            teaserKey = `preview/${uuid}/Playlist/${contentData.playlist_id}/${timestamp}${teaserExt}`;
+          }
+          await uploadBufferToS3({
+            bucket: process.env.AWS_S3_BUCKET,
+            key: videoKey,
+            body: videoFile.buffer,
+            contentType: videoFile.mimetype,
+          });
+
+          await uploadBufferToS3({
+            bucket: process.env.AWS_S3_BUCKET,
+            key: thumbnailKey,
+            body: thumbnailFile.buffer,
+            contentType: thumbnailFile.mimetype,
+          });
+
+          if (teaserFile && teaserKey) {
+            await uploadBufferToS3({
+              bucket: process.env.AWS_S3_BUCKET,
+              key: teaserKey,
+              body: teaserFile.buffer,
+              contentType: teaserFile.mimetype,
+            });
+          }
         } else {
           const addToPlaylist = await Playlist.create(
             {
