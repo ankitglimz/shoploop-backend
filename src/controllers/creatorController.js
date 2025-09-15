@@ -6,6 +6,7 @@ const moment = require("moment-timezone");
 const axios = require("axios");
 const logger = require("../utils/logger");
 const userRepository = require("../repositories/userRepository");
+const { smartUpload, multipartUpload, generateFileHash } = require("../utils/s3Upload");
 const {
   contentUploadSchema,
   playlistSchema,
@@ -161,13 +162,14 @@ exports.uploadContent = async (req, res) => {
       uuid: uuid,
     };
 
-    // Upload content
+    // Upload content with smart upload (hashing + multipart)
     const result = await creatorRepository.uploadContent(
       uuid,
       contentData,
       req.files.video[0],
       req.files.thumbnail[0],
-      req.files.teaser?.[0] || null
+      req.files.teaser?.[0] || null,
+      { useSmartUpload: true }
     );
 
     // Handle repository response
@@ -215,39 +217,42 @@ exports.getContentById = async (req, res) => {
       });
     }
 
-    const result = await creatorRepository.getContentById(contentId);
-
-    // Handle case when content is not found
-    if (!result) {
-      return res.status(404).json({
-        status: false,
-        code: 404,
-        message: "Content not found",
-      });
-    }
+    const result = await creatorRepository.getContentById(contentId, {
+      includeCreator: true,
+      includeStats: true
+    });
 
     // Handle repository error response
-    if (result.ok === false) {
-      return res.status(result.code || 500).json({
+    if (!result || result.ok === false) {
+      const statusCode = result?.code || 404;
+      return res.status(statusCode).json({
         status: false,
-        code: result.code || 500,
-        message: result.message || "Failed to fetch content",
-        error: result.error,
+        code: statusCode,
+        message: result?.message || "Content not found",
+        error: result?.error,
       });
     }
+
+    // Return content with S3 keys
+    const contentWithKeys = {
+      ...result.data,
+      video_key: result.data.video_path || null,
+      thumbnail_key: result.data.thumbnail || null,
+      teaser_key: result.data.teaser || null
+    };
 
     return res.status(200).json({
       status: true,
       code: 200,
       message: "Content retrieved successfully",
-      data: result,
+      data: contentWithKeys,
     });
   } catch (error) {
     logger.error("Error in getContentById:", error);
     return res.status(500).json({
       status: false,
       code: 500,
-      message: "Internal server error",
+      message: "Failed to fetch content",
       error: process.env.NODE_ENV === "development" ? error.message : undefined,
     });
   }
