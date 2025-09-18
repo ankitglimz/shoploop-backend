@@ -150,6 +150,222 @@ exports.login = async (req, res) => {
   }
 };
 
+// Like or unlike content
+exports.likeContent = async (req, res) => {
+  try {
+    const { content_id } = req.body;
+    const user_id = req.user.user_id;
+    const uuid = req.user.uuid;
+
+    if (!content_id) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: 'Content ID is required'
+      });
+    }
+
+    const result = await userRepository.likeContent(user_id, uuid, content_id);
+    
+    return res.status(200).json({
+      status: true,
+      code: 200,
+      data: result,
+      message: result.message
+    });
+  } catch (error) {
+    logger.logError('Error in likeContent:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Failed to process like action'
+    });
+  }
+};
+
+// Add a comment
+exports.addComment = async (req, res) => {
+  try {
+    const { content_id, comment } = req.body;
+    const user_id = req.user.user_id;
+    const uuid = req.user.uuid;
+
+    if (!content_id || !comment) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: 'Content ID and comment text are required'
+      });
+    }
+
+    const newComment = await userRepository.addComment(user_id, uuid, content_id, comment);
+    
+    return res.status(201).json({
+      status: true,
+      code: 201,
+      data: newComment,
+      message: 'Comment added successfully'
+    });
+  } catch (error) {
+    logger.logError('Error in addComment:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Failed to add comment'
+    });
+  }
+};
+
+// Get comments for content
+exports.getContentComments = async (req, res) => {
+  try {
+    const { content_id } = req.params;
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+
+    if (!content_id) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: 'Content ID is required'
+      });
+    }
+
+    const result = await userRepository.getContentComments(content_id, page, limit);
+    
+    return res.status(200).json({
+      status: true,
+      code: 200,
+      data: result,
+      message: 'Comments retrieved successfully'
+    });
+  } catch (error) {
+    logger.logError('Error in getContentComments:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Failed to fetch comments'
+    });
+  }
+};
+
+// Get like count for content
+exports.getContentLikes = async (req, res) => {
+  try {
+    const { content_id } = req.params;
+
+    if (!content_id) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: 'Content ID is required'
+      });
+    }
+
+    const likeCount = await userRepository.getLikeCount(content_id);
+    const hasLiked = req.user ? await userRepository.hasUserLiked(req.user.user_id, content_id) : false;
+    
+    return res.status(200).json({
+      status: true,
+      code: 200,
+      data: {
+        like_count: likeCount,
+        has_liked: hasLiked
+      },
+      message: 'Like count retrieved successfully'
+    });
+  } catch (error) {
+    logger.logError('Error in getContentLikes:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Failed to get like count'
+    });
+  }
+};
+
+// Get user's liked content
+exports.getUserLikedContent = async (req, res) => {
+  try {
+    const user_id = req.user.user_id;
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+
+    const result = await userRepository.getUserLikedContent(user_id, page, limit);
+    
+    return res.status(200).json({
+      status: true,
+      code: 200,
+      data: result,
+      message: 'Liked content retrieved successfully'
+    });
+  } catch (error) {
+    logger.logError('Error in getUserLikedContent:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Failed to fetch liked content'
+    });
+  }
+};
+
+// Delete a comment
+exports.deleteComment = async (req, res) => {
+  try {
+    const { comment_id } = req.params;
+    const user_id = req.user.user_id;
+
+    if (!comment_id) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: 'Comment ID is required'
+      });
+    }
+
+    // Verify the comment exists and belongs to the user
+    const comment = await userRepository.getCommentById(comment_id);
+    if (!comment) {
+      return res.status(404).json({
+        status: false,
+        code: 404,
+        message: 'Comment not found'
+      });
+    }
+
+    if (comment.user_id !== user_id) {
+      return res.status(403).json({
+        status: false,
+        code: 403,
+        message: 'You are not authorized to delete this comment'
+      });
+    }
+
+    const isDeleted = await userRepository.deleteComment(comment_id, user_id);
+    
+    if (!isDeleted) {
+      return res.status(404).json({
+        status: false,
+        code: 404,
+        message: 'Comment not found or already deleted'
+      });
+    }
+
+    return res.status(200).json({
+      status: true,
+      code: 200,
+      message: 'Comment deleted successfully'
+    });
+  } catch (error) {
+    logger.logError('Error in deleteComment:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Failed to delete comment'
+    });
+  }
+};
+
 // OTP Verified
 exports.otpVerified = async (req, res) => {
   try {
@@ -228,6 +444,222 @@ exports.otpVerified = async (req, res) => {
   }
 };
 
+// Like or unlike content
+exports.likeContent = async (req, res) => {
+  try {
+    const { content_id } = req.body;
+    const user_id = req.user.user_id;
+    const uuid = req.user.uuid;
+
+    if (!content_id) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: 'Content ID is required'
+      });
+    }
+
+    const result = await userRepository.likeContent(user_id, uuid, content_id);
+    
+    return res.status(200).json({
+      status: true,
+      code: 200,
+      data: result,
+      message: result.message
+    });
+  } catch (error) {
+    logger.logError('Error in likeContent:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Failed to process like action'
+    });
+  }
+};
+
+// Add a comment
+exports.addComment = async (req, res) => {
+  try {
+    const { content_id, comment } = req.body;
+    const user_id = req.user.user_id;
+    const uuid = req.user.uuid;
+
+    if (!content_id || !comment) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: 'Content ID and comment text are required'
+      });
+    }
+
+    const newComment = await userRepository.addComment(user_id, uuid, content_id, comment);
+    
+    return res.status(201).json({
+      status: true,
+      code: 201,
+      data: newComment,
+      message: 'Comment added successfully'
+    });
+  } catch (error) {
+    logger.logError('Error in addComment:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Failed to add comment'
+    });
+  }
+};
+
+// Get comments for content
+exports.getContentComments = async (req, res) => {
+  try {
+    const { content_id } = req.params;
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+
+    if (!content_id) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: 'Content ID is required'
+      });
+    }
+
+    const result = await userRepository.getContentComments(content_id, page, limit);
+    
+    return res.status(200).json({
+      status: true,
+      code: 200,
+      data: result,
+      message: 'Comments retrieved successfully'
+    });
+  } catch (error) {
+    logger.logError('Error in getContentComments:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Failed to fetch comments'
+    });
+  }
+};
+
+// Get like count for content
+exports.getContentLikes = async (req, res) => {
+  try {
+    const { content_id } = req.params;
+
+    if (!content_id) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: 'Content ID is required'
+      });
+    }
+
+    const likeCount = await userRepository.getLikeCount(content_id);
+    const hasLiked = req.user ? await userRepository.hasUserLiked(req.user.user_id, content_id) : false;
+    
+    return res.status(200).json({
+      status: true,
+      code: 200,
+      data: {
+        like_count: likeCount,
+        has_liked: hasLiked
+      },
+      message: 'Like count retrieved successfully'
+    });
+  } catch (error) {
+    logger.logError('Error in getContentLikes:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Failed to get like count'
+    });
+  }
+};
+
+// Get user's liked content
+exports.getUserLikedContent = async (req, res) => {
+  try {
+    const user_id = req.user.user_id;
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+
+    const result = await userRepository.getUserLikedContent(user_id, page, limit);
+    
+    return res.status(200).json({
+      status: true,
+      code: 200,
+      data: result,
+      message: 'Liked content retrieved successfully'
+    });
+  } catch (error) {
+    logger.logError('Error in getUserLikedContent:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Failed to fetch liked content'
+    });
+  }
+};
+
+// Delete a comment
+exports.deleteComment = async (req, res) => {
+  try {
+    const { comment_id } = req.params;
+    const user_id = req.user.user_id;
+
+    if (!comment_id) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: 'Comment ID is required'
+      });
+    }
+
+    // Verify the comment exists and belongs to the user
+    const comment = await userRepository.getCommentById(comment_id);
+    if (!comment) {
+      return res.status(404).json({
+        status: false,
+        code: 404,
+        message: 'Comment not found'
+      });
+    }
+
+    if (comment.user_id !== user_id) {
+      return res.status(403).json({
+        status: false,
+        code: 403,
+        message: 'You are not authorized to delete this comment'
+      });
+    }
+
+    const isDeleted = await userRepository.deleteComment(comment_id, user_id);
+    
+    if (!isDeleted) {
+      return res.status(404).json({
+        status: false,
+        code: 404,
+        message: 'Comment not found or already deleted'
+      });
+    }
+
+    return res.status(200).json({
+      status: true,
+      code: 200,
+      message: 'Comment deleted successfully'
+    });
+  } catch (error) {
+    logger.logError('Error in deleteComment:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Failed to delete comment'
+    });
+  }
+};
+
 // Resend OTP
 exports.resendOTP = async (req, res) => {
   const { mobile_no } = req.body;
@@ -298,6 +730,222 @@ exports.resendOTP = async (req, res) => {
   }
 };
 
+// Like or unlike content
+exports.likeContent = async (req, res) => {
+  try {
+    const { content_id } = req.body;
+    const user_id = req.user.user_id;
+    const uuid = req.user.uuid;
+
+    if (!content_id) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: 'Content ID is required'
+      });
+    }
+
+    const result = await userRepository.likeContent(user_id, uuid, content_id);
+    
+    return res.status(200).json({
+      status: true,
+      code: 200,
+      data: result,
+      message: result.message
+    });
+  } catch (error) {
+    logger.logError('Error in likeContent:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Failed to process like action'
+    });
+  }
+};
+
+// Add a comment
+exports.addComment = async (req, res) => {
+  try {
+    const { content_id, comment } = req.body;
+    const user_id = req.user.user_id;
+    const uuid = req.user.uuid;
+
+    if (!content_id || !comment) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: 'Content ID and comment text are required'
+      });
+    }
+
+    const newComment = await userRepository.addComment(user_id, uuid, content_id, comment);
+    
+    return res.status(201).json({
+      status: true,
+      code: 201,
+      data: newComment,
+      message: 'Comment added successfully'
+    });
+  } catch (error) {
+    logger.logError('Error in addComment:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Failed to add comment'
+    });
+  }
+};
+
+// Get comments for content
+exports.getContentComments = async (req, res) => {
+  try {
+    const { content_id } = req.params;
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+
+    if (!content_id) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: 'Content ID is required'
+      });
+    }
+
+    const result = await userRepository.getContentComments(content_id, page, limit);
+    
+    return res.status(200).json({
+      status: true,
+      code: 200,
+      data: result,
+      message: 'Comments retrieved successfully'
+    });
+  } catch (error) {
+    logger.logError('Error in getContentComments:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Failed to fetch comments'
+    });
+  }
+};
+
+// Get like count for content
+exports.getContentLikes = async (req, res) => {
+  try {
+    const { content_id } = req.params;
+
+    if (!content_id) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: 'Content ID is required'
+      });
+    }
+
+    const likeCount = await userRepository.getLikeCount(content_id);
+    const hasLiked = req.user ? await userRepository.hasUserLiked(req.user.user_id, content_id) : false;
+    
+    return res.status(200).json({
+      status: true,
+      code: 200,
+      data: {
+        like_count: likeCount,
+        has_liked: hasLiked
+      },
+      message: 'Like count retrieved successfully'
+    });
+  } catch (error) {
+    logger.logError('Error in getContentLikes:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Failed to get like count'
+    });
+  }
+};
+
+// Get user's liked content
+exports.getUserLikedContent = async (req, res) => {
+  try {
+    const user_id = req.user.user_id;
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+
+    const result = await userRepository.getUserLikedContent(user_id, page, limit);
+    
+    return res.status(200).json({
+      status: true,
+      code: 200,
+      data: result,
+      message: 'Liked content retrieved successfully'
+    });
+  } catch (error) {
+    logger.logError('Error in getUserLikedContent:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Failed to fetch liked content'
+    });
+  }
+};
+
+// Delete a comment
+exports.deleteComment = async (req, res) => {
+  try {
+    const { comment_id } = req.params;
+    const user_id = req.user.user_id;
+
+    if (!comment_id) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: 'Comment ID is required'
+      });
+    }
+
+    // Verify the comment exists and belongs to the user
+    const comment = await userRepository.getCommentById(comment_id);
+    if (!comment) {
+      return res.status(404).json({
+        status: false,
+        code: 404,
+        message: 'Comment not found'
+      });
+    }
+
+    if (comment.user_id !== user_id) {
+      return res.status(403).json({
+        status: false,
+        code: 403,
+        message: 'You are not authorized to delete this comment'
+      });
+    }
+
+    const isDeleted = await userRepository.deleteComment(comment_id, user_id);
+    
+    if (!isDeleted) {
+      return res.status(404).json({
+        status: false,
+        code: 404,
+        message: 'Comment not found or already deleted'
+      });
+    }
+
+    return res.status(200).json({
+      status: true,
+      code: 200,
+      message: 'Comment deleted successfully'
+    });
+  } catch (error) {
+    logger.logError('Error in deleteComment:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Failed to delete comment'
+    });
+  }
+};
+
 exports.createWishlist = async (req, res) => {
   try {
     const { wishlist_name, content_id } = req.body;
@@ -345,6 +993,222 @@ exports.createWishlist = async (req, res) => {
   }
 };
 
+// Like or unlike content
+exports.likeContent = async (req, res) => {
+  try {
+    const { content_id } = req.body;
+    const user_id = req.user.user_id;
+    const uuid = req.user.uuid;
+
+    if (!content_id) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: 'Content ID is required'
+      });
+    }
+
+    const result = await userRepository.likeContent(user_id, uuid, content_id);
+    
+    return res.status(200).json({
+      status: true,
+      code: 200,
+      data: result,
+      message: result.message
+    });
+  } catch (error) {
+    logger.logError('Error in likeContent:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Failed to process like action'
+    });
+  }
+};
+
+// Add a comment
+exports.addComment = async (req, res) => {
+  try {
+    const { content_id, comment } = req.body;
+    const user_id = req.user.user_id;
+    const uuid = req.user.uuid;
+
+    if (!content_id || !comment) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: 'Content ID and comment text are required'
+      });
+    }
+
+    const newComment = await userRepository.addComment(user_id, uuid, content_id, comment);
+    
+    return res.status(201).json({
+      status: true,
+      code: 201,
+      data: newComment,
+      message: 'Comment added successfully'
+    });
+  } catch (error) {
+    logger.logError('Error in addComment:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Failed to add comment'
+    });
+  }
+};
+
+// Get comments for content
+exports.getContentComments = async (req, res) => {
+  try {
+    const { content_id } = req.params;
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+
+    if (!content_id) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: 'Content ID is required'
+      });
+    }
+
+    const result = await userRepository.getContentComments(content_id, page, limit);
+    
+    return res.status(200).json({
+      status: true,
+      code: 200,
+      data: result,
+      message: 'Comments retrieved successfully'
+    });
+  } catch (error) {
+    logger.logError('Error in getContentComments:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Failed to fetch comments'
+    });
+  }
+};
+
+// Get like count for content
+exports.getContentLikes = async (req, res) => {
+  try {
+    const { content_id } = req.params;
+
+    if (!content_id) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: 'Content ID is required'
+      });
+    }
+
+    const likeCount = await userRepository.getLikeCount(content_id);
+    const hasLiked = req.user ? await userRepository.hasUserLiked(req.user.user_id, content_id) : false;
+    
+    return res.status(200).json({
+      status: true,
+      code: 200,
+      data: {
+        like_count: likeCount,
+        has_liked: hasLiked
+      },
+      message: 'Like count retrieved successfully'
+    });
+  } catch (error) {
+    logger.logError('Error in getContentLikes:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Failed to get like count'
+    });
+  }
+};
+
+// Get user's liked content
+exports.getUserLikedContent = async (req, res) => {
+  try {
+    const user_id = req.user.user_id;
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+
+    const result = await userRepository.getUserLikedContent(user_id, page, limit);
+    
+    return res.status(200).json({
+      status: true,
+      code: 200,
+      data: result,
+      message: 'Liked content retrieved successfully'
+    });
+  } catch (error) {
+    logger.logError('Error in getUserLikedContent:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Failed to fetch liked content'
+    });
+  }
+};
+
+// Delete a comment
+exports.deleteComment = async (req, res) => {
+  try {
+    const { comment_id } = req.params;
+    const user_id = req.user.user_id;
+
+    if (!comment_id) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: 'Comment ID is required'
+      });
+    }
+
+    // Verify the comment exists and belongs to the user
+    const comment = await userRepository.getCommentById(comment_id);
+    if (!comment) {
+      return res.status(404).json({
+        status: false,
+        code: 404,
+        message: 'Comment not found'
+      });
+    }
+
+    if (comment.user_id !== user_id) {
+      return res.status(403).json({
+        status: false,
+        code: 403,
+        message: 'You are not authorized to delete this comment'
+      });
+    }
+
+    const isDeleted = await userRepository.deleteComment(comment_id, user_id);
+    
+    if (!isDeleted) {
+      return res.status(404).json({
+        status: false,
+        code: 404,
+        message: 'Comment not found or already deleted'
+      });
+    }
+
+    return res.status(200).json({
+      status: true,
+      code: 200,
+      message: 'Comment deleted successfully'
+    });
+  } catch (error) {
+    logger.logError('Error in deleteComment:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Failed to delete comment'
+    });
+  }
+};
+
 exports.getUserWishlists = async (req, res) => {
   try {
     const uuid = req.headers["uuid"];
@@ -367,6 +1231,222 @@ exports.getUserWishlists = async (req, res) => {
       code: 500,
       message: "Internal server error",
       error: error.message,
+    });
+  }
+};
+
+// Like or unlike content
+exports.likeContent = async (req, res) => {
+  try {
+    const { content_id } = req.body;
+    const user_id = req.user.user_id;
+    const uuid = req.user.uuid;
+
+    if (!content_id) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: 'Content ID is required'
+      });
+    }
+
+    const result = await userRepository.likeContent(user_id, uuid, content_id);
+    
+    return res.status(200).json({
+      status: true,
+      code: 200,
+      data: result,
+      message: result.message
+    });
+  } catch (error) {
+    logger.logError('Error in likeContent:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Failed to process like action'
+    });
+  }
+};
+
+// Add a comment
+exports.addComment = async (req, res) => {
+  try {
+    const { content_id, comment } = req.body;
+    const user_id = req.user.user_id;
+    const uuid = req.user.uuid;
+
+    if (!content_id || !comment) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: 'Content ID and comment text are required'
+      });
+    }
+
+    const newComment = await userRepository.addComment(user_id, uuid, content_id, comment);
+    
+    return res.status(201).json({
+      status: true,
+      code: 201,
+      data: newComment,
+      message: 'Comment added successfully'
+    });
+  } catch (error) {
+    logger.logError('Error in addComment:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Failed to add comment'
+    });
+  }
+};
+
+// Get comments for content
+exports.getContentComments = async (req, res) => {
+  try {
+    const { content_id } = req.params;
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+
+    if (!content_id) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: 'Content ID is required'
+      });
+    }
+
+    const result = await userRepository.getContentComments(content_id, page, limit);
+    
+    return res.status(200).json({
+      status: true,
+      code: 200,
+      data: result,
+      message: 'Comments retrieved successfully'
+    });
+  } catch (error) {
+    logger.logError('Error in getContentComments:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Failed to fetch comments'
+    });
+  }
+};
+
+// Get like count for content
+exports.getContentLikes = async (req, res) => {
+  try {
+    const { content_id } = req.params;
+
+    if (!content_id) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: 'Content ID is required'
+      });
+    }
+
+    const likeCount = await userRepository.getLikeCount(content_id);
+    const hasLiked = req.user ? await userRepository.hasUserLiked(req.user.user_id, content_id) : false;
+    
+    return res.status(200).json({
+      status: true,
+      code: 200,
+      data: {
+        like_count: likeCount,
+        has_liked: hasLiked
+      },
+      message: 'Like count retrieved successfully'
+    });
+  } catch (error) {
+    logger.logError('Error in getContentLikes:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Failed to get like count'
+    });
+  }
+};
+
+// Get user's liked content
+exports.getUserLikedContent = async (req, res) => {
+  try {
+    const user_id = req.user.user_id;
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+
+    const result = await userRepository.getUserLikedContent(user_id, page, limit);
+    
+    return res.status(200).json({
+      status: true,
+      code: 200,
+      data: result,
+      message: 'Liked content retrieved successfully'
+    });
+  } catch (error) {
+    logger.logError('Error in getUserLikedContent:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Failed to fetch liked content'
+    });
+  }
+};
+
+// Delete a comment
+exports.deleteComment = async (req, res) => {
+  try {
+    const { comment_id } = req.params;
+    const user_id = req.user.user_id;
+
+    if (!comment_id) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: 'Comment ID is required'
+      });
+    }
+
+    // Verify the comment exists and belongs to the user
+    const comment = await userRepository.getCommentById(comment_id);
+    if (!comment) {
+      return res.status(404).json({
+        status: false,
+        code: 404,
+        message: 'Comment not found'
+      });
+    }
+
+    if (comment.user_id !== user_id) {
+      return res.status(403).json({
+        status: false,
+        code: 403,
+        message: 'You are not authorized to delete this comment'
+      });
+    }
+
+    const isDeleted = await userRepository.deleteComment(comment_id, user_id);
+    
+    if (!isDeleted) {
+      return res.status(404).json({
+        status: false,
+        code: 404,
+        message: 'Comment not found or already deleted'
+      });
+    }
+
+    return res.status(200).json({
+      status: true,
+      code: 200,
+      message: 'Comment deleted successfully'
+    });
+  } catch (error) {
+    logger.logError('Error in deleteComment:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Failed to delete comment'
     });
   }
 };
@@ -399,6 +1479,222 @@ exports.addContentToWishlist = async (req, res) => {
       code: 500,
       message: "Internal server error",
       error: error.message,
+    });
+  }
+};
+
+// Like or unlike content
+exports.likeContent = async (req, res) => {
+  try {
+    const { content_id } = req.body;
+    const user_id = req.user.user_id;
+    const uuid = req.user.uuid;
+
+    if (!content_id) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: 'Content ID is required'
+      });
+    }
+
+    const result = await userRepository.likeContent(user_id, uuid, content_id);
+    
+    return res.status(200).json({
+      status: true,
+      code: 200,
+      data: result,
+      message: result.message
+    });
+  } catch (error) {
+    logger.logError('Error in likeContent:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Failed to process like action'
+    });
+  }
+};
+
+// Add a comment
+exports.addComment = async (req, res) => {
+  try {
+    const { content_id, comment } = req.body;
+    const user_id = req.user.user_id;
+    const uuid = req.user.uuid;
+
+    if (!content_id || !comment) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: 'Content ID and comment text are required'
+      });
+    }
+
+    const newComment = await userRepository.addComment(user_id, uuid, content_id, comment);
+    
+    return res.status(201).json({
+      status: true,
+      code: 201,
+      data: newComment,
+      message: 'Comment added successfully'
+    });
+  } catch (error) {
+    logger.logError('Error in addComment:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Failed to add comment'
+    });
+  }
+};
+
+// Get comments for content
+exports.getContentComments = async (req, res) => {
+  try {
+    const { content_id } = req.params;
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+
+    if (!content_id) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: 'Content ID is required'
+      });
+    }
+
+    const result = await userRepository.getContentComments(content_id, page, limit);
+    
+    return res.status(200).json({
+      status: true,
+      code: 200,
+      data: result,
+      message: 'Comments retrieved successfully'
+    });
+  } catch (error) {
+    logger.logError('Error in getContentComments:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Failed to fetch comments'
+    });
+  }
+};
+
+// Get like count for content
+exports.getContentLikes = async (req, res) => {
+  try {
+    const { content_id } = req.params;
+
+    if (!content_id) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: 'Content ID is required'
+      });
+    }
+
+    const likeCount = await userRepository.getLikeCount(content_id);
+    const hasLiked = req.user ? await userRepository.hasUserLiked(req.user.user_id, content_id) : false;
+    
+    return res.status(200).json({
+      status: true,
+      code: 200,
+      data: {
+        like_count: likeCount,
+        has_liked: hasLiked
+      },
+      message: 'Like count retrieved successfully'
+    });
+  } catch (error) {
+    logger.logError('Error in getContentLikes:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Failed to get like count'
+    });
+  }
+};
+
+// Get user's liked content
+exports.getUserLikedContent = async (req, res) => {
+  try {
+    const user_id = req.user.user_id;
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+
+    const result = await userRepository.getUserLikedContent(user_id, page, limit);
+    
+    return res.status(200).json({
+      status: true,
+      code: 200,
+      data: result,
+      message: 'Liked content retrieved successfully'
+    });
+  } catch (error) {
+    logger.logError('Error in getUserLikedContent:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Failed to fetch liked content'
+    });
+  }
+};
+
+// Delete a comment
+exports.deleteComment = async (req, res) => {
+  try {
+    const { comment_id } = req.params;
+    const user_id = req.user.user_id;
+
+    if (!comment_id) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: 'Comment ID is required'
+      });
+    }
+
+    // Verify the comment exists and belongs to the user
+    const comment = await userRepository.getCommentById(comment_id);
+    if (!comment) {
+      return res.status(404).json({
+        status: false,
+        code: 404,
+        message: 'Comment not found'
+      });
+    }
+
+    if (comment.user_id !== user_id) {
+      return res.status(403).json({
+        status: false,
+        code: 403,
+        message: 'You are not authorized to delete this comment'
+      });
+    }
+
+    const isDeleted = await userRepository.deleteComment(comment_id, user_id);
+    
+    if (!isDeleted) {
+      return res.status(404).json({
+        status: false,
+        code: 404,
+        message: 'Comment not found or already deleted'
+      });
+    }
+
+    return res.status(200).json({
+      status: true,
+      code: 200,
+      message: 'Comment deleted successfully'
+    });
+  } catch (error) {
+    logger.logError('Error in deleteComment:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Failed to delete comment'
     });
   }
 };

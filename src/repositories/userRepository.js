@@ -5,6 +5,9 @@ const Wishlist = require("../models/wishlists/wishlist");
 const WishlistDetails = require("../models/wishlists/wishlist_details");
 const sequelize = require("../models/index");
 const { Sequelize, QueryTypes, Op } = require("sequelize");
+const Like = require("../models/likes/like");
+const Comment = require("../models/comments/comment");
+const Content = require("../models/content/content");
 
 class userRepository {
   // Register a new user
@@ -326,6 +329,191 @@ class userRepository {
       return { ok: true, data: result };
     } catch (error) {
       console.log(error);
+    }
+  }
+
+  // Like a content
+  async likeContent(user_id, uuid, content_id) {
+    try {
+      // Check if user has already liked the content
+      const existingLike = await Like.findOne({
+        where: {
+          user_id,
+          content_id,
+          is_deleted: 0
+        }
+      });
+
+      if (existingLike) {
+        // Unlike if already liked
+        await existingLike.update({ is_deleted: 1 });
+        return { liked: false, message: 'Content unliked successfully' };
+      } else {
+        // Like the content
+        await Like.create({
+          user_id,
+          uuid,
+          content_id,
+          is_deleted: 0
+        });
+        return { liked: true, message: 'Content liked successfully' };
+      }
+    } catch (error) {
+      console.error('Error in likeContent:', error);
+      throw new Error('Failed to like content');
+    }
+  }
+
+  // Add a comment to content
+  async addComment(user_id, uuid, content_id, commentText) {
+    try {
+      const comment = await Comment.create({
+        user_id,
+        uuid,
+        content_id,
+        comment: commentText,
+        is_deleted: 0
+      });
+      return comment;
+    } catch (error) {
+      console.error('Error in addComment:', error);
+      throw new Error('Failed to add comment');
+    }
+  }
+
+  // Get all comments for a content
+  async getContentComments(content_id, page = 1, limit = 10) {
+    try {
+      const offset = (page - 1) * limit;
+      
+      const { count, rows } = await Comment.findAndCountAll({
+        where: {
+          content_id,
+          is_deleted: 0
+        },
+        include: [
+          {
+            model: Users,
+            attributes: ['user_id', 'username', 'profile_picture'],
+            as: 'user'
+          }
+        ],
+        order: [['created_at', 'DESC']],
+        offset,
+        limit
+      });
+
+      return {
+        total: count,
+        page,
+        totalPages: Math.ceil(count / limit),
+        comments: rows
+      };
+    } catch (error) {
+      console.error('Error in getContentComments:', error);
+      throw new Error('Failed to fetch comments');
+    }
+  }
+
+  // Get like count for content
+  async getLikeCount(content_id) {
+    try {
+      const count = await Like.count({
+        where: {
+          content_id,
+          is_deleted: 0
+        }
+      });
+      return count;
+    } catch (error) {
+      console.error('Error in getLikeCount:', error);
+      throw new Error('Failed to get like count');
+    }
+  }
+
+  // Check if user has liked a content
+  async hasUserLiked(user_id, content_id) {
+    try {
+      const like = await Like.findOne({
+        where: {
+          user_id,
+          content_id,
+          is_deleted: 0
+        }
+      });
+      return !!like;
+    } catch (error) {
+      console.error('Error in hasUserLiked:', error);
+      throw new Error('Failed to check like status');
+    }
+  }
+
+  // Get all content liked by a user
+  async getUserLikedContent(user_id, page = 1, limit = 10) {
+    try {
+      const offset = (page - 1) * limit;
+      
+      const { count, rows } = await Like.findAndCountAll({
+        where: {
+          user_id,
+          is_deleted: 0
+        },
+        include: [
+          {
+            model: Content,
+            attributes: ['content_id', 'title', 'thumbnail', 'created_at'],
+            where: { is_deleted: 0 },
+            required: true
+          }
+        ],
+        order: [['created_at', 'DESC']],
+        offset,
+        limit
+      });
+
+      return {
+        total: count,
+        page,
+        totalPages: Math.ceil(count / limit),
+        likedContent: rows.map(like => like.content)
+      };
+    } catch (error) {
+      console.error('Error in getUserLikedContent:', error);
+      throw new Error('Failed to fetch liked content');
+    }
+  }
+
+  // Delete a comment (soft delete)
+  async deleteComment(comment_id, user_id) {
+    try {
+      const result = await Comment.update(
+        { is_deleted: 1 },
+        {
+          where: {
+            comment_id,
+            user_id
+          }
+        }
+      );
+      return result[0] > 0;
+    } catch (error) {
+      console.error('Error in deleteComment:', error);
+      throw new Error('Failed to delete comment');
+    }
+  }
+
+  // Get comment by ID
+  async getCommentById(comment_id) {
+    try {
+      return await Comment.findOne({
+        where: {
+          comment_id,
+          is_deleted: 0
+        }
+      });
+    } catch (error) {
+      console.error('Error in getCommentById:', error);
+      throw new Error('Failed to fetch comment');
     }
   }
 }

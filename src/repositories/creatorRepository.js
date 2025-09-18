@@ -11,7 +11,7 @@ const PriceList = require("../models/price/priceList");
 const userRepository = require("../repositories/userRepository");
 const { Sequelize, QueryTypes, Op } = require("sequelize");
 const path = require("path");
-const { uploadBufferToS3, publicS3Url } = require("../utils/s3Upload");
+const { uploadBufferToS3, publicS3Url, smartUpload, multipartUpload } = require("../utils/s3Upload");
 
 const PROFILE_DEFAULT_URL =
   "https://glimz.s3.ap-south-1.amazonaws.com/static/defaults/profile.png";
@@ -141,7 +141,7 @@ class creatorRepository {
     }
   }
 
-  async uploadContent(uuid, contentData, videoFile, thumbnailFile, teaserFile) {
+  async uploadContent(uuid, contentData, videoFile, thumbnailFile, teaserFile, options = {}) {
     const t = await sequelize.transaction();
     try {
       const timestamp = Date.now();
@@ -223,27 +223,53 @@ class creatorRepository {
             );
             teaserKey = `preview/${uuid}/Playlist/${contentData.playlist_id}/${timestamp}${teaserExt}`;
           }
-          await uploadBufferToS3({
-            bucket: process.env.AWS_S3_BUCKET,
-            key: videoKey,
-            body: videoFile.buffer,
-            contentType: videoFile.mimetype,
-          });
+          // Use smart upload if enabled for playlist content
+          if (options.useSmartUpload) {
+            await smartUpload({
+              bucket: process.env.AWS_S3_BUCKET,
+              key: videoKey,
+              body: videoFile.buffer,
+              contentType: videoFile.mimetype,
+            });
 
-          await uploadBufferToS3({
-            bucket: process.env.AWS_S3_BUCKET,
-            key: thumbnailKey,
-            body: thumbnailFile.buffer,
-            contentType: thumbnailFile.mimetype,
-          });
+            await smartUpload({
+              bucket: process.env.AWS_S3_BUCKET,
+              key: thumbnailKey,
+              body: thumbnailFile.buffer,
+              contentType: thumbnailFile.mimetype,
+            });
 
-          if (teaserFile && teaserKey) {
+            if (teaserFile && teaserKey) {
+              await smartUpload({
+                bucket: process.env.AWS_S3_BUCKET,
+                key: teaserKey,
+                body: teaserFile.buffer,
+                contentType: teaserFile.mimetype,
+              });
+            }
+          } else {
             await uploadBufferToS3({
               bucket: process.env.AWS_S3_BUCKET,
-              key: teaserKey,
-              body: teaserFile.buffer,
-              contentType: teaserFile.mimetype,
+              key: videoKey,
+              body: videoFile.buffer,
+              contentType: videoFile.mimetype,
             });
+
+            await uploadBufferToS3({
+              bucket: process.env.AWS_S3_BUCKET,
+              key: thumbnailKey,
+              body: thumbnailFile.buffer,
+              contentType: thumbnailFile.mimetype,
+            });
+
+            if (teaserFile && teaserKey) {
+              await uploadBufferToS3({
+                bucket: process.env.AWS_S3_BUCKET,
+                key: teaserKey,
+                body: teaserFile.buffer,
+                contentType: teaserFile.mimetype,
+              });
+            }
           }
         } else {
           const addToPlaylist = await Playlist.create(
@@ -286,27 +312,53 @@ class creatorRepository {
             );
             teaserKey = `preview/${uuid}/Playlist/${addToPlaylist.playlist_id}/${timestamp}${teaserExt}`;
           }
-          await uploadBufferToS3({
-            bucket: process.env.AWS_S3_BUCKET,
-            key: videoKey,
-            body: videoFile.buffer,
-            contentType: videoFile.mimetype,
-          });
+          // Use smart upload if enabled for new playlist content
+          if (options.useSmartUpload) {
+            await smartUpload({
+              bucket: process.env.AWS_S3_BUCKET,
+              key: videoKey,
+              body: videoFile.buffer,
+              contentType: videoFile.mimetype,
+            });
 
-          await uploadBufferToS3({
-            bucket: process.env.AWS_S3_BUCKET,
-            key: thumbnailKey,
-            body: thumbnailFile.buffer,
-            contentType: thumbnailFile.mimetype,
-          });
+            await smartUpload({
+              bucket: process.env.AWS_S3_BUCKET,
+              key: thumbnailKey,
+              body: thumbnailFile.buffer,
+              contentType: thumbnailFile.mimetype,
+            });
 
-          if (teaserFile && teaserKey) {
+            if (teaserFile && teaserKey) {
+              await smartUpload({
+                bucket: process.env.AWS_S3_BUCKET,
+                key: teaserKey,
+                body: teaserFile.buffer,
+                contentType: teaserFile.mimetype,
+              });
+            }
+          } else {
             await uploadBufferToS3({
               bucket: process.env.AWS_S3_BUCKET,
-              key: teaserKey,
-              body: teaserFile.buffer,
-              contentType: teaserFile.mimetype,
+              key: videoKey,
+              body: videoFile.buffer,
+              contentType: videoFile.mimetype,
             });
+
+            await uploadBufferToS3({
+              bucket: process.env.AWS_S3_BUCKET,
+              key: thumbnailKey,
+              body: thumbnailFile.buffer,
+              contentType: thumbnailFile.mimetype,
+            });
+
+            if (teaserFile && teaserKey) {
+              await uploadBufferToS3({
+                bucket: process.env.AWS_S3_BUCKET,
+                key: teaserKey,
+                body: teaserFile.buffer,
+                contentType: teaserFile.mimetype,
+              });
+            }
           }
 
           await t.commit();
@@ -346,27 +398,53 @@ class creatorRepository {
         { transaction: t }
       );
 
-      await uploadBufferToS3({
-        bucket: process.env.AWS_S3_BUCKET,
-        key: videoKey,
-        body: videoFile.buffer,
-        contentType: videoFile.mimetype,
-      });
+      // Use smart upload if enabled for regular content
+      if (options.useSmartUpload) {
+        await smartUpload({
+          bucket: process.env.AWS_S3_BUCKET,
+          key: videoKey,
+          body: videoFile.buffer,
+          contentType: videoFile.mimetype,
+        });
 
-      await uploadBufferToS3({
-        bucket: process.env.AWS_S3_BUCKET,
-        key: thumbnailKey,
-        body: thumbnailFile.buffer,
-        contentType: thumbnailFile.mimetype,
-      });
+        await smartUpload({
+          bucket: process.env.AWS_S3_BUCKET,
+          key: thumbnailKey,
+          body: thumbnailFile.buffer,
+          contentType: thumbnailFile.mimetype,
+        });
 
-      if (teaserFile && teaserKey) {
+        if (teaserFile && teaserKey) {
+          await smartUpload({
+            bucket: process.env.AWS_S3_BUCKET,
+            key: teaserKey,
+            body: teaserFile.buffer,
+            contentType: teaserFile.mimetype,
+          });
+        }
+      } else {
         await uploadBufferToS3({
           bucket: process.env.AWS_S3_BUCKET,
-          key: teaserKey,
-          body: teaserFile.buffer,
-          contentType: teaserFile.mimetype,
+          key: videoKey,
+          body: videoFile.buffer,
+          contentType: videoFile.mimetype,
         });
+
+        await uploadBufferToS3({
+          bucket: process.env.AWS_S3_BUCKET,
+          key: thumbnailKey,
+          body: thumbnailFile.buffer,
+          contentType: thumbnailFile.mimetype,
+        });
+
+        if (teaserFile && teaserKey) {
+          await uploadBufferToS3({
+            bucket: process.env.AWS_S3_BUCKET,
+            key: teaserKey,
+            body: teaserFile.buffer,
+            contentType: teaserFile.mimetype,
+          });
+        }
       }
 
       await t.commit();
@@ -423,22 +501,64 @@ class creatorRepository {
     }
   }
 
-  // Get content by ID
-  async getContentById(contentId) {
+  /**
+   * Get content by ID with additional metadata
+   * @param {string|number} contentId - The ID of the content to retrieve
+   * @param {Object} options - Additional options
+   * @param {boolean} [options.includeCreator=true] - Whether to include creator details
+   * @param {boolean} [options.includeStats=true] - Whether to include content statistics
+   * @returns {Promise<Object>} Content data with status and metadata
+   */
+  async getContentById(contentId, options = {}) {
+    const {
+      includeCreator = true,
+      includeStats = true
+    } = options;
+
     try {
+      const include = [];
+      
+      if (includeCreator) {
+        include.push({
+          model: Creators,
+          as: 'creator',
+          attributes: [
+            'username', 
+            'channel_name', 
+            'profile_image',
+            'subscribers',
+            'content_length'
+          ],
+          where: { is_deleted: 0 },
+          required: false
+        });
+      }
+
       const content = await Content.findOne({
-        where: {
-          content_id: contentId,
-          is_deleted: 0,
+        where: { 
+          [Op.or]: [
+            { content_id: contentId },
+            { uuid: contentId }
+          ],
+          is_deleted: 0 
         },
+        include,
+        raw: true,
+        nest: true
       });
 
       if (!content) {
         return {
           ok: false,
           code: 404,
-          message: "Content not found",
+          message: 'Content not found',
         };
+      }
+
+      // Add content statistics if requested
+      if (includeStats) {
+        const stats = await this.getContentStats(contentId);
+        content.stats = stats;
       }
 
       return {
@@ -446,12 +566,151 @@ class creatorRepository {
         data: content,
       };
     } catch (error) {
-      console.error("Error getting content:", error);
+      console.error('Error in getContentById:', error);
       return {
         ok: false,
         code: 500,
-        message: "Failed to get content",
-        error: error.message,
+        message: 'Error fetching content',
+        error: error.message
+      };
+    }
+  }
+
+  /**
+   * Get content statistics (likes, comments, views)
+   * @param {string|number} contentId - The ID of the content
+   * @returns {Promise<Object>} Content statistics
+   */
+  async getContentStats(contentId) {
+    try {
+      // Get likes count
+      const likesResult = await sequelize.query(
+        `SELECT COUNT(*) as count FROM content_likes WHERE content_id = :contentId`,
+        {
+          replacements: { contentId },
+          type: QueryTypes.SELECT
+        }
+      );
+
+      // Get comments count
+      const commentsResult = await sequelize.query(
+        `SELECT COUNT(*) as count FROM content_comments WHERE content_id = :contentId AND is_deleted = 0`,
+        {
+          replacements: { contentId },
+          type: QueryTypes.SELECT
+        }
+      );
+
+      // Get view count (if you have a views table)
+      const viewsResult = await sequelize.query(
+        `SELECT COUNT(DISTINCT user_id) as count FROM content_views WHERE content_id = :contentId`,
+        {
+          replacements: { contentId },
+          type: QueryTypes.SELECT
+        }
+      );
+
+      return {
+        likes: parseInt(likesResult[0]?.count) || 0,
+        comments: parseInt(commentsResult[0]?.count) || 0,
+        views: parseInt(viewsResult[0]?.count) || 0
+      };
+    } catch (error) {
+      console.error('Error getting content stats:', error);
+      return { likes: 0, comments: 0, views: 0 };
+    }
+  }
+
+  /**
+   * Get content list with pagination, filtering, and sorting
+   * @param {Object} options - Query options
+   * @param {number} [options.page=1] - Page number
+   * @param {number} [options.limit=10] - Items per page
+   * @param {string} [options.sortBy='created_at'] - Field to sort by
+   * @param {string} [options.sortOrder='DESC'] - Sort order (ASC/DESC)
+   * @param {string} [options.creatorId] - Filter by creator ID
+   * @param {boolean} [options.isPaid] - Filter by paid/free content
+   * @param {boolean} [options.adult] - Filter adult content
+   * @param {string} [options.search] - Search term for title/description
+   * @returns {Promise<Object>} Paginated content list
+   */
+  async getContentList({
+    page = 1,
+    limit = 10,
+    sortBy = 'created_at',
+    sortOrder = 'DESC',
+    creatorId,
+    isPaid,
+    adult,
+    search
+  } = {}) {
+    try {
+      const offset = (page - 1) * limit;
+      const where = { is_deleted: 0 };
+      const include = [
+        {
+          model: Creators,
+          as: 'creator',
+          attributes: ['username', 'channel_name', 'profile_image'],
+          where: { is_deleted: 0 },
+          required: false
+        }
+      ];
+
+      // Apply filters
+      if (creatorId) where.creator_id = creatorId;
+      if (isPaid !== undefined) where.is_paid = isPaid;
+      if (adult !== undefined) where.adult = adult;
+
+      // Apply search
+      if (search) {
+        where[Op.or] = [
+          { title: { [Op.like]: `%${search}%` } },
+          { description: { [Op.like]: `%${search}%` } }
+        ];
+      }
+
+      // Get total count
+      const total = await Content.count({ where, include });
+
+      // Get paginated results
+      const items = await Content.findAll({
+        where,
+        include,
+        order: [[sortBy, sortOrder]],
+        limit: parseInt(limit),
+        offset: parseInt(offset),
+        raw: true,
+        nest: true
+      });
+
+      // Get stats for each content item
+      const itemsWithStats = await Promise.all(
+        items.map(async (item) => {
+          const stats = await this.getContentStats(item.content_id);
+          return { ...item, stats };
+        })
+      );
+
+      return {
+        ok: true,
+        data: {
+          items: itemsWithStats,
+          pagination: {
+            total,
+            page: parseInt(page),
+            limit: parseInt(limit),
+            totalPages: Math.ceil(total / limit)
+          }
+        }
+      };
+    } catch (error) {
+      console.error('Error in getContentList:', error);
+      return {
+        ok: false,
+        code: 500,
+        message: 'Error fetching content list',
+        error: error.message
       };
     }
   }
