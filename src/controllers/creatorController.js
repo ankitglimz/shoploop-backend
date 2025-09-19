@@ -6,7 +6,11 @@ const moment = require("moment-timezone");
 const axios = require("axios");
 const logger = require("../utils/logger");
 const userRepository = require("../repositories/userRepository");
-const { smartUpload, multipartUpload, generateFileHash } = require("../utils/s3Upload");
+const {
+  smartUpload,
+  multipartUpload,
+  generateFileHash,
+} = require("../utils/s3Upload");
 const {
   contentUploadSchema,
   playlistSchema,
@@ -217,43 +221,65 @@ exports.getContentById = async (req, res) => {
       });
     }
 
-    const result = await creatorRepository.getContentById(contentId, {
-      includeCreator: true,
-      includeStats: true
-    });
+    const result = await creatorRepository.getContentById(contentId);
 
-    // Handle repository error response
-    if (!result || result.ok === false) {
-      const statusCode = result?.code || 404;
-      return res.status(statusCode).json({
+    // Handle case when content is not found
+    if (!result) {
+      return res.status(404).json({
         status: false,
-        code: statusCode,
-        message: result?.message || "Content not found",
-        error: result?.error,
+        code: 404,
+        message: "Content not found",
       });
     }
 
-    // Return content with S3 keys
-    const contentWithKeys = {
-      ...result.data,
-      video_key: result.data.video_path || null,
-      thumbnail_key: result.data.thumbnail || null,
-      teaser_key: result.data.teaser || null
-    };
+    // Handle repository error response
+    if (result.ok === false) {
+      return res.status(result.code || 500).json({
+        status: false,
+        code: result.code || 500,
+        message: result.message || "Failed to fetch content",
+        error: result.error,
+      });
+    }
 
     return res.status(200).json({
       status: true,
       code: 200,
       message: "Content retrieved successfully",
-      data: contentWithKeys,
+      data: result,
     });
   } catch (error) {
     logger.error("Error in getContentById:", error);
     return res.status(500).json({
       status: false,
       code: 500,
-      message: "Failed to fetch content",
+      message: "Internal server error",
       error: process.env.NODE_ENV === "development" ? error.message : undefined,
+    });
+  }
+};
+
+exports.getAllContent = async (req, res) => {
+  try {
+    const result = await creatorRepository.getAllContent();
+    if (!result.ok) {
+      return res.status(result.code || 500).json({
+        status: false,
+        message: "Failed to fetch content",
+        error: result.error,
+      });
+    }
+    return res.json({
+      status: true,
+      result,
+    });
+  } catch (error) {
+    logger.logError("Error creating wishlist:", error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: "Internal server error",
+      error: error.message,
     });
   }
 };

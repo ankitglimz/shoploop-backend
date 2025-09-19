@@ -11,7 +11,12 @@ const PriceList = require("../models/price/priceList");
 const userRepository = require("../repositories/userRepository");
 const { Sequelize, QueryTypes, Op } = require("sequelize");
 const path = require("path");
-const { uploadBufferToS3, publicS3Url, smartUpload, multipartUpload } = require("../utils/s3Upload");
+const {
+  uploadBufferToS3,
+  publicS3Url,
+  smartUpload,
+  multipartUpload,
+} = require("../utils/s3Upload");
 
 const PROFILE_DEFAULT_URL =
   "https://glimz.s3.ap-south-1.amazonaws.com/static/defaults/profile.png";
@@ -141,7 +146,14 @@ class creatorRepository {
     }
   }
 
-  async uploadContent(uuid, contentData, videoFile, thumbnailFile, teaserFile, options = {}) {
+  async uploadContent(
+    uuid,
+    contentData,
+    videoFile,
+    thumbnailFile,
+    teaserFile,
+    options = {}
+  ) {
     const t = await sequelize.transaction();
     try {
       const timestamp = Date.now();
@@ -501,64 +513,22 @@ class creatorRepository {
     }
   }
 
-  /**
-   * Get content by ID with additional metadata
-   * @param {string|number} contentId - The ID of the content to retrieve
-   * @param {Object} options - Additional options
-   * @param {boolean} [options.includeCreator=true] - Whether to include creator details
-   * @param {boolean} [options.includeStats=true] - Whether to include content statistics
-   * @returns {Promise<Object>} Content data with status and metadata
-   */
-  async getContentById(contentId, options = {}) {
-    const {
-      includeCreator = true,
-      includeStats = true
-    } = options;
-
+  // Get content by ID
+  async getContentById(contentId) {
     try {
-      const include = [];
-      
-      if (includeCreator) {
-        include.push({
-          model: Creators,
-          as: 'creator',
-          attributes: [
-            'username', 
-            'channel_name', 
-            'profile_image',
-            'subscribers',
-            'content_length'
-          ],
-          where: { is_deleted: 0 },
-          required: false
-        });
-      }
-
       const content = await Content.findOne({
-        where: { 
-          [Op.or]: [
-            { content_id: contentId },
-            { uuid: contentId }
-          ],
-          is_deleted: 0 
+        where: {
+          content_id: contentId,
+          is_deleted: 0,
         },
-        include,
-        raw: true,
-        nest: true
       });
 
       if (!content) {
         return {
           ok: false,
           code: 404,
-          message: 'Content not found',
+          message: "Content not found",
         };
-      }
-
-      // Add content statistics if requested
-      if (includeStats) {
-        const stats = await this.getContentStats(contentId);
-        content.stats = stats;
       }
 
       return {
@@ -566,16 +536,50 @@ class creatorRepository {
         data: content,
       };
     } catch (error) {
-      console.error('Error in getContentById:', error);
+      console.error("Error getting content:", error);
       return {
         ok: false,
         code: 500,
-        message: 'Error fetching content',
-        error: error.message
+        message: "Failed to get content",
+        error: error.message,
       };
     }
   }
 
+  async getAllContent() {
+    const query = `select c.creator_id, c.user_id, c.uuid, TRIM(CONCAT_WS(' ', cr.first_name, cr.last_name)) AS creator_name,
+    cr.username, c.content_id, 
+    title, description, thumbnail, teaser, video, is_paid, playlist_id, views_count, likes_count, share_count, comment_count,
+    c.created_at
+    from content c
+    left join creator cr on cr.creator_id = c.creator_id
+    where c.is_deleted = 0 and cr.is_deleted=0`;
+    try {
+      const results = await sequelize.query(query, {
+        type: sequelize.QueryTypes.SELECT,
+      });
+      if (!results || results.length === 0) {
+        return {
+          ok: true,
+          message: "No Content found",
+          data: [],
+        };
+      }
+      return {
+        ok: true,
+        message: "Content Fetched",
+        data: results,
+      };
+    } catch (error) {
+      console.error("Error fetching wishlist:", error);
+      return {
+        ok: false,
+        code: 500,
+        message: "Failed to fetch wishlist",
+        error: error.message,
+      };
+    }
+  }
   /**
    * Get content statistics (likes, comments, views)
    * @param {string|number} contentId - The ID of the content
@@ -588,7 +592,7 @@ class creatorRepository {
         `SELECT COUNT(*) as count FROM content_likes WHERE content_id = :contentId`,
         {
           replacements: { contentId },
-          type: QueryTypes.SELECT
+          type: QueryTypes.SELECT,
         }
       );
 
@@ -597,7 +601,7 @@ class creatorRepository {
         `SELECT COUNT(*) as count FROM content_comments WHERE content_id = :contentId AND is_deleted = 0`,
         {
           replacements: { contentId },
-          type: QueryTypes.SELECT
+          type: QueryTypes.SELECT,
         }
       );
 
@@ -606,17 +610,17 @@ class creatorRepository {
         `SELECT COUNT(DISTINCT user_id) as count FROM content_views WHERE content_id = :contentId`,
         {
           replacements: { contentId },
-          type: QueryTypes.SELECT
+          type: QueryTypes.SELECT,
         }
       );
 
       return {
         likes: parseInt(likesResult[0]?.count) || 0,
         comments: parseInt(commentsResult[0]?.count) || 0,
-        views: parseInt(viewsResult[0]?.count) || 0
+        views: parseInt(viewsResult[0]?.count) || 0,
       };
     } catch (error) {
-      console.error('Error getting content stats:', error);
+      console.error("Error getting content stats:", error);
       return { likes: 0, comments: 0, views: 0 };
     }
   }
@@ -637,12 +641,12 @@ class creatorRepository {
   async getContentList({
     page = 1,
     limit = 10,
-    sortBy = 'created_at',
-    sortOrder = 'DESC',
+    sortBy = "created_at",
+    sortOrder = "DESC",
     creatorId,
     isPaid,
     adult,
-    search
+    search,
   } = {}) {
     try {
       const offset = (page - 1) * limit;
@@ -650,11 +654,11 @@ class creatorRepository {
       const include = [
         {
           model: Creators,
-          as: 'creator',
-          attributes: ['username', 'channel_name', 'profile_image'],
+          as: "creator",
+          attributes: ["username", "channel_name", "profile_image"],
           where: { is_deleted: 0 },
-          required: false
-        }
+          required: false,
+        },
       ];
 
       // Apply filters
@@ -666,7 +670,7 @@ class creatorRepository {
       if (search) {
         where[Op.or] = [
           { title: { [Op.like]: `%${search}%` } },
-          { description: { [Op.like]: `%${search}%` } }
+          { description: { [Op.like]: `%${search}%` } },
         ];
       }
 
@@ -681,7 +685,7 @@ class creatorRepository {
         limit: parseInt(limit),
         offset: parseInt(offset),
         raw: true,
-        nest: true
+        nest: true,
       });
 
       // Get stats for each content item
@@ -700,17 +704,17 @@ class creatorRepository {
             total,
             page: parseInt(page),
             limit: parseInt(limit),
-            totalPages: Math.ceil(total / limit)
-          }
-        }
+            totalPages: Math.ceil(total / limit),
+          },
+        },
       };
     } catch (error) {
-      console.error('Error in getContentList:', error);
+      console.error("Error in getContentList:", error);
       return {
         ok: false,
         code: 500,
-        message: 'Error fetching content list',
-        error: error.message
+        message: "Error fetching content list",
+        error: error.message,
       };
     }
   }
