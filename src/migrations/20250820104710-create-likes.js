@@ -44,6 +44,11 @@ module.exports = {
         onDelete: "CASCADE",
       },
 
+      is_deleted: {
+        type: Sequelize.INTEGER,
+        defaultValue: 0,
+      },
+
       created_at: {
         type: Sequelize.DATE,
         allowNull: true,

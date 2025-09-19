@@ -41,6 +41,10 @@ const Like = sequelize.define(
       onUpdate: "CASCADE",
       onDelete: "CASCADE",
     },
+    is_deleted: {
+      type: DataTypes.INTEGER,
+      defaultValue: 0,
+    },
     created_at: {
       type: DataTypes.DATE,
       allowNull: true,

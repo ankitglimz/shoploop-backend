@@ -333,51 +333,53 @@ class userRepository {
   }
 
   // Like a content
-  async likeContent(user_id, uuid, content_id) {
+  async likeContent(uuid, content_id) {
     try {
       // Check if user has already liked the content
+      const { user_id } = await this.findUserByUUID(uuid);
       const existingLike = await Like.findOne({
         where: {
           user_id,
           content_id,
-          is_deleted: 0
-        }
+          is_deleted: 0,
+        },
       });
 
       if (existingLike) {
         // Unlike if already liked
         await existingLike.update({ is_deleted: 1 });
-        return { liked: false, message: 'Content unliked successfully' };
+        return { liked: false, message: "Content unliked successfully" };
       } else {
         // Like the content
         await Like.create({
           user_id,
           uuid,
           content_id,
-          is_deleted: 0
+          is_deleted: 0,
         });
-        return { liked: true, message: 'Content liked successfully' };
+        return { liked: true, message: "Content liked successfully" };
       }
     } catch (error) {
-      console.error('Error in likeContent:', error);
-      throw new Error('Failed to like content');
+      console.error("Error in likeContent:", error);
+      throw new Error("Failed to like content");
     }
   }
 
   // Add a comment to content
-  async addComment(user_id, uuid, content_id, commentText) {
+  async addComment(uuid, content_id, commentText) {
     try {
+      const { user_id } = await this.findUserByUUID(uuid);
       const comment = await Comment.create({
         user_id,
         uuid,
         content_id,
         comment: commentText,
-        is_deleted: 0
+        is_deleted: 0,
       });
       return comment;
     } catch (error) {
-      console.error('Error in addComment:', error);
-      throw new Error('Failed to add comment');
+      console.error("Error in addComment:", error);
+      throw new Error("Failed to add comment");
     }
   }
 
@@ -385,33 +387,33 @@ class userRepository {
   async getContentComments(content_id, page = 1, limit = 10) {
     try {
       const offset = (page - 1) * limit;
-      
+
       const { count, rows } = await Comment.findAndCountAll({
         where: {
           content_id,
-          is_deleted: 0
+          is_deleted: 0,
         },
         include: [
           {
             model: Users,
-            attributes: ['user_id', 'username', 'profile_picture'],
-            as: 'user'
-          }
+            attributes: ["user_id", "username", "profile_picture"],
+            as: "user",
+          },
         ],
-        order: [['created_at', 'DESC']],
+        order: [["created_at", "DESC"]],
         offset,
-        limit
+        limit,
       });
 
       return {
         total: count,
         page,
         totalPages: Math.ceil(count / limit),
-        comments: rows
+        comments: rows,
       };
     } catch (error) {
-      console.error('Error in getContentComments:', error);
-      throw new Error('Failed to fetch comments');
+      console.error("Error in getContentComments:", error);
+      throw new Error("Failed to fetch comments");
     }
   }
 
@@ -421,65 +423,66 @@ class userRepository {
       const count = await Like.count({
         where: {
           content_id,
-          is_deleted: 0
-        }
+          is_deleted: 0,
+        },
       });
       return count;
     } catch (error) {
-      console.error('Error in getLikeCount:', error);
-      throw new Error('Failed to get like count');
+      console.error("Error in getLikeCount:", error);
+      throw new Error("Failed to get like count");
     }
   }
 
   // Check if user has liked a content
-  async hasUserLiked(user_id, content_id) {
+  async hasUserLiked(uuid, content_id) {
     try {
+      const { user_id } = await this.findUserByUUID(uuid);
       const like = await Like.findOne({
         where: {
           user_id,
           content_id,
-          is_deleted: 0
-        }
+          is_deleted: 0,
+        },
       });
       return !!like;
     } catch (error) {
-      console.error('Error in hasUserLiked:', error);
-      throw new Error('Failed to check like status');
+      console.error("Error in hasUserLiked:", error);
+      throw new Error("Failed to check like status");
     }
   }
 
   // Get all content liked by a user
-  async getUserLikedContent(user_id, page = 1, limit = 10) {
+  async getUserLikedContent(uuid, page = 1, limit = 10) {
     try {
       const offset = (page - 1) * limit;
-      
+      const { user_id } = await this.findUserByUUID(uuid);
       const { count, rows } = await Like.findAndCountAll({
         where: {
           user_id,
-          is_deleted: 0
+          is_deleted: 0,
         },
         include: [
           {
             model: Content,
-            attributes: ['content_id', 'title', 'thumbnail', 'created_at'],
+            attributes: ["content_id", "title", "thumbnail", "created_at"],
             where: { is_deleted: 0 },
-            required: true
-          }
+            required: true,
+          },
         ],
-        order: [['created_at', 'DESC']],
+        order: [["created_at", "DESC"]],
         offset,
-        limit
+        limit,
       });
 
       return {
         total: count,
         page,
         totalPages: Math.ceil(count / limit),
-        likedContent: rows.map(like => like.content)
+        likedContent: rows.map((like) => like.content),
       };
     } catch (error) {
-      console.error('Error in getUserLikedContent:', error);
-      throw new Error('Failed to fetch liked content');
+      console.error("Error in getUserLikedContent:", error);
+      throw new Error("Failed to fetch liked content");
     }
   }
 
@@ -491,14 +494,14 @@ class userRepository {
         {
           where: {
             comment_id,
-            user_id
-          }
+            user_id,
+          },
         }
       );
       return result[0] > 0;
     } catch (error) {
-      console.error('Error in deleteComment:', error);
-      throw new Error('Failed to delete comment');
+      console.error("Error in deleteComment:", error);
+      throw new Error("Failed to delete comment");
     }
   }
 
@@ -508,12 +511,12 @@ class userRepository {
       return await Comment.findOne({
         where: {
           comment_id,
-          is_deleted: 0
-        }
+          is_deleted: 0,
+        },
       });
     } catch (error) {
-      console.error('Error in getCommentById:', error);
-      throw new Error('Failed to fetch comment');
+      console.error("Error in getCommentById:", error);
+      throw new Error("Failed to fetch comment");
     }
   }
 }
