@@ -97,6 +97,31 @@ router.post(
   creatorController.uploadContent
 );
 
+// Watch History Routes
+router.post(
+  "/user/watch-history",
+  auth.authMiddleware,
+  userController.updateWatchHistory
+);
+
+router.get(
+  "/user/watch-history",
+  auth.authMiddleware,
+  userController.getUserWatchHistory
+);
+
+router.get(
+  "/user/continue-watching",
+  auth.authMiddleware,
+  userController.getContinueWatching
+);
+
+router.delete(
+  "/user/watch-history/:history_id?",
+  auth.authMiddleware,
+  userController.clearWatchHistory
+);
+
 // Get content by ID
 router.get(
   "/creator/content/:contentId",
