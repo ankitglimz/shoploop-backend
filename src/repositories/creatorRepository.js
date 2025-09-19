@@ -550,9 +550,11 @@ class creatorRepository {
     const query = `select c.creator_id, c.user_id, c.uuid, TRIM(CONCAT_WS(' ', cr.first_name, cr.last_name)) AS creator_name,
     cr.username, c.content_id, 
     title, description, thumbnail, teaser, video, is_paid, playlist_id, views_count, likes_count, share_count, comment_count,
+    p.price,
     c.created_at
     from content c
     left join creator cr on cr.creator_id = c.creator_id
+    left join price_lists p on p.content_id = c.content_id
     where c.is_deleted = 0 and cr.is_deleted=0`;
     try {
       const results = await sequelize.query(query, {
