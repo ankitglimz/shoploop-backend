@@ -57,8 +57,8 @@ module.exports = {
         type: Sequelize.STRING,
         allowNull: true,
       },
-      adult: {
-        type: Sequelize.BOOLEAN,
+      age_restriction: {
+        type: DataTypes.TEXT,
         allowNull: false,
       },
       is_playlist: {

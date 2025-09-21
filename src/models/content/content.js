@@ -58,8 +58,8 @@ const Content = sequelize.define(
       type: DataTypes.STRING,
       allowNull: true,
     },
-    adult: {
-      type: DataTypes.BOOLEAN,
+    age_restriction: {
+      type: DataTypes.TEXT,
       allowNull: false,
     },
     is_playlist: {
