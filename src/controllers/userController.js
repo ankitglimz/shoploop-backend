@@ -459,63 +459,6 @@ exports.otpVerified = async (req, res) => {
   }
 };
 
-// Delete a comment
-exports.deleteComment = async (req, res) => {
-  try {
-    const { comment_id } = req.params;
-    const user_id = req.user.user_id;
-
-    if (!comment_id) {
-      return res.status(400).json({
-        status: false,
-        code: 400,
-        message: "Comment ID is required",
-      });
-    }
-
-    // Verify the comment exists and belongs to the user
-    const comment = await userRepository.getCommentById(comment_id);
-    if (!comment) {
-      return res.status(404).json({
-        status: false,
-        code: 404,
-        message: "Comment not found",
-      });
-    }
-
-    if (comment.user_id !== user_id) {
-      return res.status(403).json({
-        status: false,
-        code: 403,
-        message: "You are not authorized to delete this comment",
-      });
-    }
-
-    const isDeleted = await userRepository.deleteComment(comment_id, user_id);
-
-    if (!isDeleted) {
-      return res.status(404).json({
-        status: false,
-        code: 404,
-        message: "Comment not found or already deleted",
-      });
-    }
-
-    return res.status(200).json({
-      status: true,
-      code: 200,
-      message: "Comment deleted successfully",
-    });
-  } catch (error) {
-    logger.logError("Error in deleteComment:", error);
-    return res.status(500).json({
-      status: false,
-      code: 500,
-      message: "Failed to delete comment",
-    });
-  }
-};
-
 // Resend OTP
 exports.resendOTP = async (req, res) => {
   const { mobile_no } = req.body;
@@ -586,63 +529,6 @@ exports.resendOTP = async (req, res) => {
   }
 };
 
-// Delete a comment
-exports.deleteComment = async (req, res) => {
-  try {
-    const { comment_id } = req.params;
-    const user_id = req.user.user_id;
-
-    if (!comment_id) {
-      return res.status(400).json({
-        status: false,
-        code: 400,
-        message: "Comment ID is required",
-      });
-    }
-
-    // Verify the comment exists and belongs to the user
-    const comment = await userRepository.getCommentById(comment_id);
-    if (!comment) {
-      return res.status(404).json({
-        status: false,
-        code: 404,
-        message: "Comment not found",
-      });
-    }
-
-    if (comment.user_id !== user_id) {
-      return res.status(403).json({
-        status: false,
-        code: 403,
-        message: "You are not authorized to delete this comment",
-      });
-    }
-
-    const isDeleted = await userRepository.deleteComment(comment_id, user_id);
-
-    if (!isDeleted) {
-      return res.status(404).json({
-        status: false,
-        code: 404,
-        message: "Comment not found or already deleted",
-      });
-    }
-
-    return res.status(200).json({
-      status: true,
-      code: 200,
-      message: "Comment deleted successfully",
-    });
-  } catch (error) {
-    logger.logError("Error in deleteComment:", error);
-    return res.status(500).json({
-      status: false,
-      code: 500,
-      message: "Failed to delete comment",
-    });
-  }
-};
-
 exports.createWishlist = async (req, res) => {
   try {
     const { wishlist_name, content_id } = req.body;
@@ -690,63 +576,6 @@ exports.createWishlist = async (req, res) => {
   }
 };
 
-// Delete a comment
-exports.deleteComment = async (req, res) => {
-  try {
-    const { comment_id } = req.params;
-    const user_id = req.user.user_id;
-
-    if (!comment_id) {
-      return res.status(400).json({
-        status: false,
-        code: 400,
-        message: "Comment ID is required",
-      });
-    }
-
-    // Verify the comment exists and belongs to the user
-    const comment = await userRepository.getCommentById(comment_id);
-    if (!comment) {
-      return res.status(404).json({
-        status: false,
-        code: 404,
-        message: "Comment not found",
-      });
-    }
-
-    if (comment.user_id !== user_id) {
-      return res.status(403).json({
-        status: false,
-        code: 403,
-        message: "You are not authorized to delete this comment",
-      });
-    }
-
-    const isDeleted = await userRepository.deleteComment(comment_id, user_id);
-
-    if (!isDeleted) {
-      return res.status(404).json({
-        status: false,
-        code: 404,
-        message: "Comment not found or already deleted",
-      });
-    }
-
-    return res.status(200).json({
-      status: true,
-      code: 200,
-      message: "Comment deleted successfully",
-    });
-  } catch (error) {
-    logger.logError("Error in deleteComment:", error);
-    return res.status(500).json({
-      status: false,
-      code: 500,
-      message: "Failed to delete comment",
-    });
-  }
-};
-
 exports.getUserWishlists = async (req, res) => {
   try {
     const uuid = req.headers["uuid"];
@@ -769,63 +598,6 @@ exports.getUserWishlists = async (req, res) => {
       code: 500,
       message: "Internal server error",
       error: error.message,
-    });
-  }
-};
-
-// Delete a comment
-exports.deleteComment = async (req, res) => {
-  try {
-    const { comment_id } = req.params;
-    const user_id = req.user.user_id;
-
-    if (!comment_id) {
-      return res.status(400).json({
-        status: false,
-        code: 400,
-        message: "Comment ID is required",
-      });
-    }
-
-    // Verify the comment exists and belongs to the user
-    const comment = await userRepository.getCommentById(comment_id);
-    if (!comment) {
-      return res.status(404).json({
-        status: false,
-        code: 404,
-        message: "Comment not found",
-      });
-    }
-
-    if (comment.user_id !== user_id) {
-      return res.status(403).json({
-        status: false,
-        code: 403,
-        message: "You are not authorized to delete this comment",
-      });
-    }
-
-    const isDeleted = await userRepository.deleteComment(comment_id, user_id);
-
-    if (!isDeleted) {
-      return res.status(404).json({
-        status: false,
-        code: 404,
-        message: "Comment not found or already deleted",
-      });
-    }
-
-    return res.status(200).json({
-      status: true,
-      code: 200,
-      message: "Comment deleted successfully",
-    });
-  } catch (error) {
-    logger.logError("Error in deleteComment:", error);
-    return res.status(500).json({
-      status: false,
-      code: 500,
-      message: "Failed to delete comment",
     });
   }
 };
@@ -862,59 +634,121 @@ exports.addContentToWishlist = async (req, res) => {
   }
 };
 
-// Delete a comment
-exports.deleteComment = async (req, res) => {
+exports.updateWatchHistory = async (req, res) => {
+  const { uuid } = req.headers["uuid"];
+  const { contentId, durationWatched, totalDuration } = req.body;
   try {
-    const { comment_id } = req.params;
-    const user_id = req.user.user_id;
-
-    if (!comment_id) {
-      return res.status(400).json({
+    const { userId } = await userRepository.findUserByUUID(uuid);
+    const result = await userRepository.updateWatchHistory(
+      userId,
+      contentId,
+      durationWatched,
+      totalDuration
+    );
+    if (!result) {
+      return res.status(result.code || 500).json({
         status: false,
-        code: 400,
-        message: "Comment ID is required",
+        message: "Failed to store watch history",
+        error: result.error,
       });
     }
-
-    // Verify the comment exists and belongs to the user
-    const comment = await userRepository.getCommentById(comment_id);
-    if (!comment) {
-      return res.status(404).json({
-        status: false,
-        code: 404,
-        message: "Comment not found",
-      });
-    }
-
-    if (comment.user_id !== user_id) {
-      return res.status(403).json({
-        status: false,
-        code: 403,
-        message: "You are not authorized to delete this comment",
-      });
-    }
-
-    const isDeleted = await userRepository.deleteComment(comment_id, user_id);
-
-    if (!isDeleted) {
-      return res.status(404).json({
-        status: false,
-        code: 404,
-        message: "Comment not found or already deleted",
-      });
-    }
-
-    return res.status(200).json({
+    return res.json({
       status: true,
-      code: 200,
-      message: "Comment deleted successfully",
+      message: "Watch History Stored!!",
+      result,
     });
   } catch (error) {
-    logger.logError("Error in deleteComment:", error);
+    logger.logError("Error storing watch history:", error);
     return res.status(500).json({
       status: false,
       code: 500,
-      message: "Failed to delete comment",
+      message: "Internal server error",
+      error: error.message,
+    });
+  }
+};
+
+exports.getUserWatchHistory = async (req, res) => {
+  const { uuid } = req.headers["uuid"];
+  try {
+    const { userId } = await userRepository.findUserByUUID(uuid);
+    const result = await userRepository.getUserWatchHistory(userId);
+    if (!result) {
+      return res.status(result.code || 500).json({
+        status: false,
+        message: "Failed to fetch watch history",
+        error: result.error,
+      });
+    }
+    return res.json({
+      status: true,
+      message: "Watch History Fetched!!",
+      result,
+    });
+  } catch (error) {
+    logger.logError("Error fetching watch history:", error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: "Internal server error",
+      error: error.message,
+    });
+  }
+};
+
+exports.getContinueWatching = async (req, res) => {
+  const { uuid } = req.headers["uuid"];
+  try {
+    const { userId } = await userRepository.findUserByUUID(uuid);
+    const result = await userRepository.getContinueWatching(userId);
+    if (!result) {
+      return res.status(result.code || 500).json({
+        status: false,
+        message: "Failed to fetch continue watching",
+        error: result.error,
+      });
+    }
+    return res.json({
+      status: true,
+      message: "Continue Watching Fetched!!",
+      result,
+    });
+  } catch (error) {
+    logger.logError("Error fetching continue watching:", error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: "Internal server error",
+      error: error.message,
+    });
+  }
+};
+
+exports.clearWatchHistory = async (req, res) => {
+  const { historyId } = req.params;
+  const { uuid } = req.headers["uuid"];
+  try {
+    const { userId } = await userRepository.findUserByUUID(uuid);
+    const result = await userRepository.clearWatchHistory(userId, historyId);
+    if (!result) {
+      return res.status(result.code || 500).json({
+        status: false,
+        message: "Failed to clear watch history",
+        error: result.error,
+      });
+    }
+    return res.json({
+      status: true,
+      message: "watch history cleared",
+      result,
+    });
+  } catch (error) {
+    logger.logError("Error clearing watch history:", error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: "Internal server error",
+      error: error.message,
     });
   }
 };

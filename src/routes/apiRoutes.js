@@ -117,7 +117,7 @@ router.get(
 );
 
 router.delete(
-  "/user/watch-history/:history_id?",
+  "/user/watch-history/:historyId",
   auth.authMiddleware,
   userController.clearWatchHistory
 );
