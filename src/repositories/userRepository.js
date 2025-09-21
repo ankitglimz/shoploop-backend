@@ -1,13 +1,16 @@
+const { Sequelize, QueryTypes, Op } = require("sequelize");
+const sequelize = require("../models/index");
+
+// Models
 const Users = require("../models/user/users");
 const UserOTP = require("../models/user/userOTP");
 const UserAuth = require("../models/user/userAuth");
 const Wishlist = require("../models/wishlists/wishlist");
 const WishlistDetails = require("../models/wishlists/wishlist_details");
-const sequelize = require("../models/index");
-const { Sequelize, QueryTypes, Op } = require("sequelize");
 const Like = require("../models/likes/like");
 const Comment = require("../models/comments/comment");
 const Content = require("../models/content/content");
+const WatchHistory = require("../models/watchHistory/watchHistory");
 
 class userRepository {
   // Register a new user
@@ -334,6 +337,7 @@ class userRepository {
 
   // Like a content
   async likeContent(uuid, content_id) {
+    const transaction = await sequelize.transaction();
     try {
       // Check if user has already liked the content
       const { user_id } = await this.findUserByUUID(uuid);
@@ -343,11 +347,20 @@ class userRepository {
           content_id,
           is_deleted: 0,
         },
+        transaction
       });
 
       if (existingLike) {
         // Unlike if already liked
-        await existingLike.update({ is_deleted: 1 });
+        await existingLike.update({ is_deleted: 1 }, { transaction });
+        
+        // Decrement likes_count in content table
+        await Content.decrement('likes_count', {
+          where: { content_id },
+          transaction
+        });
+        
+        await transaction.commit();
         return { liked: false, message: "Content unliked successfully" };
       } else {
         // Like the content
@@ -356,10 +369,19 @@ class userRepository {
           uuid,
           content_id,
           is_deleted: 0,
+        }, { transaction });
+        
+        // Increment likes_count in content table
+        await Content.increment('likes_count', {
+          where: { content_id },
+          transaction
         });
+        
+        await transaction.commit();
         return { liked: true, message: "Content liked successfully" };
       }
     } catch (error) {
+      await transaction.rollback();
       console.error("Error in likeContent:", error);
       throw new Error("Failed to like content");
     }
@@ -367,49 +389,89 @@ class userRepository {
 
   // Add a comment to content
   async addComment(uuid, content_id, commentText) {
+    const transaction = await sequelize.transaction();
     try {
       const { user_id } = await this.findUserByUUID(uuid);
+      
+      // Create the comment
       const comment = await Comment.create({
         user_id,
         uuid,
         content_id,
         comment: commentText,
         is_deleted: 0,
+      }, { transaction });
+      
+      // Increment comment_count in content table
+      await Content.increment('comment_count', {
+        where: { content_id },
+        transaction
       });
+      
+      await transaction.commit();
       return comment;
     } catch (error) {
+      await transaction.rollback();
       console.error("Error in addComment:", error);
       throw new Error("Failed to add comment");
     }
   }
 
-  // Get all comments for a content
+  // Get all comments for a content with user details using raw query
   async getContentComments(content_id, page = 1, limit = 10) {
     try {
       const offset = (page - 1) * limit;
-
-      const { count, rows } = await Comment.findAndCountAll({
-        where: {
-          content_id,
-          is_deleted: 0,
-        },
-        include: [
-          {
-            model: Users,
-            attributes: ["user_id", "username", "profile_picture"],
-            as: "user",
+      
+      // Get total count of comments
+      const countResult = await sequelize.query(
+        `SELECT COUNT(*) as count FROM comments 
+         WHERE content_id = :content_id AND is_deleted = 0`,
+        {
+          replacements: { content_id },
+          type: QueryTypes.SELECT,
+        }
+      );
+      
+      const total = parseInt(countResult[0]?.count) || 0;
+      
+      // Get paginated comments with user details
+      const comments = await sequelize.query(
+        `SELECT 
+           c.comment_id, c.content_id, c.comment, 
+           c.created_at, c.updated_at,
+           u.user_id, u.username, u.profile_picture
+         FROM comments c
+         JOIN users u ON c.user_id = u.user_id
+         WHERE c.content_id = :content_id 
+           AND c.is_deleted = 0
+         ORDER BY c.created_at DESC
+         LIMIT :limit OFFSET :offset`,
+        {
+          replacements: { 
+            content_id,
+            limit: limit,
+            offset: offset
           },
-        ],
-        order: [["created_at", "DESC"]],
-        offset,
-        limit,
-      });
+          type: QueryTypes.SELECT,
+        }
+      );
 
       return {
-        total: count,
+        total,
         page,
-        totalPages: Math.ceil(count / limit),
-        comments: rows,
+        totalPages: Math.ceil(total / limit),
+        comments: comments.map(comment => ({
+          comment_id: comment.comment_id,
+          content_id: comment.content_id,
+          comment: comment.comment,
+          created_at: comment.created_at,
+          updated_at: comment.updated_at,
+          user: {
+            user_id: comment.user_id,
+            username: comment.username,
+            profile_picture: comment.profile_picture
+          }
+        })),
       };
     } catch (error) {
       console.error("Error in getContentComments:", error);
@@ -420,13 +482,23 @@ class userRepository {
   // Get like count for content
   async getLikeCount(content_id) {
     try {
-      const count = await Like.count({
+      // First try to get from content table for better performance
+      const content = await Content.findOne({
+        where: { content_id },
+        attributes: ['likes_count']
+      });
+      
+      if (content) {
+        return content.likes_count;
+      }
+      
+      // Fallback to counting likes if content not found
+      return await Like.count({
         where: {
           content_id,
           is_deleted: 0,
         },
       });
-      return count;
     } catch (error) {
       console.error("Error in getLikeCount:", error);
       throw new Error("Failed to get like count");
@@ -437,12 +509,14 @@ class userRepository {
   async hasUserLiked(uuid, content_id) {
     try {
       const { user_id } = await this.findUserByUUID(uuid);
+      // Use findOne with attributes for better performance
       const like = await Like.findOne({
         where: {
           user_id,
           content_id,
           is_deleted: 0,
         },
+        attributes: ['like_id'] // Only fetch the ID since that's all we need
       });
       return !!like;
     } catch (error) {
@@ -451,34 +525,55 @@ class userRepository {
     }
   }
 
-  // Get all content liked by a user
+  // Get all content liked by a user using raw SQL
   async getUserLikedContent(uuid, page = 1, limit = 10) {
     try {
       const offset = (page - 1) * limit;
       const { user_id } = await this.findUserByUUID(uuid);
-      const { count, rows } = await Like.findAndCountAll({
-        where: {
-          user_id,
-          is_deleted: 0,
-        },
-        include: [
-          {
-            model: Content,
-            attributes: ["content_id", "title", "thumbnail", "created_at"],
-            where: { is_deleted: 0 },
-            required: true,
+      
+      // Get total count of liked content
+      const countResult = await sequelize.query(
+        `SELECT COUNT(*) as count 
+         FROM likes l
+         JOIN content c ON l.content_id = c.content_id
+         WHERE l.user_id = :user_id 
+           AND l.is_deleted = 0 
+           AND c.is_deleted = 0`,
+        {
+          replacements: { user_id },
+          type: QueryTypes.SELECT,
+        }
+      );
+      
+      const total = parseInt(countResult[0]?.count) || 0;
+      
+      // Get paginated liked content
+      const likedContent = await sequelize.query(
+        `SELECT 
+           c.content_id, c.title, c.thumbnail, c.created_at,
+           c.views_count, c.likes_count, c.comment_count
+         FROM likes l
+         JOIN content c ON l.content_id = c.content_id
+         WHERE l.user_id = :user_id 
+           AND l.is_deleted = 0 
+           AND c.is_deleted = 0
+         ORDER BY l.created_at DESC
+         LIMIT :limit OFFSET :offset`,
+        {
+          replacements: { 
+            user_id,
+            limit: limit,
+            offset: offset
           },
-        ],
-        order: [["created_at", "DESC"]],
-        offset,
-        limit,
-      });
+          type: QueryTypes.SELECT,
+        }
+      );
 
       return {
-        total: count,
+        total,
         page,
-        totalPages: Math.ceil(count / limit),
-        likedContent: rows.map((like) => like.content),
+        totalPages: Math.ceil(total / limit),
+        likedContent,
       };
     } catch (error) {
       console.error("Error in getUserLikedContent:", error);
@@ -488,21 +583,131 @@ class userRepository {
 
   // Delete a comment (soft delete)
   async deleteComment(comment_id, user_id) {
+    const transaction = await sequelize.transaction();
     try {
-      const result = await Comment.update(
-        { is_deleted: 1 },
-        {
-          where: {
-            comment_id,
-            user_id,
-          },
-        }
-      );
-      return result[0] > 0;
+      const comment = await Comment.findOne({
+        where: {
+          comment_id,
+          user_id,
+          is_deleted: 0,
+        },
+        transaction
+      });
+
+      if (!comment) {
+        throw new Error("Comment not found or already deleted");
+      }
+
+      // Update comment as deleted
+      await comment.update({ is_deleted: 1 }, { transaction });
+      
+      // Decrement comment_count in content table
+      await Content.decrement('comment_count', {
+        where: { content_id: comment.content_id },
+        transaction
+      });
+      
+      await transaction.commit();
+      return { success: true, message: "Comment deleted successfully" };
     } catch (error) {
+      await transaction.rollback();
       console.error("Error in deleteComment:", error);
       throw new Error("Failed to delete comment");
     }
+  }
+
+  // Watch History Methods
+
+  // Add or update watch history
+  async updateWatchHistory(userId, contentId, durationWatched, totalDuration) {
+    const [watchHistory, created] = await WatchHistory.findOrCreate({
+      where: {
+        user_id: userId,
+        content_id: contentId
+      },
+      defaults: {
+        duration_watched: durationWatched,
+        total_duration: totalDuration,
+        last_watched_at: new Date()
+      }
+    });
+
+    if (!created) {
+      // Update existing record
+      watchHistory.duration_watched = Math.max(durationWatched, watchHistory.duration_watched);
+      watchHistory.total_duration = totalDuration; // Update in case it changed
+      watchHistory.last_watched_at = new Date();
+      await watchHistory.save();
+    }
+
+    return watchHistory;
+  }
+
+  // Get user's watch history (most recent first)
+  async getUserWatchHistory(userId, page = 1, limit = 10) {
+    const offset = (page - 1) * limit;
+    
+    return await WatchHistory.findAndCountAll({
+      where: { user_id: userId },
+      order: [['last_watched_at', 'DESC']],
+      limit: parseInt(limit),
+      offset: offset,
+      include: [
+        {
+          association: 'content',
+          attributes: ['content_id', 'title', 'thumbnail', 'duration', 'created_at'],
+          where: { is_deleted: 0 }
+        }
+      ]
+    });
+  }
+
+  // Get continue watching (in-progress) content
+  async getContinueWatching(userId, limit = 10) {
+    return await WatchHistory.findAll({
+      where: {
+        user_id: userId,
+        is_completed: false,
+        duration_watched: {
+          [Op.gt]: 0
+        }
+      },
+      order: [['last_watched_at', 'DESC']],
+      limit: parseInt(limit),
+      include: [
+        {
+          association: 'content',
+          attributes: ['content_id', 'title', 'thumbnail', 'duration', 'created_at'],
+          where: { is_deleted: 0 }
+        }
+      ]
+    });
+  }
+
+  // Get watch history for a specific content
+  async getUserContentWatchHistory(userId, contentId) {
+    return await WatchHistory.findOne({
+      where: {
+        user_id: userId,
+        content_id: contentId
+      },
+      include: [
+        {
+          association: 'content',
+          attributes: ['content_id', 'title', 'duration']
+        }
+      ]
+    });
+  }
+
+  // Clear watch history for a user (single item or all)
+  async clearWatchHistory(userId, historyId = null) {
+    const where = { user_id: userId };
+    if (historyId) {
+      where.history_id = historyId;
+    }
+    
+    return await WatchHistory.destroy({ where });
   }
 
   // Get comment by ID

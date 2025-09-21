@@ -197,10 +197,19 @@ exports.addComment = async (req, res) => {
       });
     }
 
+    // Validate comment length
+    if (comment.trim().length === 0) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: "Comment text cannot be empty",
+      });
+    }
+
     const newComment = await userRepository.addComment(
       uuid,
       content_id,
-      comment
+      comment.trim()
     );
 
     return res.status(201).json({
