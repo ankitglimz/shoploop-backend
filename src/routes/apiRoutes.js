@@ -131,53 +131,53 @@ router.get(
 
 router.get("/content", auth.authMiddleware, creatorController.getAllContent);
 
-// router.get(
-//   "/creator/content",
-//   auth.authMiddleware,
-//   creatorController.getCreatorContent
-// );
+router.get(
+  "/creator/content",
+  auth.authMiddleware,
+  creatorController.getCreatorContent
+);
 
-// // Playlist Management Routes
-// router.post(
-//   "/creator/playlists",
-//   auth.authMiddleware,
-//   creatorController.createPlaylist
-// );
+// Playlist Management Routes
+router.post(
+  "/creator/playlists",
+  auth.authMiddleware,
+  creatorController.createPlaylist
+);
 
-// router.get(
-//   "/creator/playlists",
-//   auth.authMiddleware,
-//   creatorController.getCreatorPlaylists
-// );
+router.get(
+  "/creator/playlists",
+  auth.authMiddleware,
+  creatorController.getCreatorPlaylists
+);
 
-// router.get(
-//   "/creator/playlists/:playlistId",
-//   auth.authMiddleware,
-//   creatorController.getPlaylist
-// );
+router.get(
+  "/creator/playlists/:playlistId",
+  auth.authMiddleware,
+  creatorController.getPlaylist
+);
 
-// router.put(
-//   "/creator/playlists/:playlistId",
-//   auth.authMiddleware,
-//   creatorController.updatePlaylist
-// );
+router.put(
+  "/creator/playlists/:playlistId",
+  auth.authMiddleware,
+  creatorController.updatePlaylist
+);
 
-// router.delete(
-//   "/creator/playlists/:playlistId",
-//   auth.authMiddleware,
-//   creatorController.deletePlaylist
-// );
+router.delete(
+  "/creator/playlists/:playlistId",
+  auth.authMiddleware,
+  creatorController.deletePlaylist
+);
 
-// router.post(
-//   "/creator/playlists/:playlistId/contents/:contentId",
-//   auth.authMiddleware,
-//   creatorController.addToPlaylist
-// );
+router.post(
+  "/creator/playlists/:playlistId/contents/:contentId",
+  auth.authMiddleware,
+  creatorController.addToPlaylist
+);
 
-// router.put(
-//   "/creator/playlists/:playlistId/reorder",
-//   auth.authMiddleware,
-//   creatorController.reorderPlaylist
-// );
+router.put(
+  "/creator/playlists/:playlistId/reorder",
+  auth.authMiddleware,
+  creatorController.reorderPlaylist
+);
 
 module.exports = router;

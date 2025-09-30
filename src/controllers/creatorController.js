@@ -112,6 +112,7 @@ exports.getCreatorDetail = async (req, res) => {
     creatorDetail,
   });
 };
+
 /**
  * Upload content (video, thumbnail, teaser)
  * @param {Object} req - Express request object
@@ -283,3 +284,329 @@ exports.getAllContent = async (req, res) => {
     });
   }
 };
+
+// Get creator's content with pagination and filtering
+exports.getCreatorContent = async (req, res) => {
+  try {
+    const { page = 1, limit = 10, sortBy = 'created_at', sortOrder = 'DESC' } = req.query;
+    const creator_id = req.user.creator_id; // Assuming creator_id is set in auth middleware
+
+    const result = await creatorRepository.getContentList({
+      page: parseInt(page),
+      limit: parseInt(limit),
+      sortBy,
+      sortOrder,
+      creatorId: creator_id,
+    });
+
+    if (!result.ok) {
+      return res.status(result.code || 500).json({
+        status: false,
+        message: result.message || 'Failed to fetch content',
+        error: result.error,
+      });
+    }
+
+    return res.json({
+      status: true,
+      data: result.data,
+      pagination: {
+        page: parseInt(page),
+        limit: parseInt(limit),
+        total: result.total,
+        totalPages: Math.ceil(result.total / limit),
+      },
+    });
+  } catch (error) {
+    logger.logError('Error getting creator content:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Internal server error',
+      error: error.message,
+    });
+  }
+};
+
+// Create a new playlist
+exports.createPlaylist = async (req, res) => {
+  try {
+    const { error } = playlistSchema.validate(req.body);
+    if (error) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: error.details[0].message,
+      });
+    }
+
+    const { playlist_title, bundle_price, description } = req.body;
+    const creator_id = req.user.creator_id;
+    const uuid = req.user.uuid;
+
+    const playlist = await creatorRepository.createPlaylist({
+      creator_id,
+      uuid,
+      playlist_title,
+      bundle_price: parseFloat(bundle_price) || 0,
+      description: description || '',
+    });
+
+    if (!playlist.ok) {
+      return res.status(playlist.code || 500).json({
+        status: false,
+        message: playlist.message || 'Failed to create playlist',
+        error: playlist.error,
+      });
+    }
+
+    return res.status(201).json({
+      status: true,
+      message: 'Playlist created successfully',
+      data: playlist.data,
+    });
+  } catch (error) {
+    logger.logError('Error creating playlist:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Internal server error',
+      error: error.message,
+    });
+  }
+};
+
+// Get all playlists for a creator
+exports.getCreatorPlaylists = async (req, res) => {
+  try {
+    const creator_id = req.user.creator_id;
+    const { page = 1, limit = 10 } = req.query;
+
+    const playlists = await creatorRepository.getCreatorPlaylists({
+      creator_id,
+      page: parseInt(page),
+      limit: parseInt(limit),
+    });
+
+    if (!playlists.ok) {
+      return res.status(playlists.code || 500).json({
+        status: false,
+        message: playlists.message || 'Failed to fetch playlists',
+        error: playlists.error,
+      });
+    }
+
+    return res.json({
+      status: true,
+      data: playlists.data,
+      pagination: {
+        page: parseInt(page),
+        limit: parseInt(limit),
+        total: playlists.total,
+        totalPages: Math.ceil(playlists.total / limit),
+      },
+    });
+  } catch (error) {
+    logger.logError('Error getting creator playlists:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Internal server error',
+      error: error.message,
+    });
+  }
+};
+
+// Get a single playlist by ID
+exports.getPlaylist = async (req, res) => {
+  try {
+    const { playlistId } = req.params;
+    const creator_id = req.user.creator_id;
+
+    const playlist = await creatorRepository.getPlaylistById(playlistId, creator_id);
+
+    if (!playlist.ok) {
+      return res.status(playlist.code || 404).json({
+        status: false,
+        message: playlist.message || 'Playlist not found',
+        error: playlist.error,
+      });
+    }
+
+    return res.json({
+      status: true,
+      data: playlist.data,
+    });
+  } catch (error) {
+    logger.logError('Error getting playlist:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Internal server error',
+      error: error.message,
+    });
+  }
+};
+
+// Update a playlist
+exports.updatePlaylist = async (req, res) => {
+  try {
+    const { error } = updatePlaylistSchema.validate(req.body);
+    if (error) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: error.details[0].message,
+      });
+    }
+
+    const { playlistId } = req.params;
+    const creator_id = req.user.creator_id;
+    const updates = req.body;
+
+    const result = await creatorRepository.updatePlaylist({
+      playlistId,
+      creator_id,
+      updates,
+    });
+
+    if (!result.ok) {
+      return res.status(result.code || 500).json({
+        status: false,
+        message: result.message || 'Failed to update playlist',
+        error: result.error,
+      });
+    }
+
+    return res.json({
+      status: true,
+      message: 'Playlist updated successfully',
+      data: result.data,
+    });
+  } catch (error) {
+    logger.logError('Error updating playlist:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Internal server error',
+      error: error.message,
+    });
+  }
+};
+
+// Delete a playlist
+exports.deletePlaylist = async (req, res) => {
+  try {
+    const { playlistId } = req.params;
+    const creator_id = req.user.creator_id;
+
+    const result = await creatorRepository.deletePlaylist(playlistId, creator_id);
+
+    if (!result.ok) {
+      return res.status(result.code || 500).json({
+        status: false,
+        message: result.message || 'Failed to delete playlist',
+        error: result.error,
+      });
+    }
+
+    return res.json({
+      status: true,
+      message: 'Playlist deleted successfully',
+    });
+  } catch (error) {
+    logger.logError('Error deleting playlist:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Internal server error',
+      error: error.message,
+    });
+  }
+};
+
+// Add content to a playlist
+exports.addToPlaylist = async (req, res) => {
+  try {
+    const { playlistId, contentId } = req.params;
+    const creator_id = req.user.creator_id;
+    const { price = 0 } = req.body;
+
+    const result = await creatorRepository.addContentToPlaylist({
+      playlistId,
+      contentId,
+      creator_id,
+      price: parseFloat(price) || 0,
+    });
+
+    if (!result.ok) {
+      return res.status(result.code || 500).json({
+        status: false,
+        message: result.message || 'Failed to add content to playlist',
+        error: result.error,
+      });
+    }
+
+    return res.status(201).json({
+      status: true,
+      message: 'Content added to playlist successfully',
+      data: result.data,
+    });
+  } catch (error) {
+    logger.logError('Error adding content to playlist:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Internal server error',
+      error: error.message,
+    });
+  }
+};
+
+// Reorder playlist items
+exports.reorderPlaylist = async (req, res) => {
+  try {
+    const { error } = reorderPlaylistSchema.validate(req.body);
+    if (error) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: error.details[0].message,
+      });
+    }
+
+    const { playlistId } = req.params;
+    const { contentIds } = req.body;
+    const creator_id = req.user.creator_id;
+
+    const result = await creatorRepository.reorderPlaylist({
+      playlistId,
+      contentIds,
+      creator_id,
+    });
+
+    if (!result.ok) {
+      return res.status(result.code || 500).json({
+        status: false,
+        message: result.message || 'Failed to reorder playlist',
+        error: result.error,
+      });
+    }
+
+    return res.json({
+      status: true,
+      message: 'Playlist reordered successfully',
+      data: result.data,
+    });
+  } catch (error) {
+    logger.logError('Error reordering playlist:', error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: 'Internal server error',
+      error: error.message,
+    });
+  }
+};
+
+module.exports = exports;

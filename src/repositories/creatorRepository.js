@@ -793,6 +793,357 @@ class creatorRepository {
       };
     }
   }
+
+  /**
+   * Create a new playlist
+   * @param {Object} data - Playlist data
+   * @param {string} data.creator_id - Creator ID
+   * @param {string} data.uuid - User UUID
+   * @param {string} data.playlist_title - Playlist title
+   * @param {number} data.bundle_price - Bundle price
+   * @param {string} [data.description] - Playlist description
+   * @returns {Promise<Object>} Created playlist
+   */
+  async createPlaylist({ creator_id, uuid, playlist_title, bundle_price, description = '' }) {
+    const t = await sequelize.transaction();
+    try {
+      const playlist = await Playlist.create({
+        creator_id,
+        uuid,
+        playlist_title,
+        bundle_price,
+        description,
+      }, { transaction: t });
+
+      await t.commit();
+      
+      return {
+        ok: true,
+        data: playlist,
+      };
+    } catch (error) {
+      await t.rollback();
+      console.error('Error creating playlist:', error);
+      return {
+        ok: false,
+        code: 500,
+        message: 'Failed to create playlist',
+        error: error.message,
+      };
+    }
+  }
+
+  /**
+   * Get all playlists for a creator
+   * @param {Object} options - Query options
+   * @param {string} options.creator_id - Creator ID
+   * @param {number} [options.page=1] - Page number
+   * @param {number} [options.limit=10] - Items per page
+   * @returns {Promise<Object>} Paginated playlists
+   */
+  async getCreatorPlaylists({ creator_id, page = 1, limit = 10 }) {
+    try {
+      const offset = (page - 1) * limit;
+      
+      const { count, rows } = await Playlist.findAndCountAll({
+        where: {
+          creator_id,
+          is_deleted: 0,
+        },
+        order: [['created_at', 'DESC']],
+        limit: parseInt(limit),
+        offset: parseInt(offset),
+      });
+
+      return {
+        ok: true,
+        data: rows,
+        total: count,
+      };
+    } catch (error) {
+      console.error('Error getting creator playlists:', error);
+      return {
+        ok: false,
+        code: 500,
+        message: 'Failed to fetch playlists',
+        error: error.message,
+      };
+    }
+  }
+
+  /**
+   * Update a playlist
+   * @param {Object} params - Update parameters
+   * @param {string|number} params.playlistId - Playlist ID
+   * @param {string} params.creator_id - Creator ID
+   * @param {Object} updates - Fields to update
+   * @returns {Promise<Object>} Updated playlist
+   */
+  async updatePlaylist({ playlistId, creator_id, updates }) {
+    const t = await sequelize.transaction();
+    try {
+      const [affectedCount] = await Playlist.update(updates, {
+        where: {
+          playlist_id: playlistId,
+          creator_id,
+          is_deleted: 0,
+        },
+        returning: true,
+        transaction: t,
+      });
+
+      if (affectedCount === 0) {
+        await t.rollback();
+        return {
+          ok: false,
+          code: 404,
+          message: 'Playlist not found or not owned by creator',
+        };
+      }
+
+      const updatedPlaylist = await Playlist.findByPk(playlistId, { transaction: t });
+      await t.commit();
+
+      return {
+        ok: true,
+        data: updatedPlaylist,
+      };
+    } catch (error) {
+      await t.rollback();
+      console.error('Error updating playlist:', error);
+      return {
+        ok: false,
+        code: 500,
+        message: 'Failed to update playlist',
+        error: error.message,
+      };
+    }
+  }
+
+  /**
+   * Delete a playlist (soft delete)
+   * @param {string|number} playlistId - Playlist ID
+   * @param {string} creator_id - Creator ID
+   * @returns {Promise<Object>} Result of the operation
+   */
+  async deletePlaylist(playlistId, creator_id) {
+    const t = await sequelize.transaction();
+    try {
+      const [affectedCount] = await Playlist.update(
+        { is_deleted: 1 },
+        {
+          where: {
+            playlist_id: playlistId,
+            creator_id,
+            is_deleted: 0,
+          },
+          transaction: t,
+        }
+      );
+
+      if (affectedCount === 0) {
+        await t.rollback();
+        return {
+          ok: false,
+          code: 404,
+          message: 'Playlist not found or not owned by creator',
+        };
+      }
+
+      await t.commit();
+      return { ok: true };
+    } catch (error) {
+      await t.rollback();
+      console.error('Error deleting playlist:', error);
+      return {
+        ok: false,
+        code: 500,
+        message: 'Failed to delete playlist',
+        error: error.message,
+      };
+    }
+  }
+
+  /**
+   * Add content to a playlist
+   * @param {Object} params - Add content parameters
+   * @param {string|number} params.playlistId - Playlist ID
+   * @param {string|number} params.contentId - Content ID
+   * @param {string} params.creator_id - Creator ID
+   * @param {number} [params.price=0] - Price for the content in the playlist
+   * @returns {Promise<Object>} Result of the operation
+   */
+  async addContentToPlaylist({ playlistId, contentId, creator_id, price = 0 }) {
+    const t = await sequelize.transaction();
+    try {
+      // Verify playlist exists and is owned by creator
+      const playlist = await Playlist.findOne({
+        where: {
+          playlist_id: playlistId,
+          creator_id,
+          is_deleted: 0,
+        },
+        transaction: t,
+      });
+
+      if (!playlist) {
+        await t.rollback();
+        return {
+          ok: false,
+          code: 404,
+          message: 'Playlist not found or not owned by creator',
+        };
+      }
+
+      // Check if content exists
+      const content = await Content.findOne({
+        where: {
+          content_id: contentId,
+          is_deleted: 0,
+        },
+        transaction: t,
+      });
+
+      if (!content) {
+        await t.rollback();
+        return {
+          ok: false,
+          code: 404,
+          message: 'Content not found',
+        };
+      }
+
+      // Check if content is already in playlist
+      const existing = await PlaylistDetails.findOne({
+        where: {
+          playlist_id: playlistId,
+          content_id: contentId,
+        },
+        transaction: t,
+      });
+
+      if (existing) {
+        await t.rollback();
+        return {
+          ok: false,
+          code: 409,
+          message: 'Content already exists in playlist',
+        };
+      }
+
+      // Add to playlist
+      const playlistDetail = await PlaylistDetails.create(
+        {
+          playlist_id: playlistId,
+          content_id: contentId,
+          creator_id,
+          price: parseFloat(price) || 0,
+        },
+        { transaction: t }
+      );
+
+      await t.commit();
+      return {
+        ok: true,
+        data: playlistDetail,
+      };
+    } catch (error) {
+      await t.rollback();
+      console.error('Error adding content to playlist:', error);
+      return {
+        ok: false,
+        code: 500,
+        message: 'Failed to add content to playlist',
+        error: error.message,
+      };
+    }
+  }
+
+  /**
+   * Reorder items in a playlist
+   * @param {Object} params - Reorder parameters
+   * @param {string|number} params.playlistId - Playlist ID
+   * @param {string} params.creator_id - Creator ID
+   * @param {Array<string|number>} contentIds - Array of content IDs in the new order
+   * @returns {Promise<Object>} Result of the operation
+   */
+  async reorderPlaylist({ playlistId, creator_id, contentIds }) {
+    const t = await sequelize.transaction();
+    try {
+      // Verify playlist exists and is owned by creator
+      const playlist = await Playlist.findOne({
+        where: {
+          playlist_id: playlistId,
+          creator_id,
+          is_deleted: 0,
+        },
+        transaction: t,
+      });
+
+      if (!playlist) {
+        await t.rollback();
+        return {
+          ok: false,
+          code: 404,
+          message: 'Playlist not found or not owned by creator',
+        };
+      }
+
+      // Get current playlist items
+      const currentItems = await PlaylistDetails.findAll({
+        where: {
+          playlist_id: playlistId,
+        },
+        transaction: t,
+      });
+
+      // Verify all content IDs exist in the playlist
+      const currentContentIds = currentItems.map(item => item.content_id.toString());
+      const newContentIds = contentIds.map(id => id.toString());
+      
+      // Check if all new content IDs exist in current playlist
+      const allExist = newContentIds.every(id => currentContentIds.includes(id));
+      if (!allExist) {
+        await t.rollback();
+        return {
+          ok: false,
+          code: 400,
+          message: 'One or more content IDs do not exist in the playlist',
+        };
+      }
+
+      // Update the sort order
+      await Promise.all(
+        newContentIds.map(async (contentId, index) => {
+          await PlaylistDetails.update(
+            { sort_order: index + 1 },
+            {
+              where: {
+                playlist_id: playlistId,
+                content_id: contentId,
+              },
+              transaction: t,
+            }
+          );
+        })
+      );
+
+      await t.commit();
+      return {
+        ok: true,
+        message: 'Playlist reordered successfully',
+      };
+    } catch (error) {
+      await t.rollback();
+      console.error('Error reordering playlist:', error);
+      return {
+        ok: false,
+        code: 500,
+        message: 'Failed to reorder playlist',
+        error: error.message,
+      };
+    }
+  }
 }
 
 module.exports = new creatorRepository();
