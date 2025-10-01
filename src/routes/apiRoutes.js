@@ -131,11 +131,11 @@ router.get(
 
 router.get("/content", auth.authMiddleware, creatorController.getAllContent);
 
-router.get(
-  "/creator/content",
-  auth.authMiddleware,
-  creatorController.getCreatorContent
-);
+// router.get(
+//   "/creator/content",
+//   auth.authMiddleware,
+//   creatorController.getCreatorContent
+// );
 
 // Playlist Management Routes
 router.post(

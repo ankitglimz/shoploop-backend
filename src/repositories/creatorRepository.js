@@ -804,30 +804,39 @@ class creatorRepository {
    * @param {string} [data.description] - Playlist description
    * @returns {Promise<Object>} Created playlist
    */
-  async createPlaylist({ creator_id, uuid, playlist_title, bundle_price, description = '' }) {
+  async createPlaylist({
+    creator_id,
+    uuid,
+    playlist_title,
+    bundle_price,
+    description = "",
+  }) {
     const t = await sequelize.transaction();
     try {
-      const playlist = await Playlist.create({
-        creator_id,
-        uuid,
-        playlist_title,
-        bundle_price,
-        description,
-      }, { transaction: t });
+      const playlist = await Playlist.create(
+        {
+          creator_id,
+          uuid,
+          playlist_title,
+          bundle_price,
+          description,
+        },
+        { transaction: t }
+      );
 
       await t.commit();
-      
+
       return {
         ok: true,
         data: playlist,
       };
     } catch (error) {
       await t.rollback();
-      console.error('Error creating playlist:', error);
+      console.error("Error creating playlist:", error);
       return {
         ok: false,
         code: 500,
-        message: 'Failed to create playlist',
+        message: "Failed to create playlist",
         error: error.message,
       };
     }
@@ -841,31 +850,32 @@ class creatorRepository {
    * @param {number} [options.limit=10] - Items per page
    * @returns {Promise<Object>} Paginated playlists
    */
-  async getCreatorPlaylists({ creator_id, page = 1, limit = 10 }) {
+  async getCreatorPlaylists(creator_id) {
+    const query = `SELECT playlist.playlist_id, playlist_title, count(content_id) as No_Of_Videos,
+    SUM(playlist_details.price) as total_price, playlist.bundle_price,
+    playlist.creator_id, CONCAT(first_name, ' ', last_name) AS full_name, username
+    from playlist
+    left join playlist_details on playlist_details.creator_id = playlist.creator_id
+    left join creator on creator.creator_id = playlist.creator_id
+    where playlist.is_deleted = 0 and playlist_details.is_deleted=0 and creator.is_deleted=0
+    and playlist.creator_id = :creator_id
+    group by playlist.playlist_id, creator.creator_id`;
     try {
-      const offset = (page - 1) * limit;
-      
-      const { count, rows } = await Playlist.findAndCountAll({
-        where: {
-          creator_id,
-          is_deleted: 0,
-        },
-        order: [['created_at', 'DESC']],
-        limit: parseInt(limit),
-        offset: parseInt(offset),
+      const results = await sequelize.query(query, {
+        replacements: { creator_id },
+        type: sequelize.QueryTypes.SELECT,
       });
 
       return {
         ok: true,
-        data: rows,
-        total: count,
+        data: results,
       };
     } catch (error) {
-      console.error('Error getting creator playlists:', error);
+      console.error("Error getting creator playlists:", error);
       return {
         ok: false,
         code: 500,
-        message: 'Failed to fetch playlists',
+        message: "Failed to fetch playlists",
         error: error.message,
       };
     }
@@ -897,11 +907,13 @@ class creatorRepository {
         return {
           ok: false,
           code: 404,
-          message: 'Playlist not found or not owned by creator',
+          message: "Playlist not found or not owned by creator",
         };
       }
 
-      const updatedPlaylist = await Playlist.findByPk(playlistId, { transaction: t });
+      const updatedPlaylist = await Playlist.findByPk(playlistId, {
+        transaction: t,
+      });
       await t.commit();
 
       return {
@@ -910,11 +922,11 @@ class creatorRepository {
       };
     } catch (error) {
       await t.rollback();
-      console.error('Error updating playlist:', error);
+      console.error("Error updating playlist:", error);
       return {
         ok: false,
         code: 500,
-        message: 'Failed to update playlist',
+        message: "Failed to update playlist",
         error: error.message,
       };
     }
@@ -946,7 +958,7 @@ class creatorRepository {
         return {
           ok: false,
           code: 404,
-          message: 'Playlist not found or not owned by creator',
+          message: "Playlist not found or not owned by creator",
         };
       }
 
@@ -954,11 +966,11 @@ class creatorRepository {
       return { ok: true };
     } catch (error) {
       await t.rollback();
-      console.error('Error deleting playlist:', error);
+      console.error("Error deleting playlist:", error);
       return {
         ok: false,
         code: 500,
-        message: 'Failed to delete playlist',
+        message: "Failed to delete playlist",
         error: error.message,
       };
     }
@@ -991,7 +1003,7 @@ class creatorRepository {
         return {
           ok: false,
           code: 404,
-          message: 'Playlist not found or not owned by creator',
+          message: "Playlist not found or not owned by creator",
         };
       }
 
@@ -1009,7 +1021,7 @@ class creatorRepository {
         return {
           ok: false,
           code: 404,
-          message: 'Content not found',
+          message: "Content not found",
         };
       }
 
@@ -1027,7 +1039,7 @@ class creatorRepository {
         return {
           ok: false,
           code: 409,
-          message: 'Content already exists in playlist',
+          message: "Content already exists in playlist",
         };
       }
 
@@ -1049,11 +1061,11 @@ class creatorRepository {
       };
     } catch (error) {
       await t.rollback();
-      console.error('Error adding content to playlist:', error);
+      console.error("Error adding content to playlist:", error);
       return {
         ok: false,
         code: 500,
-        message: 'Failed to add content to playlist',
+        message: "Failed to add content to playlist",
         error: error.message,
       };
     }
@@ -1085,7 +1097,7 @@ class creatorRepository {
         return {
           ok: false,
           code: 404,
-          message: 'Playlist not found or not owned by creator',
+          message: "Playlist not found or not owned by creator",
         };
       }
 
@@ -1098,17 +1110,21 @@ class creatorRepository {
       });
 
       // Verify all content IDs exist in the playlist
-      const currentContentIds = currentItems.map(item => item.content_id.toString());
-      const newContentIds = contentIds.map(id => id.toString());
-      
+      const currentContentIds = currentItems.map((item) =>
+        item.content_id.toString()
+      );
+      const newContentIds = contentIds.map((id) => id.toString());
+
       // Check if all new content IDs exist in current playlist
-      const allExist = newContentIds.every(id => currentContentIds.includes(id));
+      const allExist = newContentIds.every((id) =>
+        currentContentIds.includes(id)
+      );
       if (!allExist) {
         await t.rollback();
         return {
           ok: false,
           code: 400,
-          message: 'One or more content IDs do not exist in the playlist',
+          message: "One or more content IDs do not exist in the playlist",
         };
       }
 
@@ -1131,15 +1147,15 @@ class creatorRepository {
       await t.commit();
       return {
         ok: true,
-        message: 'Playlist reordered successfully',
+        message: "Playlist reordered successfully",
       };
     } catch (error) {
       await t.rollback();
-      console.error('Error reordering playlist:', error);
+      console.error("Error reordering playlist:", error);
       return {
         ok: false,
         code: 500,
-        message: 'Failed to reorder playlist',
+        message: "Failed to reorder playlist",
         error: error.message,
       };
     }
