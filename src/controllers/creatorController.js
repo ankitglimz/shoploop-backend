@@ -11,12 +11,12 @@ const {
   multipartUpload,
   generateFileHash,
 } = require("../utils/s3Upload");
-const {
-  contentUploadSchema,
-  playlistSchema,
-  updatePlaylistSchema,
-  reorderPlaylistSchema,
-} = creatorValidation;
+// const {
+//   contentUploadSchema,
+//   playlistSchema,
+//   updatePlaylistSchema,
+//   reorderPlaylistSchema,
+// } = creatorValidation;
 
 exports.createCreator = async (req, res) => {
   const data = req.body;
@@ -336,16 +336,16 @@ exports.getCreatorContent = async (req, res) => {
 // Create a new playlist
 exports.createPlaylist = async (req, res) => {
   try {
-    const { error } = playlistSchema.validate(req.body);
-    if (error) {
-      return res.status(400).json({
-        status: false,
-        code: 400,
-        message: error.details[0].message,
-      });
-    }
+    // const { error } = playlistSchema.validate(req.body);
+    // if (error) {
+    //   return res.status(400).json({
+    //     status: false,
+    //     code: 400,
+    //     message: error.details[0].message,
+    //   });
+    // }
 
-    const { playlist_title, bundle_price, description } = req.body;
+    const { playlist_title, bundle_price } = req.body;
     const creator_id = req.user.creator_id;
     const uuid = req.user.uuid;
 
@@ -354,7 +354,6 @@ exports.createPlaylist = async (req, res) => {
       uuid,
       playlist_title,
       bundle_price: parseFloat(bundle_price) || 0,
-      description: description || "",
     });
 
     if (!playlist.ok) {

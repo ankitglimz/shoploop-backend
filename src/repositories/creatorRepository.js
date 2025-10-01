@@ -722,22 +722,64 @@ class creatorRepository {
   }
 
   async getPlaylistById(playlist_id) {
+    const query = `SELECT
+    p.playlist_id,
+    p.creator_id,
+    p.uuid,
+    p.playlist_title,
+    p.bundle_price,
+    p.is_deleted,
+    p.created_at,
+    p.updated_at,
+    CONCAT(cr.first_name, ' ', cr.last_name) AS full_name,
+    cr.username,
+    COALESCE(
+      json_agg(
+        json_build_object(
+          'content_id',      c.content_id,
+          'title',           c.title,
+          'description',     c.description,
+          'thumbnail',       c.thumbnail,
+          'teaser',          c.teaser,
+          'video',           c.video,
+          'age_restriction', c.age_restriction,
+          'views_count',     c.views_count,
+          'likes_count',     c.likes_count,
+          'comment_count',   c.comment_count,
+          'share_count',     c.share_count,
+          'price',           pl.price
+        )
+      ) FILTER (WHERE c.content_id IS NOT NULL),
+      '[]'::json
+    ) AS videos
+  FROM playlist              AS p
+  JOIN creator               AS cr ON cr.creator_id = p.creator_id AND cr.is_deleted = 0
+  LEFT JOIN playlist_details AS pd ON pd.playlist_id = p.playlist_id AND pd.is_deleted = 0
+  LEFT JOIN content          AS c  ON c.content_id   = pd.content_id AND c.is_deleted  = 0
+  LEFT JOIN LATERAL (
+    SELECT price
+    FROM price_lists
+    WHERE content_id = pd.content_id
+    ORDER BY created_at DESC
+    LIMIT 1
+  ) AS pl ON TRUE
+  WHERE p.is_deleted = 0
+    AND p.playlist_id = :playlist_id
+  GROUP BY
+    p.playlist_id, p.creator_id, p.uuid, p.playlist_title, p.bundle_price,
+    p.is_deleted, p.created_at, p.updated_at, cr.first_name, cr.last_name, cr.username;`;
     try {
-      const playlist = await Playlist.findOne({
-        where: {
-          playlist_id: playlist_id,
-          is_deleted: 0,
-        },
+      const playlist = await sequelize.query(query, {
+        replacements: { playlist_id },
+        type: sequelize.QueryTypes.SELECT,
       });
-
-      if (!playlist) {
+      if (!playlist || playlist.length === 0) {
         return {
           ok: false,
           code: 404,
           message: "Playlist not found",
         };
       }
-
       return {
         ok: true,
         data: playlist,
@@ -804,13 +846,7 @@ class creatorRepository {
    * @param {string} [data.description] - Playlist description
    * @returns {Promise<Object>} Created playlist
    */
-  async createPlaylist({
-    creator_id,
-    uuid,
-    playlist_title,
-    bundle_price,
-    description = "",
-  }) {
+  async createPlaylist({ creator_id, uuid, playlist_title, bundle_price }) {
     const t = await sequelize.transaction();
     try {
       const playlist = await Playlist.create(
@@ -819,7 +855,6 @@ class creatorRepository {
           uuid,
           playlist_title,
           bundle_price,
-          description,
         },
         { transaction: t }
       );
