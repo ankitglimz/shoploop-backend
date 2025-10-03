@@ -336,21 +336,10 @@ exports.getCreatorContent = async (req, res) => {
 // Create a new playlist
 exports.createPlaylist = async (req, res) => {
   try {
-    // const { error } = playlistSchema.validate(req.body);
-    // if (error) {
-    //   return res.status(400).json({
-    //     status: false,
-    //     code: 400,
-    //     message: error.details[0].message,
-    //   });
-    // }
-
     const { playlist_title, bundle_price } = req.body;
-    const creator_id = req.user.creator_id;
-    const uuid = req.user.uuid;
+    const uuid = req.headers["uuid"];
 
     const playlist = await creatorRepository.createPlaylist({
-      creator_id,
       uuid,
       playlist_title,
       bundle_price: parseFloat(bundle_price) || 0,
@@ -443,15 +432,6 @@ exports.getPlaylist = async (req, res) => {
 // Update a playlist
 exports.updatePlaylist = async (req, res) => {
   try {
-    const { error } = updatePlaylistSchema.validate(req.body);
-    if (error) {
-      return res.status(400).json({
-        status: false,
-        code: 400,
-        message: error.details[0].message,
-      });
-    }
-
     const { playlistId } = req.params;
     const creator_id = req.user.creator_id;
     const updates = req.body;

@@ -846,7 +846,8 @@ class creatorRepository {
    * @param {string} [data.description] - Playlist description
    * @returns {Promise<Object>} Created playlist
    */
-  async createPlaylist({ creator_id, uuid, playlist_title, bundle_price }) {
+  async createPlaylist({ uuid, playlist_title, bundle_price }) {
+    const { creator_id } = await this.getCreatorDetail(uuid);
     const t = await sequelize.transaction();
     try {
       const playlist = await Playlist.create(
@@ -886,15 +887,46 @@ class creatorRepository {
    * @returns {Promise<Object>} Paginated playlists
    */
   async getCreatorPlaylists(creator_id) {
-    const query = `SELECT playlist.playlist_id, playlist_title, count(content_id) as No_Of_Videos,
-    SUM(playlist_details.price) as total_price, playlist.bundle_price,
-    playlist.creator_id, CONCAT(first_name, ' ', last_name) AS full_name, username
-    from playlist
-    left join playlist_details on playlist_details.creator_id = playlist.creator_id
-    left join creator on creator.creator_id = playlist.creator_id
-    where playlist.is_deleted = 0 and playlist_details.is_deleted=0 and creator.is_deleted=0
-    and playlist.creator_id = :creator_id
-    group by playlist.playlist_id, creator.creator_id`;
+    const query = `WITH per_playlist AS (
+    SELECT
+      p.creator_id,
+      p.playlist_id,
+      p.playlist_title,
+      p.bundle_price,
+      COUNT(pd.content_id)            AS no_of_videos,      -- use COUNT(DISTINCT pd.content_id) if needed
+      COALESCE(SUM(pd.price), 0)      AS total_price
+    FROM playlist p
+    LEFT JOIN playlist_details pd
+      ON pd.playlist_id = p.playlist_id
+    AND pd.is_deleted = 0
+    WHERE p.is_deleted = 0
+      AND p.creator_id = 8
+    GROUP BY
+      p.creator_id, p.playlist_id, p.playlist_title, p.bundle_price
+  )
+  SELECT
+    c.creator_id,
+    CONCAT(c.first_name, ' ', c.last_name) AS full_name,
+    c.username,
+    COALESCE(
+      json_agg(
+        json_build_object(
+          'playlist_id',    pl.playlist_id,
+          'playlist_title', pl.playlist_title,
+          'no_of_videos',   pl.no_of_videos,
+          'total_price',    pl.total_price,
+          'bundle_price',   pl.bundle_price
+        )
+        ORDER BY pl.playlist_id
+      ),
+      '[]'::json
+    ) AS playlists
+  FROM creator c
+  JOIN per_playlist pl ON pl.creator_id = c.creator_id
+  WHERE c.is_deleted = 0
+    AND c.creator_id = :creator_id
+  GROUP BY c.creator_id, c.first_name, c.last_name, c.username;
+  `;
     try {
       const results = await sequelize.query(query, {
         replacements: { creator_id },
