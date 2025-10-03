@@ -1146,14 +1146,14 @@ class creatorRepository {
    * @param {Array<string|number>} contentIds - Array of content IDs in the new order
    * @returns {Promise<Object>} Result of the operation
    */
-  async reorderPlaylist({ playlistId, creator_id, contentIds }) {
+  async reorderPlaylist({ playlistId, contentIds, uuid }) {
     const t = await sequelize.transaction();
     try {
       // Verify playlist exists and is owned by creator
       const playlist = await Playlist.findOne({
         where: {
           playlist_id: playlistId,
-          creator_id,
+          uuid,
           is_deleted: 0,
         },
         transaction: t,

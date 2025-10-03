@@ -168,11 +168,12 @@ router.delete(
   creatorController.deletePlaylist
 );
 
-router.post(
-  "/creator/playlists/:playlistId/contents/:contentId",
-  auth.authMiddleware,
-  creatorController.addToPlaylist
-);
+//Already Exist Not Needed
+// router.post(
+//   "/creator/playlists/:playlistId/contents/:contentId",
+//   auth.authMiddleware,
+//   creatorController.addToPlaylist
+// );
 
 router.put(
   "/creator/playlists/:playlistId/reorder",
