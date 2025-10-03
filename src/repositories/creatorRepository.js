@@ -197,7 +197,7 @@ class creatorRepository {
           uuid: uuid,
           title: contentData.title,
           description: contentData.description,
-          adult: contentData.adult || false,
+          age_restriction: contentData.age_restriction || false,
           is_playlist: contentData.is_playlist,
           is_paid: contentData.is_paid,
         },
@@ -956,13 +956,13 @@ class creatorRepository {
    * @param {Object} updates - Fields to update
    * @returns {Promise<Object>} Updated playlist
    */
-  async updatePlaylist({ playlistId, creator_id, updates }) {
+  async updatePlaylist({ playlistId, uuid, updates }) {
     const t = await sequelize.transaction();
     try {
       const [affectedCount] = await Playlist.update(updates, {
         where: {
           playlist_id: playlistId,
-          creator_id,
+          uuid,
           is_deleted: 0,
         },
         returning: true,

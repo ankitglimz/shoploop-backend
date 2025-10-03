@@ -433,12 +433,12 @@ exports.getPlaylist = async (req, res) => {
 exports.updatePlaylist = async (req, res) => {
   try {
     const { playlistId } = req.params;
-    const creator_id = req.user.creator_id;
     const updates = req.body;
+    const uuid = req.headers["uuid"];
 
     const result = await creatorRepository.updatePlaylist({
       playlistId,
-      creator_id,
+      uuid,
       updates,
     });
 
