@@ -280,19 +280,77 @@ class userRepository {
 
   async getUserWishlists(uuid) {
     try {
-      const query = `Select w.wishlist_id, w.wishlist_name,
-    w.user_id, w.uuid,
-    wd.content_id, c.title,
-    c.description, c.thumbnail,
-    c.video, c.teaser,
-    cr.username as creator_username, cr.first_name as creator_first_name, cr.last_name as creator_last_name, cr.profile_image as creator_profile_image,
-    w.created_at, w.updated_at
-    from wishlist w
-    LEFT JOIN wishlist_details wd ON wd.wishlist_id=w.wishlist_id
-    LEFT JOIN content c ON c.content_id=wd.content_id
-    LEFT JOIN creator cr ON cr.user_id=c.user_id
-    where w.is_deleted=0 and wd.is_deleted=0 
-    and w.uuid = :uuid`;
+      const query = `WITH rows AS (
+      SELECT
+        w.wishlist_id,
+        w.wishlist_name,
+        w.user_id,
+        w.uuid,
+        w.created_at,
+        w.updated_at,
+        -- build a per-row item (NULL if no content)
+        CASE
+          WHEN c.content_id IS NOT NULL THEN
+            json_build_object(
+              'content_id',            c.content_id,
+              'title',                 c.title,
+              'description',           c.description,
+              'thumbnail',             c.thumbnail,
+              'video',                 c.video,
+              'teaser',                c.teaser,
+              'creator_username',      cr.username,
+              'creator_first_name',    cr.first_name,
+              'creator_last_name',     cr.last_name,
+              'creator_profile_image', cr.profile_image
+            )
+          ELSE NULL
+        END AS item
+      FROM wishlist w
+      LEFT JOIN wishlist_details wd
+        ON wd.wishlist_id = w.wishlist_id
+      AND wd.is_deleted = 0
+      LEFT JOIN content c
+        ON c.content_id = wd.content_id
+      AND c.is_deleted = 0
+      LEFT JOIN creator cr
+        ON cr.user_id = c.user_id
+      AND cr.is_deleted = 0
+      WHERE w.is_deleted = 0
+        AND w.uuid = :uuid
+    ),
+    per_wishlist AS (
+      SELECT
+        wishlist_id,
+        wishlist_name,
+        user_id,
+        uuid,
+        created_at,
+        updated_at,
+        COUNT(*) FILTER (WHERE item IS NOT NULL) AS no_of_videos,
+        COALESCE(
+          json_agg(item) FILTER (WHERE item IS NOT NULL),
+          '[]'::json
+        ) AS items
+      FROM rows
+      GROUP BY wishlist_id, wishlist_name, user_id, uuid, created_at, updated_at
+    )
+    SELECT COALESCE(
+      json_agg(
+        json_build_object(
+          'wishlist_id',   wishlist_id,
+          'wishlist_name', wishlist_name,
+          'user_id',       user_id,
+          'uuid',          uuid,
+          'created_at',    created_at,
+          'updated_at',    updated_at,
+          'no_of_videos',  no_of_videos,
+          'items',         items
+        )
+        ORDER BY wishlist_id
+      ),
+      '[]'::json
+    ) AS wishlists
+    FROM per_wishlist;`;
       const results = await sequelize.query(query, {
         replacements: { uuid },
         type: sequelize.QueryTypes.SELECT,
@@ -347,36 +405,39 @@ class userRepository {
           content_id,
           is_deleted: 0,
         },
-        transaction
+        transaction,
       });
 
       if (existingLike) {
         // Unlike if already liked
         await existingLike.update({ is_deleted: 1 }, { transaction });
-        
+
         // Decrement likes_count in content table
-        await Content.decrement('likes_count', {
+        await Content.decrement("likes_count", {
           where: { content_id },
-          transaction
+          transaction,
         });
-        
+
         await transaction.commit();
         return { liked: false, message: "Content unliked successfully" };
       } else {
         // Like the content
-        await Like.create({
-          user_id,
-          uuid,
-          content_id,
-          is_deleted: 0,
-        }, { transaction });
-        
+        await Like.create(
+          {
+            user_id,
+            uuid,
+            content_id,
+            is_deleted: 0,
+          },
+          { transaction }
+        );
+
         // Increment likes_count in content table
-        await Content.increment('likes_count', {
+        await Content.increment("likes_count", {
           where: { content_id },
-          transaction
+          transaction,
         });
-        
+
         await transaction.commit();
         return { liked: true, message: "Content liked successfully" };
       }
@@ -392,22 +453,25 @@ class userRepository {
     const transaction = await sequelize.transaction();
     try {
       const { user_id } = await this.findUserByUUID(uuid);
-      
+
       // Create the comment
-      const comment = await Comment.create({
-        user_id,
-        uuid,
-        content_id,
-        comment: commentText,
-        is_deleted: 0,
-      }, { transaction });
-      
+      const comment = await Comment.create(
+        {
+          user_id,
+          uuid,
+          content_id,
+          comment: commentText,
+          is_deleted: 0,
+        },
+        { transaction }
+      );
+
       // Increment comment_count in content table
-      await Content.increment('comment_count', {
+      await Content.increment("comment_count", {
         where: { content_id },
-        transaction
+        transaction,
       });
-      
+
       await transaction.commit();
       return comment;
     } catch (error) {
@@ -421,7 +485,7 @@ class userRepository {
   async getContentComments(content_id, page = 1, limit = 10) {
     try {
       const offset = (page - 1) * limit;
-      
+
       // Get total count of comments
       const countResult = await sequelize.query(
         `SELECT COUNT(*) as count FROM comments 
@@ -431,9 +495,9 @@ class userRepository {
           type: QueryTypes.SELECT,
         }
       );
-      
+
       const total = parseInt(countResult[0]?.count) || 0;
-      
+
       // Get paginated comments with user details
       const comments = await sequelize.query(
         `SELECT 
@@ -447,10 +511,10 @@ class userRepository {
          ORDER BY c.created_at DESC
          LIMIT :limit OFFSET :offset`,
         {
-          replacements: { 
+          replacements: {
             content_id,
             limit: limit,
-            offset: offset
+            offset: offset,
           },
           type: QueryTypes.SELECT,
         }
@@ -460,7 +524,7 @@ class userRepository {
         total,
         page,
         totalPages: Math.ceil(total / limit),
-        comments: comments.map(comment => ({
+        comments: comments.map((comment) => ({
           comment_id: comment.comment_id,
           content_id: comment.content_id,
           comment: comment.comment,
@@ -469,8 +533,8 @@ class userRepository {
           user: {
             user_id: comment.user_id,
             username: comment.username,
-            profile_picture: comment.profile_picture
-          }
+            profile_picture: comment.profile_picture,
+          },
         })),
       };
     } catch (error) {
@@ -485,13 +549,13 @@ class userRepository {
       // First try to get from content table for better performance
       const content = await Content.findOne({
         where: { content_id },
-        attributes: ['likes_count']
+        attributes: ["likes_count"],
       });
-      
+
       if (content) {
         return content.likes_count;
       }
-      
+
       // Fallback to counting likes if content not found
       return await Like.count({
         where: {
@@ -516,7 +580,7 @@ class userRepository {
           content_id,
           is_deleted: 0,
         },
-        attributes: ['like_id'] // Only fetch the ID since that's all we need
+        attributes: ["like_id"], // Only fetch the ID since that's all we need
       });
       return !!like;
     } catch (error) {
@@ -530,7 +594,7 @@ class userRepository {
     try {
       const offset = (page - 1) * limit;
       const { user_id } = await this.findUserByUUID(uuid);
-      
+
       // Get total count of liked content
       const countResult = await sequelize.query(
         `SELECT COUNT(*) as count 
@@ -544,9 +608,9 @@ class userRepository {
           type: QueryTypes.SELECT,
         }
       );
-      
+
       const total = parseInt(countResult[0]?.count) || 0;
-      
+
       // Get paginated liked content
       const likedContent = await sequelize.query(
         `SELECT 
@@ -560,10 +624,10 @@ class userRepository {
          ORDER BY l.created_at DESC
          LIMIT :limit OFFSET :offset`,
         {
-          replacements: { 
+          replacements: {
             user_id,
             limit: limit,
-            offset: offset
+            offset: offset,
           },
           type: QueryTypes.SELECT,
         }
@@ -591,7 +655,7 @@ class userRepository {
           user_id,
           is_deleted: 0,
         },
-        transaction
+        transaction,
       });
 
       if (!comment) {
@@ -600,13 +664,13 @@ class userRepository {
 
       // Update comment as deleted
       await comment.update({ is_deleted: 1 }, { transaction });
-      
+
       // Decrement comment_count in content table
-      await Content.decrement('comment_count', {
+      await Content.decrement("comment_count", {
         where: { content_id: comment.content_id },
-        transaction
+        transaction,
       });
-      
+
       await transaction.commit();
       return { success: true, message: "Comment deleted successfully" };
     } catch (error) {
@@ -623,18 +687,21 @@ class userRepository {
     const [watchHistory, created] = await WatchHistory.findOrCreate({
       where: {
         user_id: userId,
-        content_id: contentId
+        content_id: contentId,
       },
       defaults: {
         duration_watched: durationWatched,
         total_duration: totalDuration,
-        last_watched_at: new Date()
-      }
+        last_watched_at: new Date(),
+      },
     });
 
     if (!created) {
       // Update existing record
-      watchHistory.duration_watched = Math.max(durationWatched, watchHistory.duration_watched);
+      watchHistory.duration_watched = Math.max(
+        durationWatched,
+        watchHistory.duration_watched
+      );
       watchHistory.total_duration = totalDuration; // Update in case it changed
       watchHistory.last_watched_at = new Date();
       await watchHistory.save();
@@ -646,19 +713,25 @@ class userRepository {
   // Get user's watch history (most recent first)
   async getUserWatchHistory(userId, page = 1, limit = 10) {
     const offset = (page - 1) * limit;
-    
+
     return await WatchHistory.findAndCountAll({
       where: { user_id: userId },
-      order: [['last_watched_at', 'DESC']],
+      order: [["last_watched_at", "DESC"]],
       limit: parseInt(limit),
       offset: offset,
       include: [
         {
-          association: 'content',
-          attributes: ['content_id', 'title', 'thumbnail', 'duration', 'created_at'],
-          where: { is_deleted: 0 }
-        }
-      ]
+          association: "content",
+          attributes: [
+            "content_id",
+            "title",
+            "thumbnail",
+            "duration",
+            "created_at",
+          ],
+          where: { is_deleted: 0 },
+        },
+      ],
     });
   }
 
@@ -669,18 +742,24 @@ class userRepository {
         user_id: userId,
         is_completed: false,
         duration_watched: {
-          [Op.gt]: 0
-        }
+          [Op.gt]: 0,
+        },
       },
-      order: [['last_watched_at', 'DESC']],
+      order: [["last_watched_at", "DESC"]],
       limit: parseInt(limit),
       include: [
         {
-          association: 'content',
-          attributes: ['content_id', 'title', 'thumbnail', 'duration', 'created_at'],
-          where: { is_deleted: 0 }
-        }
-      ]
+          association: "content",
+          attributes: [
+            "content_id",
+            "title",
+            "thumbnail",
+            "duration",
+            "created_at",
+          ],
+          where: { is_deleted: 0 },
+        },
+      ],
     });
   }
 
@@ -689,14 +768,14 @@ class userRepository {
     return await WatchHistory.findOne({
       where: {
         user_id: userId,
-        content_id: contentId
+        content_id: contentId,
       },
       include: [
         {
-          association: 'content',
-          attributes: ['content_id', 'title', 'duration']
-        }
-      ]
+          association: "content",
+          attributes: ["content_id", "title", "duration"],
+        },
+      ],
     });
   }
 
@@ -706,7 +785,7 @@ class userRepository {
     if (historyId) {
       where.history_id = historyId;
     }
-    
+
     return await WatchHistory.destroy({ where });
   }
 
