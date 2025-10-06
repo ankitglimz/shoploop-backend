@@ -6,11 +6,6 @@ const moment = require("moment-timezone");
 const axios = require("axios");
 const logger = require("../utils/logger");
 const userRepository = require("../repositories/userRepository");
-const {
-  smartUpload,
-  multipartUpload,
-  generateFileHash,
-} = require("../utils/s3UploadOld.js");
 // const {
 //   contentUploadSchema,
 //   playlistSchema,

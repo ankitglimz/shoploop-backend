@@ -12,12 +12,6 @@ const userRepository = require("../repositories/userRepository");
 const { Sequelize, QueryTypes, Op } = require("sequelize");
 const fs = require("fs");
 const path = require("path");
-const {
-  uploadBufferToS3,
-  publicS3Url,
-  smartUpload,
-  multipartUpload,
-} = require("../utils/s3UploadOld");
 const { upload } = require("../utils/uploader");
 
 const PROFILE_DEFAULT_URL =

@@ -6,10 +6,9 @@ const sequelize = require("../models/index");
 const Viewers = require("../models/viewers/viewer");
 const userRepository = require("../repositories/userRepository");
 const path = require("path");
-const { uploadBufferToS3, publicS3Url } = require("../utils/s3UploadOld");
 const { Sequelize, QueryTypes, Op } = require("sequelize");
 const Whishlist = require("../models/wishlists/wishlist");
-
+const { upload } = require("../utils/uploader");
 const PROFILE_DEFAULT_URL =
   "https://glimz.s3.ap-south-1.amazonaws.com/static/defaults/profile.png";
 const PROFILE_BUCKET = process.env.AWS_S3_BUCKET;
@@ -51,7 +50,7 @@ class viewerRepository {
         );
         const key = `profile/${uuid}${ext}`;
 
-        await uploadBufferToS3({
+        await upload({
           bucket: PROFILE_BUCKET,
           key,
           body: profileFile.buffer,
