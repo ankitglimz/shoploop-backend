@@ -10,7 +10,7 @@ const {
   smartUpload,
   multipartUpload,
   generateFileHash,
-} = require("../utils/s3Upload");
+} = require("../utils/s3UploadOld.js");
 // const {
 //   contentUploadSchema,
 //   playlistSchema,
@@ -123,8 +123,8 @@ exports.getCreatorDetail = async (req, res) => {
 exports.uploadContent = async (req, res) => {
   try {
     // Clean up request body
+    console.log("Uploading Start");
     const body = { ...req.body };
-
     // Convert empty strings to null for optional fields
     if (body.playlist_id === "") {
       body.playlist_id = null;
@@ -173,8 +173,7 @@ exports.uploadContent = async (req, res) => {
       contentData,
       req.files.video[0],
       req.files.thumbnail[0],
-      req.files.teaser?.[0] || null,
-      { useSmartUpload: true }
+      req.files.teaser?.[0] || null
     );
 
     // Handle repository response

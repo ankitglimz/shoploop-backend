@@ -10,13 +10,15 @@ const PlaylistDetails = require("../models/playlist/playlist_details");
 const PriceList = require("../models/price/priceList");
 const userRepository = require("../repositories/userRepository");
 const { Sequelize, QueryTypes, Op } = require("sequelize");
+const fs = require("fs");
 const path = require("path");
 const {
   uploadBufferToS3,
   publicS3Url,
   smartUpload,
   multipartUpload,
-} = require("../utils/s3Upload");
+} = require("../utils/s3UploadOld");
+const { upload } = require("../utils/uploader");
 
 const PROFILE_DEFAULT_URL =
   "https://glimz.s3.ap-south-1.amazonaws.com/static/defaults/profile.png";
@@ -57,17 +59,17 @@ class creatorRepository {
 
       let profile_image_url = PROFILE_DEFAULT_URL;
 
-      if (profileFile && profileFile.buffer && profileFile.size > 0) {
+      if (profileFile && profileFile && profileFile.size > 0) {
         const ext = pickExtension(
           profileFile.mimetype,
           profileFile.originalname
         );
         const key = `profile/${uuid}${ext}`;
 
-        await uploadBufferToS3({
+        await upload({
           bucket: PROFILE_BUCKET,
           key,
-          body: profileFile.buffer,
+          body: profileFile,
           contentType: profileFile.mimetype || undefined,
         });
 
@@ -235,53 +237,28 @@ class creatorRepository {
             );
             teaserKey = `preview/${uuid}/Playlist/${contentData.playlist_id}/${timestamp}${teaserExt}`;
           }
-          // Use smart upload if enabled for playlist content
-          if (options.useSmartUpload) {
-            await smartUpload({
-              bucket: process.env.AWS_S3_BUCKET,
-              key: videoKey,
-              body: videoFile.buffer,
-              contentType: videoFile.mimetype,
-            });
 
-            await smartUpload({
-              bucket: process.env.AWS_S3_BUCKET,
-              key: thumbnailKey,
-              body: thumbnailFile.buffer,
-              contentType: thumbnailFile.mimetype,
-            });
+          await upload({
+            bucket: process.env.AWS_S3_BUCKET,
+            key: videoKey,
+            body: videoFile.buffer,
+            contentType: videoFile.mimetype,
+          });
 
-            if (teaserFile && teaserKey) {
-              await smartUpload({
-                bucket: process.env.AWS_S3_BUCKET,
-                key: teaserKey,
-                body: teaserFile.buffer,
-                contentType: teaserFile.mimetype,
-              });
-            }
-          } else {
-            await uploadBufferToS3({
-              bucket: process.env.AWS_S3_BUCKET,
-              key: videoKey,
-              body: videoFile.buffer,
-              contentType: videoFile.mimetype,
-            });
+          await upload({
+            bucket: process.env.AWS_S3_BUCKET,
+            key: thumbnailKey,
+            body: thumbnailFile.buffer,
+            contentType: thumbnailFile.mimetype,
+          });
 
-            await uploadBufferToS3({
+          if (teaserFile && teaserKey) {
+            await upload({
               bucket: process.env.AWS_S3_BUCKET,
-              key: thumbnailKey,
-              body: thumbnailFile.buffer,
-              contentType: thumbnailFile.mimetype,
+              key: teaserKey,
+              body: teaserFile.buffer,
+              contentType: teaserFile.mimetype,
             });
-
-            if (teaserFile && teaserKey) {
-              await uploadBufferToS3({
-                bucket: process.env.AWS_S3_BUCKET,
-                key: teaserKey,
-                body: teaserFile.buffer,
-                contentType: teaserFile.mimetype,
-              });
-            }
           }
         } else {
           const addToPlaylist = await Playlist.create(
@@ -324,53 +301,28 @@ class creatorRepository {
             );
             teaserKey = `preview/${uuid}/Playlist/${addToPlaylist.playlist_id}/${timestamp}${teaserExt}`;
           }
-          // Use smart upload if enabled for new playlist content
-          if (options.useSmartUpload) {
-            await smartUpload({
-              bucket: process.env.AWS_S3_BUCKET,
-              key: videoKey,
-              body: videoFile.buffer,
-              contentType: videoFile.mimetype,
-            });
 
-            await smartUpload({
-              bucket: process.env.AWS_S3_BUCKET,
-              key: thumbnailKey,
-              body: thumbnailFile.buffer,
-              contentType: thumbnailFile.mimetype,
-            });
+          await upload({
+            bucket: process.env.AWS_S3_BUCKET,
+            key: videoKey,
+            body: videoFile.buffer,
+            contentType: videoFile.mimetype,
+          });
 
-            if (teaserFile && teaserKey) {
-              await smartUpload({
-                bucket: process.env.AWS_S3_BUCKET,
-                key: teaserKey,
-                body: teaserFile.buffer,
-                contentType: teaserFile.mimetype,
-              });
-            }
-          } else {
-            await uploadBufferToS3({
-              bucket: process.env.AWS_S3_BUCKET,
-              key: videoKey,
-              body: videoFile.buffer,
-              contentType: videoFile.mimetype,
-            });
+          await upload({
+            bucket: process.env.AWS_S3_BUCKET,
+            key: thumbnailKey,
+            body: thumbnailFile.buffer,
+            contentType: thumbnailFile.mimetype,
+          });
 
-            await uploadBufferToS3({
+          if (teaserFile && teaserKey) {
+            await upload({
               bucket: process.env.AWS_S3_BUCKET,
-              key: thumbnailKey,
-              body: thumbnailFile.buffer,
-              contentType: thumbnailFile.mimetype,
+              key: teaserKey,
+              body: teaserFile.buffer,
+              contentType: teaserFile.mimetype,
             });
-
-            if (teaserFile && teaserKey) {
-              await uploadBufferToS3({
-                bucket: process.env.AWS_S3_BUCKET,
-                key: teaserKey,
-                body: teaserFile.buffer,
-                contentType: teaserFile.mimetype,
-              });
-            }
           }
 
           await t.commit();
@@ -410,53 +362,27 @@ class creatorRepository {
         { transaction: t }
       );
 
-      // Use smart upload if enabled for regular content
-      if (options.useSmartUpload) {
-        await smartUpload({
-          bucket: process.env.AWS_S3_BUCKET,
-          key: videoKey,
-          body: videoFile.buffer,
-          contentType: videoFile.mimetype,
-        });
+      await upload({
+        bucket: process.env.AWS_S3_BUCKET,
+        key: videoKey,
+        body: videoFile.buffer,
+        contentType: videoFile.mimetype,
+      });
 
-        await smartUpload({
-          bucket: process.env.AWS_S3_BUCKET,
-          key: thumbnailKey,
-          body: thumbnailFile.buffer,
-          contentType: thumbnailFile.mimetype,
-        });
+      await upload({
+        bucket: process.env.AWS_S3_BUCKET,
+        key: thumbnailKey,
+        body: thumbnailFile.buffer,
+        contentType: thumbnailFile.mimetype,
+      });
 
-        if (teaserFile && teaserKey) {
-          await smartUpload({
-            bucket: process.env.AWS_S3_BUCKET,
-            key: teaserKey,
-            body: teaserFile.buffer,
-            contentType: teaserFile.mimetype,
-          });
-        }
-      } else {
-        await uploadBufferToS3({
+      if (teaserFile && teaserKey) {
+        await upload({
           bucket: process.env.AWS_S3_BUCKET,
-          key: videoKey,
-          body: videoFile.buffer,
-          contentType: videoFile.mimetype,
+          key: teaserKey,
+          body: teaserFile.buffer,
+          contentType: teaserFile.mimetype,
         });
-
-        await uploadBufferToS3({
-          bucket: process.env.AWS_S3_BUCKET,
-          key: thumbnailKey,
-          body: thumbnailFile.buffer,
-          contentType: thumbnailFile.mimetype,
-        });
-
-        if (teaserFile && teaserKey) {
-          await uploadBufferToS3({
-            bucket: process.env.AWS_S3_BUCKET,
-            key: teaserKey,
-            body: teaserFile.buffer,
-            contentType: teaserFile.mimetype,
-          });
-        }
       }
 
       await t.commit();

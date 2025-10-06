@@ -6,7 +6,7 @@ const sequelize = require("../models/index");
 const Viewers = require("../models/viewers/viewer");
 const userRepository = require("../repositories/userRepository");
 const path = require("path");
-const { uploadBufferToS3, publicS3Url } = require("../utils/s3Upload");
+const { uploadBufferToS3, publicS3Url } = require("../utils/s3UploadOld");
 const { Sequelize, QueryTypes, Op } = require("sequelize");
 const Whishlist = require("../models/wishlists/wishlist");
 
