@@ -12,7 +12,7 @@ const userRepository = require("../repositories/userRepository");
 const { Sequelize, QueryTypes, Op } = require("sequelize");
 const fs = require("fs");
 const path = require("path");
-const { upload } = require("../utils/uploader");
+const { upload, publicS3Url } = require("../utils/uploader");
 
 const PROFILE_DEFAULT_URL =
   "https://glimz.s3.ap-south-1.amazonaws.com/static/defaults/profile.png";
@@ -402,20 +402,28 @@ class creatorRepository {
           data: updateContent.data,
         };
       }
-      await Content.update(
-        {
-          video: publicS3Url(videoKey),
-          thumbnail: publicS3Url(thumbnailKey),
-          teaser: teaserKey
-            ? publicS3Url(teaserKey)
-            : publicS3Url(thumbnailKey),
-        },
-        {
-          where: {
-            content_id: content.content_id,
+      console.log(content.content_id);
+      console.log("Video: ", publicS3Url(videoKey));
+      try {
+        const updateResult = await Content.update(
+          {
+            video: publicS3Url(videoKey),
+            thumbnail: publicS3Url(thumbnailKey),
+            teaser: teaserKey
+              ? publicS3Url(teaserKey)
+              : publicS3Url(thumbnailKey),
           },
-        }
-      );
+          {
+            where: {
+              content_id: content.content_id,
+            },
+          }
+        );
+        console.log(updateResult);
+      } catch (error) {
+        console.log("Error:", error);
+      }
+
       const updateContent = await this.getContentById(content.content_id);
       return {
         ok: true,

@@ -3,9 +3,11 @@ const router = express.Router();
 const userController = require("../controllers/userController");
 const viewerController = require("../controllers/viewerController");
 const creatorController = require("../controllers/creatorController");
+const videoController = require("../controllers/videoController");
 const auth = require("../middlewares/authMiddleware");
 const { fileUpload, uploadSingle, uploadContent } = require("../config/multer");
 
+router.get("/meta", videoController.meta);
 router.post("/user/login", userController.login);
 router.post("/user/otp-verified", userController.otpVerified);
 router.post("/user/resend-otp", userController.resendOTP);
@@ -85,13 +87,6 @@ router.get(
 
 router.post(
   "/creator/content/upload",
-  auth.authMiddleware,
-  fileUpload("content"),
-  creatorController.uploadContent
-);
-
-router.post(
-  "/creator/content/smart-upload",
   auth.authMiddleware,
   fileUpload("content"),
   creatorController.uploadContent
