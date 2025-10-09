@@ -366,7 +366,7 @@ exports.createPlaylist = async (req, res) => {
 // Get all playlists for a creator
 exports.getCreatorPlaylists = async (req, res) => {
   try {
-    const { creator_id } = req.body;
+    const creator_id = req.query.creator_id;
     const playlists = await creatorRepository.getCreatorPlaylists(creator_id);
 
     if (!playlists.ok) {
