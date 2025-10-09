@@ -828,7 +828,7 @@ class creatorRepository {
       ON pd.playlist_id = p.playlist_id
     AND pd.is_deleted = 0
     WHERE p.is_deleted = 0
-      AND p.creator_id = 8
+      AND p.creator_id = :creator_id
     GROUP BY
       p.creator_id, p.playlist_id, p.playlist_title, p.bundle_price
   )
