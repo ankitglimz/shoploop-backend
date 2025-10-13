@@ -8,6 +8,11 @@ const auth = require("../middlewares/authMiddleware");
 const { fileUpload, uploadSingle, uploadContent } = require("../config/multer");
 
 router.get("/user/meta", videoController.meta);
+router.get(
+  "/video/streaming-url/:contentId",
+  auth.authMiddleware,
+  videoController.getStreamingUrl
+);
 router.post("/user/login", userController.login);
 router.post("/user/otp-verified", userController.otpVerified);
 router.post("/user/resend-otp", userController.resendOTP);
