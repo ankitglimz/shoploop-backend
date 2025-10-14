@@ -131,10 +131,15 @@ async function upload({ bucket, key, body, contentType }) {
 }
 
 function publicS3Url(key) {
-  return `https://glimz.s3.ap-south-1.amazonaws.com/${key}`;
+  return `https://glimz-output.s3.ap-south-1.amazonaws.com/${key}`;
+}
+
+function publicS3UrlThumbnail(key) {
+  return `https://glimz-input.s3.ap-south-1.amazonaws.com/${key}`;
 }
 
 module.exports = {
   upload,
   publicS3Url,
+  publicS3UrlThumbnail,
 };

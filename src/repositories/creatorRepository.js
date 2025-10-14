@@ -12,10 +12,14 @@ const userRepository = require("../repositories/userRepository");
 const { Sequelize, QueryTypes, Op } = require("sequelize");
 const fs = require("fs");
 const path = require("path");
-const { upload, publicS3Url } = require("../utils/uploader");
+const {
+  upload,
+  publicS3Url,
+  publicS3UrlThumbnail,
+} = require("../utils/uploader");
 
 const PROFILE_DEFAULT_URL =
-  "https://glimz.s3.ap-south-1.amazonaws.com/static/defaults/profile.png";
+  "https://glimz-input.s3.ap-south-1.amazonaws.com/static/defaults/profile.png";
 const PROFILE_BUCKET = process.env.AWS_S3_BUCKET;
 const AWS_REGION = process.env.AWS_REGION;
 
@@ -174,7 +178,7 @@ class creatorRepository {
           teaserFile.mimetype,
           teaserFile.originalname
         );
-        teaserKey = `preview/${uuid}/${timestamp}${teaserExt}`;
+        teaserKey = `teaser/${uuid}/${timestamp}${teaserExt}`;
       }
       // Get the user_id from the creator
       const user = await Users.findOne({
@@ -229,7 +233,7 @@ class creatorRepository {
               teaserFile.mimetype,
               teaserFile.originalname
             );
-            teaserKey = `preview/${uuid}/Playlist/${contentData.playlist_id}/${timestamp}${teaserExt}`;
+            teaserKey = `teaser/${uuid}/Playlist/${contentData.playlist_id}/${timestamp}${teaserExt}`;
           }
 
           await upload({
@@ -293,7 +297,7 @@ class creatorRepository {
               teaserFile.mimetype,
               teaserFile.originalname
             );
-            teaserKey = `preview/${uuid}/Playlist/${addToPlaylist.playlist_id}/${timestamp}${teaserExt}`;
+            teaserKey = `teaser/${uuid}/Playlist/${addToPlaylist.playlist_id}/${timestamp}${teaserExt}`;
           }
 
           await upload({
@@ -325,10 +329,10 @@ class creatorRepository {
             {
               playlist_id: addToPlaylist.playlist_id,
               video: publicS3Url(videoKey),
-              thumbnail: publicS3Url(thumbnailKey),
+              thumbnail: publicS3UrlThumbnail(thumbnailKey),
               teaser: teaserKey
                 ? publicS3Url(teaserKey)
-                : publicS3Url(thumbnailKey),
+                : publicS3UrlThumbnail(thumbnailKey),
             },
             {
               where: {
@@ -385,10 +389,10 @@ class creatorRepository {
           {
             playlist_id: contentData.playlist_id,
             video: publicS3Url(videoKey),
-            thumbnail: publicS3Url(thumbnailKey),
+            thumbnail: publicS3UrlThumbnail(thumbnailKey),
             teaser: teaserKey
               ? publicS3Url(teaserKey)
-              : publicS3Url(thumbnailKey),
+              : publicS3UrlThumbnail(thumbnailKey),
           },
           {
             where: {
@@ -408,10 +412,10 @@ class creatorRepository {
         const updateResult = await Content.update(
           {
             video: publicS3Url(videoKey),
-            thumbnail: publicS3Url(thumbnailKey),
+            thumbnail: publicS3UrlThumbnail(thumbnailKey),
             teaser: teaserKey
               ? publicS3Url(teaserKey)
-              : publicS3Url(thumbnailKey),
+              : publicS3UrlThumbnail(thumbnailKey),
           },
           {
             where: {
