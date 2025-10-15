@@ -46,16 +46,19 @@ module.exports = {
         type: Sequelize.TEXT,
       },
       thumbnail: {
-        type: Sequelize.STRING,
+        type: Sequelize.JSONB,
         allowNull: true,
+        defaultValue: {},
       },
       teaser: {
-        type: Sequelize.STRING,
+        type: Sequelize.JSONB,
         allowNull: true,
+        defaultValue: {},
       },
       video: {
-        type: Sequelize.STRING,
+        type: Sequelize.JSONB,
         allowNull: true,
+        defaultValue: {},
       },
       age_restriction: {
         type: DataTypes.TEXT,
@@ -103,6 +106,11 @@ module.exports = {
         type: Sequelize.BIGINT,
         allowNull: false,
         defaultValue: 0,
+      },
+      status: {
+        type: Sequelize.TEXT,
+        allowNull: false,
+        defaultValue: "pending",
       },
       is_deleted: {
         type: Sequelize.INTEGER,

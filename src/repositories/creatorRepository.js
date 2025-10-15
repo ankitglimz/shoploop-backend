@@ -241,6 +241,8 @@ class creatorRepository {
             key: videoKey,
             body: videoFile.buffer,
             contentType: videoFile.mimetype,
+            contentId: content.content_id,
+            uuid: uuid,
           });
 
           await upload({
@@ -248,6 +250,8 @@ class creatorRepository {
             key: thumbnailKey,
             body: thumbnailFile.buffer,
             contentType: thumbnailFile.mimetype,
+            contentId: content.content_id,
+            uuid: uuid,
           });
 
           if (teaserFile && teaserKey) {
@@ -256,6 +260,8 @@ class creatorRepository {
               key: teaserKey,
               body: teaserFile.buffer,
               contentType: teaserFile.mimetype,
+              contentId: content.content_id,
+              uuid: uuid,
             });
           }
         } else {
@@ -305,6 +311,8 @@ class creatorRepository {
             key: videoKey,
             body: videoFile.buffer,
             contentType: videoFile.mimetype,
+            contentId: content.content_id,
+            uuid: uuid,
           });
 
           await upload({
@@ -312,6 +320,8 @@ class creatorRepository {
             key: thumbnailKey,
             body: thumbnailFile.buffer,
             contentType: thumbnailFile.mimetype,
+            contentId: content.content_id,
+            uuid: uuid,
           });
 
           if (teaserFile && teaserKey) {
@@ -320,6 +330,8 @@ class creatorRepository {
               key: teaserKey,
               body: teaserFile.buffer,
               contentType: teaserFile.mimetype,
+              contentId: content.content_id,
+              uuid: uuid,
             });
           }
 
@@ -328,11 +340,15 @@ class creatorRepository {
           await Content.update(
             {
               playlist_id: addToPlaylist.playlist_id,
-              video: publicS3Url(videoKey),
-              thumbnail: publicS3UrlThumbnail(thumbnailKey),
-              teaser: teaserKey
-                ? publicS3Url(teaserKey)
-                : publicS3UrlThumbnail(thumbnailKey),
+              // video: publicS3Url(videoKey),
+              thumbnail: {
+                url: publicS3UrlThumbnail(thumbnailKey),
+                key: thumbnailKey, // optional extra fields
+                // width: 1280, height: 720,  // if you have them
+              },
+              // teaser: teaserKey
+              //   ? publicS3Url(teaserKey)
+              //   : publicS3UrlThumbnail(thumbnailKey),
             },
             {
               where: {
@@ -365,6 +381,8 @@ class creatorRepository {
         key: videoKey,
         body: videoFile.buffer,
         contentType: videoFile.mimetype,
+        contentId: content.content_id,
+        uuid: uuid,
       });
 
       await upload({
@@ -372,6 +390,8 @@ class creatorRepository {
         key: thumbnailKey,
         body: thumbnailFile.buffer,
         contentType: thumbnailFile.mimetype,
+        contentId: content.content_id,
+        uuid: uuid,
       });
 
       if (teaserFile && teaserKey) {
@@ -380,6 +400,8 @@ class creatorRepository {
           key: teaserKey,
           body: teaserFile.buffer,
           contentType: teaserFile.mimetype,
+          contentId: content.content_id,
+          uuid: uuid,
         });
       }
 
@@ -388,11 +410,15 @@ class creatorRepository {
         await Content.update(
           {
             playlist_id: contentData.playlist_id,
-            video: publicS3Url(videoKey),
-            thumbnail: publicS3UrlThumbnail(thumbnailKey),
-            teaser: teaserKey
-              ? publicS3Url(teaserKey)
-              : publicS3UrlThumbnail(thumbnailKey),
+            // video: publicS3Url(videoKey),
+            thumbnail: {
+              url: publicS3UrlThumbnail(thumbnailKey),
+              key: thumbnailKey, // optional extra fields
+              // width: 1280, height: 720,  // if you have them
+            },
+            // teaser: teaserKey
+            //   ? publicS3Url(teaserKey)
+            //   : publicS3UrlThumbnail(thumbnailKey),
           },
           {
             where: {
@@ -411,11 +437,15 @@ class creatorRepository {
       try {
         const updateResult = await Content.update(
           {
-            video: publicS3Url(videoKey),
-            thumbnail: publicS3UrlThumbnail(thumbnailKey),
-            teaser: teaserKey
-              ? publicS3Url(teaserKey)
-              : publicS3UrlThumbnail(thumbnailKey),
+            // video: publicS3Url(videoKey),
+            thumbnail: {
+              url: publicS3UrlThumbnail(thumbnailKey),
+              key: thumbnailKey, // optional extra fields
+              // width: 1280, height: 720,  // if you have them
+            },
+            // teaser: teaserKey
+            //   ? publicS3Url(teaserKey)
+            //   : publicS3UrlThumbnail(thumbnailKey),
           },
           {
             where: {

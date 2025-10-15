@@ -16,8 +16,8 @@ const s3 = new S3Client({
   // useAccelerateEndpoint: true, // enable if S3 Transfer Acceleration is turned on for the bucket
 });
 
-async function initMultipart({ bucket, key, contentType }) {
-  if (!bucket || !contentType) {
+async function initMultipart({ bucket, key, contentType, metadata }) {
+  if (!bucket || !contentType || !metadata) {
     throw new Error("bucket, filename, contentType required");
   }
   const out = await s3.send(
@@ -26,6 +26,10 @@ async function initMultipart({ bucket, key, contentType }) {
       Key: key,
       ContentType: contentType,
       ACL: "public-read",
+      Metadata: {
+        "content-id": String(metadata?.["content-id"] || ""),
+        "owner-id": String(metadata?.["owner-id"] || ""),
+      },
       // ACL: "public-read", // optional
     })
   );

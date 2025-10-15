@@ -52,7 +52,7 @@ async function uploadPart(bucket, file, pn) {
   return { ETag: etag, PartNumber: pn };
 }
 
-async function upload({ bucket, key, body, contentType }) {
+async function upload({ bucket, key, body, contentType, contentId, uuid }) {
   current = {
     uploadId: null,
     key: null,
@@ -63,7 +63,12 @@ async function upload({ bucket, key, body, contentType }) {
   try {
     // 1) init
     console.log("Init multipart....");
-    const init = await initMultipart({ bucket, key, contentType });
+    const init = await initMultipart({
+      bucket,
+      key,
+      contentType,
+      metadata: { "content-id": String(contentId), "owner-id": uuid },
+    });
     current.uploadId = init.uploadId;
     current.key = init.key;
     console.log(`uploadId=${current.uploadId}, key=${current.key}`);

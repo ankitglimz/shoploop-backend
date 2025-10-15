@@ -47,16 +47,19 @@ const Content = sequelize.define(
       type: DataTypes.TEXT,
     },
     thumbnail: {
-      type: DataTypes.STRING, // Storing the URL or file path for the cover image
+      type: DataTypes.JSONB, // Storing the URL or file path for the cover image
       allowNull: true, // This can be nullable if not all content requires a cover image
+      defaultValue: {},
     },
     teaser: {
-      type: DataTypes.STRING,
+      type: DataTypes.JSONB,
       allowNull: true,
+      defaultValue: {},
     },
     video: {
-      type: DataTypes.STRING,
+      type: DataTypes.JSONB,
       allowNull: true,
+      defaultValue: {},
     },
     age_restriction: {
       type: DataTypes.TEXT,
@@ -84,6 +87,11 @@ const Content = sequelize.define(
       },
       onUpdate: "CASCADE",
       onDelete: "CASCADE",
+    },
+    status: {
+      type: DataTypes.TEXT,
+      allowNull: false,
+      defaultValue: "pending",
     },
     views_count: {
       type: DataTypes.BIGINT,
