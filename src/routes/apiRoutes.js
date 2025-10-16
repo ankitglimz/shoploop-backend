@@ -7,6 +7,7 @@ const videoController = require("../controllers/videoController");
 const auth = require("../middlewares/authMiddleware");
 const { fileUpload, uploadSingle, uploadContent } = require("../config/multer");
 
+router.get("/check-auth", auth.authMiddleware);
 router.get("/user/meta", videoController.meta);
 router.get(
   "/video/streaming-url/:contentId",
@@ -131,11 +132,11 @@ router.get(
 
 router.get("/content", auth.authMiddleware, creatorController.getAllContent);
 
-// router.get(
-//   "/creator/content",
-//   auth.authMiddleware,
-//   creatorController.getCreatorContent
-// );
+router.get(
+  "/creator/content",
+  auth.authMiddleware,
+  creatorController.getCreatorContent
+);
 
 // Playlist Management Routes
 router.post(

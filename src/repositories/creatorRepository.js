@@ -517,7 +517,7 @@ class creatorRepository {
     from content c
     left join creator cr on cr.creator_id = c.creator_id
     left join price_lists p on p.content_id = c.content_id
-    where c.is_deleted = 0 and cr.is_deleted=0`;
+    where c.is_deleted = 0 and cr.is_deleted=0 and c.status='processed'`;
     try {
       const results = await sequelize.query(query, {
         type: sequelize.QueryTypes.SELECT,
@@ -608,69 +608,19 @@ class creatorRepository {
     sortBy = "created_at",
     sortOrder = "DESC",
     creatorId,
-    isPaid,
-    adult,
-    search,
   } = {}) {
     try {
-      const offset = (page - 1) * limit;
-      const where = { is_deleted: 0 };
-      const include = [
-        {
-          model: Creators,
-          as: "creator",
-          attributes: ["username", "channel_name", "profile_image"],
-          where: { is_deleted: 0 },
-          required: false,
-        },
-      ];
-
-      // Apply filters
-      if (creatorId) where.creator_id = creatorId;
-      if (isPaid !== undefined) where.is_paid = isPaid;
-      if (adult !== undefined) where.adult = adult;
-
-      // Apply search
-      if (search) {
-        where[Op.or] = [
-          { title: { [Op.like]: `%${search}%` } },
-          { description: { [Op.like]: `%${search}%` } },
-        ];
-      }
-
-      // Get total count
-      const total = await Content.count({ where, include });
-
-      // Get paginated results
-      const items = await Content.findAll({
-        where,
-        include,
-        order: [[sortBy, sortOrder]],
-        limit: parseInt(limit),
-        offset: parseInt(offset),
-        raw: true,
-        nest: true,
+      const query = `
+      SELECT * from content where creator_id = :creatorId and is_deleted = 0;
+      `;
+      const data = await sequelize.query(query, {
+        replacements: { creatorId },
+        type: QueryTypes.SELECT,
       });
-
-      // Get stats for each content item
-      const itemsWithStats = await Promise.all(
-        items.map(async (item) => {
-          const stats = await this.getContentStats(item.content_id);
-          return { ...item, stats };
-        })
-      );
 
       return {
         ok: true,
-        data: {
-          items: itemsWithStats,
-          pagination: {
-            total,
-            page: parseInt(page),
-            limit: parseInt(limit),
-            totalPages: Math.ceil(total / limit),
-          },
-        },
+        data,
       };
     } catch (error) {
       console.error("Error in getContentList:", error);

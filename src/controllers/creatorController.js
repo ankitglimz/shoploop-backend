@@ -288,7 +288,8 @@ exports.getCreatorContent = async (req, res) => {
       sortBy = "created_at",
       sortOrder = "DESC",
     } = req.query;
-    const creator_id = req.user.creator_id; // Assuming creator_id is set in auth middleware
+    const creator_id = decodeURIComponent(req.query.creator_id);
+    // const { creator_id } = req.query; // Assuming creator_id is set in auth middleware
 
     const result = await creatorRepository.getContentList({
       page: parseInt(page),
@@ -308,7 +309,7 @@ exports.getCreatorContent = async (req, res) => {
 
     return res.json({
       status: true,
-      data: result.data,
+      result: result.data,
       pagination: {
         page: parseInt(page),
         limit: parseInt(limit),
