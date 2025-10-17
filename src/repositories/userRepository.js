@@ -278,8 +278,16 @@ class userRepository {
     }
   }
 
-  async getUserWishlists(uuid) {
+  async getUserWishlists(uuid, page = 1, limit = 10) {
     try {
+      const offset = (page - 1) * limit;
+      
+      const countQuery = `
+      SELECT COUNT(*) as total
+      FROM wishlist w
+      WHERE w.is_deleted = 0 AND w.uuid = :uuid
+      `;
+      
       const query = `WITH rows AS (
       SELECT
         w.wishlist_id,
@@ -333,6 +341,8 @@ class userRepository {
         ) AS items
       FROM rows
       GROUP BY wishlist_id, wishlist_name, user_id, uuid, created_at, updated_at
+      ORDER BY created_at DESC
+      LIMIT :limit OFFSET :offset
     )
     SELECT COALESCE(
       json_agg(
@@ -351,21 +361,28 @@ class userRepository {
       '[]'::json
     ) AS wishlists
     FROM per_wishlist;`;
-      const results = await sequelize.query(query, {
+    
+      const countResult = await sequelize.query(countQuery, {
         replacements: { uuid },
         type: sequelize.QueryTypes.SELECT,
       });
-      if (!results || results.length === 0) {
-        return {
-          ok: true,
-          message: "No wishlist found",
-          data: [],
-        };
-      }
+      const total = parseInt(countResult[0]?.total) || 0;
+      
+      const results = await sequelize.query(query, {
+        replacements: { uuid, limit: parseInt(limit), offset: parseInt(offset) },
+        type: sequelize.QueryTypes.SELECT,
+      });
+      
       return {
         ok: true,
         message: "Wishlists Fetched",
         data: results,
+        pagination: {
+          total,
+          page: parseInt(page),
+          limit: parseInt(limit),
+          totalPages: Math.ceil(total / limit),
+        },
       };
     } catch (error) {
       console.error("Error fetching wishlist:", error);

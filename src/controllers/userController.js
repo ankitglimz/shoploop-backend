@@ -579,7 +579,10 @@ exports.createWishlist = async (req, res) => {
 exports.getUserWishlists = async (req, res) => {
   try {
     const uuid = req.headers["uuid"];
-    const result = await userRepository.getUserWishlists(uuid);
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+    
+    const result = await userRepository.getUserWishlists(uuid, page, limit);
     if (!result.ok) {
       return res.status(result.code || 500).json({
         status: false,
@@ -589,10 +592,12 @@ exports.getUserWishlists = async (req, res) => {
     }
     return res.json({
       status: true,
-      result,
+      message: result.message,
+      data: result.data,
+      pagination: result.pagination,
     });
   } catch (error) {
-    logger.logError("Error creating wishlist:", error);
+    logger.logError("Error fetching wishlist:", error);
     return res.status(500).json({
       status: false,
       code: 500,
