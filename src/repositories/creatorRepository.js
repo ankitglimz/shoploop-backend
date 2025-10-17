@@ -508,7 +508,14 @@ class creatorRepository {
     }
   }
 
-  async getAllContent() {
+  async getAllContent(page = 1, limit = 10) {
+    const offset = (page - 1) * limit;
+    
+    const countQuery = `select COUNT(*) as total
+    from content c
+    left join creator cr on cr.creator_id = c.creator_id
+    where c.is_deleted = 0 and cr.is_deleted=0 and c.status='processed'`;
+    
     const query = `select c.creator_id, c.user_id, c.uuid, TRIM(CONCAT_WS(' ', cr.first_name, cr.last_name)) AS creator_name,
     cr.username, c.content_id, 
     title, description, thumbnail, teaser, video, is_paid, playlist_id, views_count, likes_count, share_count, comment_count,
@@ -517,29 +524,38 @@ class creatorRepository {
     from content c
     left join creator cr on cr.creator_id = c.creator_id
     left join price_lists p on p.content_id = c.content_id
-    where c.is_deleted = 0 and cr.is_deleted=0 and c.status='processed'`;
+    where c.is_deleted = 0 and cr.is_deleted=0 and c.status='processed'
+    ORDER BY c.created_at DESC
+    LIMIT :limit OFFSET :offset`;
+    
     try {
-      const results = await sequelize.query(query, {
+      const countResult = await sequelize.query(countQuery, {
         type: sequelize.QueryTypes.SELECT,
       });
-      if (!results || results.length === 0) {
-        return {
-          ok: true,
-          message: "No Content found",
-          data: [],
-        };
-      }
+      const total = parseInt(countResult[0]?.total) || 0;
+      
+      const results = await sequelize.query(query, {
+        replacements: { limit: parseInt(limit), offset: parseInt(offset) },
+        type: sequelize.QueryTypes.SELECT,
+      });
+      
       return {
         ok: true,
         message: "Content Fetched",
         data: results,
+        pagination: {
+          total,
+          page: parseInt(page),
+          limit: parseInt(limit),
+          totalPages: Math.ceil(total / limit),
+        },
       };
     } catch (error) {
-      console.error("Error fetching wishlist:", error);
+      console.error("Error fetching content:", error);
       return {
         ok: false,
         code: 500,
-        message: "Failed to fetch wishlist",
+        message: "Failed to fetch content",
         error: error.message,
       };
     }
@@ -610,17 +626,37 @@ class creatorRepository {
     creatorId,
   } = {}) {
     try {
-      const query = `
-      SELECT * from content where creator_id = :creatorId and is_deleted = 0;
+      const offset = (page - 1) * limit;
+      const validSortColumns = ["created_at", "title", "views_count", "likes_count"];
+      const safeSortBy = validSortColumns.includes(sortBy) ? sortBy : "created_at";
+      const safeSortOrder = sortOrder.toUpperCase() === "ASC" ? "ASC" : "DESC";
+      
+      const countQuery = `
+      SELECT COUNT(*) as total from content where creator_id = :creatorId and is_deleted = 0;
       `;
-      const data = await sequelize.query(query, {
+      
+      const query = `
+      SELECT * from content 
+      where creator_id = :creatorId and is_deleted = 0
+      ORDER BY ${safeSortBy} ${safeSortOrder}
+      LIMIT :limit OFFSET :offset;
+      `;
+      
+      const countResult = await sequelize.query(countQuery, {
         replacements: { creatorId },
+        type: QueryTypes.SELECT,
+      });
+      const total = parseInt(countResult[0]?.total) || 0;
+      
+      const data = await sequelize.query(query, {
+        replacements: { creatorId, limit: parseInt(limit), offset: parseInt(offset) },
         type: QueryTypes.SELECT,
       });
 
       return {
         ok: true,
         data,
+        total,
       };
     } catch (error) {
       console.error("Error in getContentList:", error);
@@ -798,14 +834,23 @@ class creatorRepository {
    * @param {number} [options.limit=10] - Items per page
    * @returns {Promise<Object>} Paginated playlists
    */
-  async getCreatorPlaylists(creator_id) {
+  async getCreatorPlaylists(creator_id, page = 1, limit = 10) {
+    const offset = (page - 1) * limit;
+    
+    const countQuery = `
+    SELECT COUNT(*) as total
+    FROM playlist p
+    WHERE p.is_deleted = 0 AND p.creator_id = :creator_id
+    `;
+    
     const query = `WITH per_playlist AS (
     SELECT
       p.creator_id,
       p.playlist_id,
       p.playlist_title,
       p.bundle_price,
-      COUNT(pd.content_id)            AS no_of_videos,      -- use COUNT(DISTINCT pd.content_id) if needed
+      p.created_at,
+      COUNT(pd.content_id)            AS no_of_videos,
       COALESCE(SUM(pd.price), 0)      AS total_price
     FROM playlist p
     LEFT JOIN playlist_details pd
@@ -814,7 +859,9 @@ class creatorRepository {
     WHERE p.is_deleted = 0
       AND p.creator_id = :creator_id
     GROUP BY
-      p.creator_id, p.playlist_id, p.playlist_title, p.bundle_price
+      p.creator_id, p.playlist_id, p.playlist_title, p.bundle_price, p.created_at
+    ORDER BY p.created_at DESC
+    LIMIT :limit OFFSET :offset
   )
   SELECT
     c.creator_id,
@@ -840,14 +887,26 @@ class creatorRepository {
   GROUP BY c.creator_id, c.first_name, c.last_name, c.username;
   `;
     try {
-      const results = await sequelize.query(query, {
+      const countResult = await sequelize.query(countQuery, {
         replacements: { creator_id },
+        type: sequelize.QueryTypes.SELECT,
+      });
+      const total = parseInt(countResult[0]?.total) || 0;
+      
+      const results = await sequelize.query(query, {
+        replacements: { creator_id, limit: parseInt(limit), offset: parseInt(offset) },
         type: sequelize.QueryTypes.SELECT,
       });
 
       return {
         ok: true,
         data: results,
+        pagination: {
+          total,
+          page: parseInt(page),
+          limit: parseInt(limit),
+          totalPages: Math.ceil(total / limit),
+        },
       };
     } catch (error) {
       console.error("Error getting creator playlists:", error);

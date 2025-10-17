@@ -256,7 +256,10 @@ exports.getContentById = async (req, res) => {
 
 exports.getAllContent = async (req, res) => {
   try {
-    const result = await creatorRepository.getAllContent();
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+    
+    const result = await creatorRepository.getAllContent(page, limit);
     if (!result.ok) {
       return res.status(result.code || 500).json({
         status: false,
@@ -266,10 +269,12 @@ exports.getAllContent = async (req, res) => {
     }
     return res.json({
       status: true,
-      result,
+      message: result.message,
+      data: result.data,
+      pagination: result.pagination,
     });
   } catch (error) {
-    logger.logError("Error creating wishlist:", error);
+    logger.logError("Error fetching content:", error);
     return res.status(500).json({
       status: false,
       code: 500,
@@ -368,7 +373,10 @@ exports.createPlaylist = async (req, res) => {
 exports.getCreatorPlaylists = async (req, res) => {
   try {
     const creator_id = req.query.creator_id;
-    const playlists = await creatorRepository.getCreatorPlaylists(creator_id);
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+    
+    const playlists = await creatorRepository.getCreatorPlaylists(creator_id, page, limit);
 
     if (!playlists.ok) {
       return res.status(playlists.code || 500).json({
@@ -381,6 +389,7 @@ exports.getCreatorPlaylists = async (req, res) => {
     return res.json({
       status: true,
       data: playlists.data,
+      pagination: playlists.pagination,
     });
   } catch (error) {
     logger.logError("Error getting creator playlists:", error);
