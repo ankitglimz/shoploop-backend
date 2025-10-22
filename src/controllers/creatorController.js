@@ -108,6 +108,145 @@ exports.getCreatorDetail = async (req, res) => {
   });
 };
 
+exports.updateCreator = async (req, res) => {
+  try {
+    const uuid = req.headers["uuid"];
+    const updateData = req.body;
+
+    // Optional: Add validation for updateData here using Joi
+
+    const result = await creatorRepository.updateCreator(uuid, updateData);
+
+    if (!result.ok) {
+      return res.status(result.code || 500).json({
+        status: false,
+        message: result.message || "Failed to update creator",
+        error: result.error,
+      });
+    }
+
+    return res.json({
+      status: true,
+      message: "Creator profile updated successfully",
+      data: result.data,
+    });
+  } catch (error) {
+    logger.logError("Error updating creator:", error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: "Internal server error",
+      error: error.message,
+    });
+  }
+};
+
+exports.deleteCreator = async (req, res) => {
+  try {
+    const uuid = req.headers["uuid"];
+
+    const result = await creatorRepository.deleteCreator(uuid);
+
+    if (!result.ok) {
+      return res.status(result.code || 500).json({
+        status: false,
+        message: result.message || "Failed to delete creator account",
+        error: result.error,
+      });
+    }
+
+    return res.json({
+      status: true,
+      message: result.message,
+    });
+  } catch (error) {
+    logger.logError("Error deleting creator:", error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: "Internal server error",
+      error: error.message,
+    });
+  }
+};
+
+exports.getCreatorWatchHours = async (req, res) => {
+  try {
+    const { creatorId } = req.params;
+
+    if (!creatorId) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: "Creator ID is required",
+      });
+    }
+
+    const result = await creatorRepository.getCreatorWatchHours(creatorId);
+
+    if (!result.ok) {
+      return res.status(result.code || 500).json({
+        status: false,
+        message: result.message || "Failed to fetch watch hours",
+        error: result.error,
+      });
+    }
+
+    return res.json({
+      status: true,
+      message: "Watch hours fetched successfully",
+      data: result.data,
+    });
+  } catch (error) {
+    logger.logError("Error fetching creator watch hours:", error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: "Internal server error",
+      error: error.message,
+    });
+  }
+};
+
+exports.deleteContent = async (req, res) => {
+  try {
+    const { contentId } = req.params;
+    const uuid = req.headers["uuid"];
+
+    const creator = await creatorRepository.getCreatorDetail(uuid);
+    if (!creator) {
+      return res.status(404).json({
+        status: false,
+        code: 404,
+        message: "Creator not found",
+      });
+    }
+
+    const result = await creatorRepository.deleteContent(creator.creator_id, contentId);
+
+    if (!result.ok) {
+      return res.status(result.code || 500).json({
+        status: false,
+        message: result.message || "Failed to delete content",
+        error: result.error,
+      });
+    }
+
+    return res.json({
+      status: true,
+      message: result.message,
+    });
+  } catch (error) {
+    logger.logError("Error deleting content:", error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: "Internal server error",
+      error: error.message,
+    });
+  }
+};
+
 /**
  * Upload content (video, thumbnail, teaser)
  * @param {Object} req - Express request object

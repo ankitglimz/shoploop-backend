@@ -87,3 +87,65 @@ exports.getViewerDetail = async (req, res) => {
     ViewerDetail,
   });
 };
+
+exports.updateViewer = async (req, res) => {
+  try {
+    const uuid = req.headers["uuid"];
+    const updateData = req.body;
+
+    // Optional: Add validation for updateData here using Joi
+
+    const result = await viewerRepository.updateViewer(uuid, updateData);
+
+    if (!result.ok) {
+      return res.status(result.code || 500).json({
+        status: false,
+        message: result.message || "Failed to update viewer",
+        error: result.error,
+      });
+    }
+
+    return res.json({
+      status: true,
+      message: "Viewer profile updated successfully",
+      data: result.data,
+    });
+  } catch (error) {
+    logger.logError("Error updating viewer:", error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: "Internal server error",
+      error: error.message,
+    });
+  }
+};
+
+exports.deleteViewer = async (req, res) => {
+  try {
+    const uuid = req.headers["uuid"];
+
+    const result = await viewerRepository.deleteViewer(uuid);
+
+    if (!result.ok) {
+      return res.status(result.code || 500).json({
+        status: false,
+        message: result.message || "Failed to delete viewer account",
+        error: result.error,
+      });
+    }
+
+    return res.json({
+      status: true,
+      message: result.message,
+    });
+  } catch (error) {
+    logger.logError("Error deleting viewer:", error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: "Internal server error",
+      error: error.message,
+    });
+  }
+};

@@ -122,6 +122,96 @@ class viewerRepository {
     }
   }
 
+  async updateViewer(uuid, updateData) {
+    const t = await sequelize.transaction();
+    try {
+      const [affectedCount] = await Viewers.update(updateData, {
+        where: {
+          uuid: uuid,
+          is_deleted: 0,
+        },
+        transaction: t,
+      });
+
+      if (affectedCount === 0) {
+        await t.rollback();
+        return {
+          ok: false,
+          code: 404,
+          message: "Viewer not found or no changes were made.",
+        };
+      }
+
+      const updatedViewer = await this.getViewerDetail(uuid);
+      await t.commit();
+
+      return {
+        ok: true,
+        data: updatedViewer,
+      };
+    } catch (error) {
+      await t.rollback();
+      console.error("Error updating viewer:", error);
+      return {
+        ok: false,
+        code: 500,
+        message: "Failed to update viewer",
+        error: error.message,
+      };
+    }
+  }
+
+  async deleteViewer(uuid) {
+    const t = await sequelize.transaction();
+    try {
+      const viewer = await this.getViewerDetail(uuid);
+      if (!viewer) {
+        await t.rollback();
+        return {
+          ok: false,
+          code: 404,
+          message: "Viewer not found.",
+        };
+      }
+
+      // Soft delete the viewer
+      const [affectedCount] = await Viewers.update(
+        { is_deleted: 1 },
+        {
+          where: {
+            uuid: uuid,
+            is_deleted: 0,
+          },
+          transaction: t,
+        }
+      );
+
+      if (affectedCount === 0) {
+        await t.rollback();
+        return {
+          ok: false,
+          code: 404,
+          message: "Viewer not found or already deleted.",
+        };
+      }
+
+      // Soft delete the user
+      await userRepository.userSoftDelete(viewer.mobile_no, uuid);
+
+      await t.commit();
+      return { ok: true, message: "Viewer account deleted successfully." };
+    } catch (error) {
+      await t.rollback();
+      console.error("Error deleting viewer:", error);
+      return {
+        ok: false,
+        code: 500,
+        message: "Failed to delete viewer account.",
+        error: error.message,
+      };
+    }
+  }
+
   // async getWhishlist(whishlist_id, uuid) {
   //   try {
   //     const query = `SELECT

@@ -639,6 +639,76 @@ exports.addContentToWishlist = async (req, res) => {
   }
 };
 
+exports.updateWishlist = async (req, res) => {
+  try {
+    const uuid = req.headers["uuid"];
+    const { wishlist_id } = req.params;
+    const { wishlist_name } = req.body;
+
+    if (!wishlist_name) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: "Wishlist name is required",
+      });
+    }
+
+    const result = await userRepository.updateWishlist(uuid, wishlist_id, wishlist_name);
+
+    if (!result.ok) {
+      return res.status(result.code || 500).json({
+        status: false,
+        message: result.message || "Failed to update wishlist",
+        error: result.error,
+      });
+    }
+
+    return res.json({
+      status: true,
+      message: "Wishlist updated successfully",
+      data: result.data,
+    });
+  } catch (error) {
+    logger.logError("Error updating wishlist:", error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: "Internal server error",
+      error: error.message,
+    });
+  }
+};
+
+exports.deleteWishlist = async (req, res) => {
+  try {
+    const uuid = req.headers["uuid"];
+    const { wishlist_id } = req.params;
+
+    const result = await userRepository.deleteWishlist(uuid, wishlist_id);
+
+    if (!result.ok) {
+      return res.status(result.code || 500).json({
+        status: false,
+        message: result.message || "Failed to delete wishlist",
+        error: result.error,
+      });
+    }
+
+    return res.json({
+      status: true,
+      message: result.message,
+    });
+  } catch (error) {
+    logger.logError("Error deleting wishlist:", error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: "Internal server error",
+      error: error.message,
+    });
+  }
+};
+
 exports.updateWatchHistory = async (req, res) => {
   const { uuid } = req.headers["uuid"];
   const { contentId, durationWatched, totalDuration } = req.body;
