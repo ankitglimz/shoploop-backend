@@ -3,23 +3,52 @@ const jwt = require("jsonwebtoken");
 const userValidation = require("../validations/userValidation");
 const userRepository = require("../repositories/userRepository");
 const uniqueGenerator = require("../utils/uniqueGenerator");
+const authUserRepository = require("../repositories/authRepository");
 const moment = require("moment-timezone");
 const axios = require("axios");
 const logger = require("../utils/logger");
-const twilio = require("twilio");
-const client = twilio(
-  process.env.TWILIO_ACCOUNT_SID,
-  process.env.TWILIO_AUTH_TOKEN
-);
 
-// Helper to normalize to E.164 (defaults to +91 if you pass 10 digits)
-function toE164(mobile) {
-  const d = String(mobile).replace(/[^\d]/g, "");
-  if (d.startsWith("91") && d.length === 12) return `+${d}`;
-  if (d.length === 10) return `+91${d}`;
-  return d.startsWith("+") ? d : `+${d}`;
-}
+exports.checkAuthentication = async (req, res) => {
+  const auth_token = req.headers.auth_token;
+  const uuid = req.headers.uuid;
 
+  //Check user auth token
+  if (!auth_token) {
+    return res.json({
+      status: false,
+      code: 401,
+      error: "Token not found",
+    });
+  }
+
+  //Check user code
+  if (!uuid) {
+    return res.json({
+      status: false,
+      code: 401,
+      error: "UUID not found",
+    });
+  }
+
+  // Verify the token
+  const check_token = await authUserRepository.checkAuthentication(
+    auth_token,
+    uuid
+  );
+  if (check_token) {
+    return res.json({
+      status: false,
+      code: 401,
+      message: "Authenticated....",
+    });
+  } else {
+    return res.json({
+      status: false,
+      code: 401,
+      message: "Authentication Failed!",
+    });
+  }
+};
 exports.login = async (req, res) => {
   const data = req.body;
   const { error } = userValidation.userSchema.validate(data);
@@ -581,7 +610,7 @@ exports.getUserWishlists = async (req, res) => {
     const uuid = req.headers["uuid"];
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 10;
-    
+
     const result = await userRepository.getUserWishlists(uuid, page, limit);
     if (!result.ok) {
       return res.status(result.code || 500).json({
@@ -653,7 +682,11 @@ exports.updateWishlist = async (req, res) => {
       });
     }
 
-    const result = await userRepository.updateWishlist(uuid, wishlist_id, wishlist_name);
+    const result = await userRepository.updateWishlist(
+      uuid,
+      wishlist_id,
+      wishlist_name
+    );
 
     if (!result.ok) {
       return res.status(result.code || 500).json({

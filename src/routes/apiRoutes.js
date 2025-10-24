@@ -7,7 +7,7 @@ const videoController = require("../controllers/videoController");
 const auth = require("../middlewares/authMiddleware");
 const { fileUpload, uploadSingle, uploadContent } = require("../config/multer");
 
-router.get("/check-auth", auth.authMiddleware);
+router.get("/check-auth", userController.checkAuthentication);
 router.get("/user/meta", videoController.meta);
 router.get(
   "/video/streaming-url/:contentId",
