@@ -33,6 +33,18 @@ router.post(
   userController.addContentToWishlist
 );
 
+router.put(
+  "/user/wishlist/:wishlist_id",
+  auth.authMiddleware,
+  userController.updateWishlist
+);
+
+router.delete(
+  "/user/wishlist/:wishlist_id",
+  auth.authMiddleware,
+  userController.deleteWishlist
+);
+
 // Like and Comment Routes
 router.post(
   "/user/content/like",
@@ -78,6 +90,18 @@ router.get(
   viewerController.getViewerDetail
 );
 
+router.put(
+  "/viewer/update",
+  auth.authMiddleware,
+  viewerController.updateViewer
+);
+
+router.delete(
+  "/viewer/delete",
+  auth.authMiddleware,
+  viewerController.deleteViewer
+);
+
 //Creator APIs
 router.post(
   "/creator/create",
@@ -89,6 +113,24 @@ router.get(
   "/creator/getDetail",
   auth.authMiddleware,
   creatorController.getCreatorDetail
+);
+
+router.put(
+  "/creator/update",
+  auth.authMiddleware,
+  creatorController.updateCreator
+);
+
+router.delete(
+  "/creator/delete",
+  auth.authMiddleware,
+  creatorController.deleteCreator
+);
+
+router.get(
+  "/creator/watch-hours/:creatorId",
+  auth.authMiddleware,
+  creatorController.getCreatorWatchHours
 );
 
 router.post(
@@ -130,6 +172,13 @@ router.get(
   creatorController.getContentById
 );
 
+router.delete(
+  "/creator/content/:contentId",
+  auth.authMiddleware,
+  creatorController.deleteContent
+);
+
+// router.get("/content", auth.authMiddleware, creatorController.getAllContent);
 router.get("/content", creatorController.getAllContent);
 
 router.get(
@@ -169,12 +218,11 @@ router.delete(
   creatorController.deletePlaylist
 );
 
-//Already Exist Not Needed
-// router.post(
-//   "/creator/playlists/:playlistId/contents/:contentId",
-//   auth.authMiddleware,
-//   creatorController.addToPlaylist
-// );
+router.post(
+  "/creator/playlists/:playlistId/contents/:contentId",
+  auth.authMiddleware,
+  creatorController.addToPlaylist
+);
 
 router.put(
   "/creator/playlists/:playlistId/reorder",

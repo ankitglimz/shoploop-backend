@@ -410,6 +410,100 @@ class userRepository {
     }
   }
 
+  async updateWishlist(uuid, wishlist_id, new_name) {
+    const t = await sequelize.transaction();
+    try {
+      const { user_id } = await this.findUserByUUID(uuid);
+      const [affectedCount] = await Wishlist.update(
+        { wishlist_name: new_name },
+        {
+          where: {
+            wishlist_id: wishlist_id,
+            user_id: user_id,
+            is_deleted: 0,
+          },
+          transaction: t,
+        }
+      );
+
+      if (affectedCount === 0) {
+        await t.rollback();
+        return {
+          ok: false,
+          code: 404,
+          message: "Wishlist not found or you do not have permission to update it.",
+        };
+      }
+
+      const updatedWishlist = await Wishlist.findByPk(wishlist_id, { transaction: t });
+      await t.commit();
+
+      return {
+        ok: true,
+        data: updatedWishlist,
+      };
+    } catch (error) {
+      await t.rollback();
+      console.error("Error updating wishlist:", error);
+      return {
+        ok: false,
+        code: 500,
+        message: "Failed to update wishlist",
+        error: error.message,
+      };
+    }
+  }
+
+  async deleteWishlist(uuid, wishlist_id) {
+    const t = await sequelize.transaction();
+    try {
+      const { user_id } = await this.findUserByUUID(uuid);
+      const [affectedCount] = await Wishlist.update(
+        { is_deleted: 1 },
+        {
+          where: {
+            wishlist_id: wishlist_id,
+            user_id: user_id,
+            is_deleted: 0,
+          },
+          transaction: t,
+        }
+      );
+
+      if (affectedCount === 0) {
+        await t.rollback();
+        return {
+          ok: false,
+          code: 404,
+          message: "Wishlist not found or you do not have permission to delete it.",
+        };
+      }
+
+      await WishlistDetails.update(
+        { is_deleted: 1 },
+        {
+          where: {
+            wishlist_id: wishlist_id,
+            user_id: user_id,
+          },
+          transaction: t,
+        }
+      );
+
+      await t.commit();
+      return { ok: true, message: "Wishlist deleted successfully." };
+    } catch (error) {
+      await t.rollback();
+      console.error("Error deleting wishlist:", error);
+      return {
+        ok: false,
+        code: 500,
+        message: "Failed to delete wishlist",
+        error: error.message,
+      };
+    }
+  }
+
   // Like a content
   async likeContent(uuid, content_id) {
     const transaction = await sequelize.transaction();

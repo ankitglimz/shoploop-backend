@@ -146,6 +146,179 @@ class creatorRepository {
     }
   }
 
+  async updateCreator(uuid, updateData) {
+    const t = await sequelize.transaction();
+    try {
+      const [affectedCount] = await Creators.update(updateData, {
+        where: {
+          uuid: uuid,
+          is_deleted: 0,
+        },
+        transaction: t,
+      });
+
+      if (affectedCount === 0) {
+        await t.rollback();
+        return {
+          ok: false,
+          code: 404,
+          message: "Creator not found or no changes were made.",
+        };
+      }
+
+      const updatedCreator = await this.getCreatorDetail(uuid);
+      await t.commit();
+
+      return {
+        ok: true,
+        data: updatedCreator,
+      };
+    } catch (error) {
+      await t.rollback();
+      console.error("Error updating creator:", error);
+      return {
+        ok: false,
+        code: 500,
+        message: "Failed to update creator",
+        error: error.message,
+      };
+    }
+  }
+
+  async deleteCreator(uuid) {
+    const t = await sequelize.transaction();
+    try {
+      const creator = await this.getCreatorDetail(uuid);
+      if (!creator) {
+        await t.rollback();
+        return {
+          ok: false,
+          code: 404,
+          message: "Creator not found.",
+        };
+      }
+
+      // Soft delete the creator
+      const [affectedCount] = await Creators.update(
+        { is_deleted: 1 },
+        {
+          where: {
+            uuid: uuid,
+            is_deleted: 0,
+          },
+          transaction: t,
+        }
+      );
+
+      if (affectedCount === 0) {
+        await t.rollback();
+        return {
+          ok: false,
+          code: 404,
+          message: "Creator not found or already deleted.",
+        };
+      }
+
+      // Soft delete the user
+      await userRepository.userSoftDelete(creator.mobile_no, uuid);
+
+      await t.commit();
+      return { ok: true, message: "Creator account deleted successfully." };
+    } catch (error) {
+      await t.rollback();
+      console.error("Error deleting creator:", error);
+      return {
+        ok: false,
+        code: 500,
+        message: "Failed to delete creator account.",
+        error: error.message,
+      };
+    }
+  }
+
+  async getCreatorWatchHours(creatorId) {
+    try {
+      const query = `
+        SELECT
+          c.content_id,
+          c.title,
+          SUM(wh.duration_watched) AS total_watch_hours_in_seconds
+        FROM content c
+        JOIN watch_history wh ON c.content_id = wh.content_id
+        WHERE c.creator_id = :creatorId AND c.is_deleted = 0
+        GROUP BY c.content_id, c.title
+        ORDER BY total_watch_hours_in_seconds DESC;
+      `;
+
+      const individualContentHours = await sequelize.query(query, {
+        replacements: { creatorId },
+        type: QueryTypes.SELECT,
+      });
+
+      const totalWatchHours = individualContentHours.reduce(
+        (acc, content) => acc + parseFloat(content.total_watch_hours_in_seconds),
+        0
+      );
+
+      return {
+        ok: true,
+        data: {
+          total_watch_hours: totalWatchHours / 3600, // convert to hours
+          individual_content_hours: individualContentHours.map((content) => ({
+            ...content,
+            total_watch_hours: parseFloat(content.total_watch_hours_in_seconds) / 3600,
+          })),
+        },
+      };
+    } catch (error) {
+      console.error("Error fetching creator watch hours:", error);
+      return {
+        ok: false,
+        code: 500,
+        message: "Failed to fetch creator watch hours",
+        error: error.message,
+      };
+    }
+  }
+
+  async deleteContent(creatorId, contentId) {
+    const t = await sequelize.transaction();
+    try {
+      const [affectedCount] = await Content.update(
+        { is_deleted: 1 },
+        {
+          where: {
+            content_id: contentId,
+            creator_id: creatorId,
+            is_deleted: 0,
+          },
+          transaction: t,
+        }
+      );
+
+      if (affectedCount === 0) {
+        await t.rollback();
+        return {
+          ok: false,
+          code: 404,
+          message: "Content not found or you do not have permission to delete it.",
+        };
+      }
+
+      await t.commit();
+      return { ok: true, message: "Content deleted successfully." };
+    } catch (error) {
+      await t.rollback();
+      console.error("Error deleting content:", error);
+      return {
+        ok: false,
+        code: 500,
+        message: "Failed to delete content",
+        error: error.message,
+      };
+    }
+  }
+
   async uploadContent(
     uuid,
     contentData,
