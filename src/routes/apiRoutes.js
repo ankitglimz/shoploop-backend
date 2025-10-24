@@ -178,7 +178,8 @@ router.delete(
   creatorController.deleteContent
 );
 
-router.get("/content", auth.authMiddleware, creatorController.getAllContent);
+// router.get("/content", auth.authMiddleware, creatorController.getAllContent);
+router.get("/content", creatorController.getAllContent);
 
 router.get(
   "/creator/content",
