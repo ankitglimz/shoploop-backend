@@ -7,16 +7,16 @@ const videoController = require("../controllers/videoController");
 const auth = require("../middlewares/authMiddleware");
 const { fileUpload, uploadSingle, uploadContent } = require("../config/multer");
 
-router.get("/check-auth", userController.checkAuthentication);
-router.get("/user/meta", videoController.meta);
-router.get(
-  "/video/streaming-url/:contentId",
-  auth.authMiddleware,
-  videoController.getStreamingUrl
-);
-router.post("/user/login", userController.login);
-router.post("/user/otp-verified", userController.otpVerified);
-router.post("/user/resend-otp", userController.resendOTP);
+router.get("/check-auth", userController.checkAuthentication); //Checked
+// router.get("/user/meta", videoController.meta);
+// router.get(
+//   "/video/streaming-url/:contentId",
+//   auth.authMiddleware,
+//   videoController.getStreamingUrl
+// );
+router.post("/user/login", userController.login); //Checked
+router.post("/user/otp-verified", userController.otpVerified); //Checked
+router.post("/user/resend-otp", userController.resendOTP); //Checked
 router.post(
   "/user/createWishlist",
   auth.authMiddleware,

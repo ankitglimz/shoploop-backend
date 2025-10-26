@@ -6,6 +6,7 @@ require("dotenv").config();
 const cors = require("cors");
 const bodyParser = require("body-parser");
 const apiRoutes = require("./routes/apiRoutes");
+const swaggerRoutes = require("./routes/swaggerRoutes");
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -26,6 +27,7 @@ app.use(
 app.use(express.json());
 app.use(bodyParser.json());
 app.use("/api", apiRoutes);
+app.use("/api-docs", swaggerRoutes);
 
 app.get("/api/health-check", (req, res) => {
   res.send({ message: "health-check" });
@@ -40,3 +42,5 @@ app.use((err, req, res, next) => {
   console.error(err.stack);
   res.status(500).send("Something broke!");
 });
+
+module.exports = app;

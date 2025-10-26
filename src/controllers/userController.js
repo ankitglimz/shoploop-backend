@@ -37,8 +37,8 @@ exports.checkAuthentication = async (req, res) => {
   );
   if (check_token) {
     return res.json({
-      status: false,
-      code: 401,
+      status: true,
+      code: 200,
       message: "Authenticated....",
     });
   } else {

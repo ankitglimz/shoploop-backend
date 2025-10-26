@@ -1,0 +1,970 @@
+openapi: 3.0.3
+info:
+  title: Glimz API
+  version: 1.0.0
+  description: |
+    OpenAPI specification for the Glimz backend routes defined in `apiRoutes.js` and implemented
+    by the corresponding controllers. Authentication uses two headers for most routes:
+    `auth_token` (JWT returned after OTP verification) and `uuid` (user identifier).
+
+    **Notes**
+    - Some request/response schemas are simplified based on controller behavior.
+    - `auth_token` and `uuid` are required only on routes protected by the auth middleware.
+servers:
+  - url: http://api.glimznow.com
+    description: Production
+  - url: http://localhost:3000
+    description: Local dev
+components:
+  securitySchemes:
+    AuthTokenHeader:
+      type: apiKey
+      in: header
+      name: auth_token
+      description: JWT from OTP verification
+    UUIDHeader:
+      type: apiKey
+      in: header
+      name: uuid
+      description: User UUID header
+  schemas:
+    ApiResponse:
+      type: object
+      properties:
+        status:
+          type: boolean
+        code:
+          type: integer
+        message:
+          type: string
+    Pagination:
+      type: object
+      properties:
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+        totalPages:
+          type: integer
+    LoginRequest:
+      type: object
+      required: [mobile_no]
+      properties:
+        mobile_no:
+          type: string
+          example: "9876543210"
+    OTPVerifyRequest:
+      type: object
+      required: [mobile_no, otp]
+      properties:
+        mobile_no: { type: string }
+        otp: { type: string, example: "123456" }
+    ResendOTPRequest:
+      type: object
+      required: [mobile_no]
+      properties:
+        mobile_no: { type: string }
+    WishlistCreateRequest:
+      type: object
+      required: [wishlist_name]
+      properties:
+        wishlist_name: { type: string }
+        content_id:
+          type: integer
+          nullable: true
+    WishlistUpdateRequest:
+      type: object
+      required: [wishlist_name]
+      properties:
+        wishlist_name: { type: string }
+    LikeRequest:
+      type: object
+      required: [content_id]
+      properties:
+        content_id: { type: integer }
+    CommentCreateRequest:
+      type: object
+      required: [content_id, comment]
+      properties:
+        content_id: { type: integer }
+        comment: { type: string }
+    ViewerCreateRequest:
+      type: object
+      required: [first_name, last_name, username, email]
+      properties:
+        first_name: { type: string }
+        last_name: { type: string }
+        username: { type: string }
+        email: { type: string, format: email }
+    ViewerUpdateRequest:
+      type: object
+      additionalProperties: true
+    CreatorCreateRequest:
+      type: object
+      required:
+        [
+          first_name,
+          last_name,
+          username,
+          email,
+          channel_name,
+          channel_link,
+          subscribers,
+          content_length,
+        ]
+      properties:
+        first_name: { type: string }
+        last_name: { type: string }
+        username: { type: string }
+        email: { type: string, format: email }
+        channel_name: { type: string }
+        channel_link: { type: string }
+        subscribers: { type: integer }
+        content_length: { type: string }
+    CreatorUpdateRequest:
+      type: object
+      additionalProperties: true
+    UploadContentRequest:
+      type: object
+      properties:
+        playlist_id:
+          type: integer
+          nullable: true
+        # Other fields are accepted transparently and passed through to the repository
+      additionalProperties: true
+    WatchHistoryUpdateRequest:
+      type: object
+      required: [contentId, durationWatched, totalDuration]
+      properties:
+        contentId: { type: integer }
+        durationWatched: { type: number, format: float }
+        totalDuration: { type: number, format: float }
+    PlaylistCreateRequest:
+      type: object
+      required: [playlist_title]
+      properties:
+        playlist_title: { type: string }
+        bundle_price:
+          type: number
+          format: float
+          default: 0
+    PlaylistUpdateRequest:
+      type: object
+      additionalProperties: true
+    PlaylistAddContentRequest:
+      type: object
+      properties:
+        price:
+          type: number
+          format: float
+          default: 0
+    PlaylistReorderRequest:
+      type: object
+      required: [contentIds]
+      properties:
+        contentIds:
+          type: array
+          items: { type: integer }
+paths:
+  /api/check-auth:
+    get:
+      summary: Check authentication for a given auth_token and uuid
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      responses:
+        "200":
+          description: Authentication status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponse"
+  /api/user/login:
+    post:
+      summary: Start login flow and send OTP
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginRequest" }
+      responses:
+        "200":
+          description: OTP sent (and user created if new)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: boolean }
+                  code: { type: integer }
+                  message: { type: string }
+                  otp:
+                    {
+                      type: string,
+                      description: "Returned in dev/test. Hide in prod.",
+                    }
+                  user:
+                    nullable: true
+  /api/user/otp-verified:
+    post:
+      summary: Verify OTP and receive auth token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OTPVerifyRequest" }
+      responses:
+        "200":
+          description: OTP verified
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: boolean }
+                  code: { type: integer }
+                  message: { type: string }
+                  auth_token: { type: string }
+                  uuid: { type: string }
+                  user: { nullable: true }
+  /api/user/resend-otp:
+    post:
+      summary: Resend OTP to a registered mobile number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ResendOTPRequest" }
+      responses:
+        "200":
+          description: OTP resent
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+  /api/user/createWishlist:
+    post:
+      summary: Create a wishlist (optionally with an initial content item)
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WishlistCreateRequest" }
+      responses:
+        "200":
+          description: Wishlist created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+  /api/user/getUserWishlist:
+    get:
+      summary: Get paginated user wishlists
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      parameters:
+        - in: query
+          name: page
+          schema: { type: integer, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 10 }
+      responses:
+        "200":
+          description: Wishlists
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: boolean }
+                  message: { type: string }
+                  data: { type: array, items: { type: object } }
+                  pagination: { $ref: "#/components/schemas/Pagination" }
+  /api/user/addToWishlist:
+    post:
+      summary: Add a content to a wishlist
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [wishlist_id, content_id]
+              properties:
+                wishlist_id: { type: integer }
+                content_id: { type: integer }
+      responses:
+        "200":
+          description: Added
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+  /api/user/wishlist/{wishlist_id}:
+    put:
+      summary: Update wishlist name
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      parameters:
+        - in: path
+          name: wishlist_id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WishlistUpdateRequest" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+    delete:
+      summary: Delete a wishlist
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      parameters:
+        - in: path
+          name: wishlist_id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+  /api/user/content/like:
+    post:
+      summary: Like/unlike a content item (toggles)
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LikeRequest" }
+      responses:
+        "200":
+          description: Like result
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+  /api/user/content/comment:
+    post:
+      summary: Add a comment to content
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CommentCreateRequest" }
+      responses:
+        "201":
+          description: Comment created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+  /api/user/content/{content_id}/comments:
+    get:
+      summary: Get paginated comments for a content item
+      parameters:
+        - in: path
+          name: content_id
+          required: true
+          schema: { type: integer }
+        - in: query
+          name: page
+          schema: { type: integer, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 10 }
+      responses:
+        "200":
+          description: Comments
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+  /api/user/content/{content_id}/likes:
+    get:
+      summary: Get like count and whether the current user has liked it
+      parameters:
+        - in: path
+          name: content_id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Like info
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: boolean }
+                  code: { type: integer }
+                  data:
+                    type: object
+                    properties:
+                      like_count: { type: integer }
+                      has_liked: { type: boolean }
+                  message: { type: string }
+  /api/user/liked-content:
+    get:
+      summary: Get user liked content
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      parameters:
+        - in: query
+          name: page
+          schema: { type: integer, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 10 }
+      responses:
+        "200":
+          description: Liked content list
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+  /api/user/comment/{comment_id}:
+    delete:
+      summary: Delete user's own comment
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      parameters:
+        - in: path
+          name: comment_id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+  /api/viewer/create:
+    post:
+      summary: Create viewer profile (with optional avatar file)
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                first_name: { type: string }
+                last_name: { type: string }
+                username: { type: string }
+                email: { type: string, format: email }
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: Viewer created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+  /api/viewer/getDetail:
+    get:
+      summary: Get viewer detail for current uuid
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      responses:
+        "200":
+          description: Viewer detail
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+  /api/viewer/update:
+    put:
+      summary: Update viewer profile
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ViewerUpdateRequest" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+  /api/viewer/delete:
+    delete:
+      summary: Delete viewer account
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+  /api/creator/create:
+    post:
+      summary: Create creator profile
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreatorCreateRequest" }
+      responses:
+        "200":
+          description: Creator created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+  /api/creator/getDetail:
+    get:
+      summary: Get creator detail for current uuid
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      responses:
+        "200":
+          description: Creator detail
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+  /api/creator/update:
+    put:
+      summary: Update creator profile
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreatorUpdateRequest" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+  /api/creator/delete:
+    delete:
+      summary: Delete creator account
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+  /api/creator/watch-hours/{creatorId}:
+    get:
+      summary: Get total watch hours for a creator
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      parameters:
+        - in: path
+          name: creatorId
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Watch hours
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+  /api/creator/content/upload:
+    post:
+      summary: Upload content (video + thumbnail, optional teaser)
+      description: Requires `video` and `thumbnail` files; accepts other metadata fields in the body.
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                playlist_id:
+                  type: integer
+                  nullable: true
+                  description: Optional playlist to attach to
+                video:
+                  type: string
+                  format: binary
+                thumbnail:
+                  type: string
+                  format: binary
+                teaser:
+                  type: string
+                  format: binary
+                # Additional metadata fields allowed
+              additionalProperties: true
+      responses:
+        "201":
+          description: Content uploaded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+  /api/user/watch-history:
+    post:
+      summary: Update watch history
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WatchHistoryUpdateRequest" }
+      responses:
+        "200":
+          description: Stored
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+    get:
+      summary: Get user watch history
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      responses:
+        "200":
+          description: Watch history
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+  /api/user/continue-watching:
+    get:
+      summary: Get continue-watching list
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      responses:
+        "200":
+          description: Continue watching
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+  /api/user/watch-history/{historyId}:
+    delete:
+      summary: Clear a watch-history entry
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      parameters:
+        - in: path
+          name: historyId
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Cleared
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+  /api/creator/content/{contentId}:
+    get:
+      summary: Get content details by ID
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      parameters:
+        - in: path
+          name: contentId
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Content details
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+    delete:
+      summary: Delete creator's content by ID
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      parameters:
+        - in: path
+          name: contentId
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+  /api/content:
+    get:
+      summary: Public list of content (paginated)
+      parameters:
+        - in: query
+          name: page
+          schema: { type: integer, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 10 }
+      responses:
+        "200":
+          description: Content list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: boolean }
+                  message: { type: string }
+                  data: { type: array, items: { type: object } }
+                  pagination: { $ref: "#/components/schemas/Pagination" }
+  /api/creator/content:
+    get:
+      summary: Get creator's content with sorting/pagination
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      parameters:
+        - in: query
+          name: page
+          schema: { type: integer, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 10 }
+        - in: query
+          name: sortBy
+          schema: { type: string, default: created_at }
+        - in: query
+          name: sortOrder
+          schema: { type: string, default: DESC, enum: [ASC, DESC] }
+        - in: query
+          name: creator_id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Creator content
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+  /api/creator/playlists:
+    post:
+      summary: Create a playlist
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlaylistCreateRequest" }
+      responses:
+        "201":
+          description: Playlist created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+    get:
+      summary: Get creator playlists (paginated)
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      parameters:
+        - in: query
+          name: creator_id
+          required: true
+          schema: { type: integer }
+        - in: query
+          name: page
+          schema: { type: integer, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 10 }
+      responses:
+        "200":
+          description: Playlists
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+  /api/creator/playlists/{playlistId}:
+    get:
+      summary: Get a playlist by ID
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      parameters:
+        - in: path
+          name: playlistId
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Playlist
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+    put:
+      summary: Update a playlist
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      parameters:
+        - in: path
+          name: playlistId
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlaylistUpdateRequest" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+    delete:
+      summary: Delete a playlist
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      parameters:
+        - in: path
+          name: playlistId
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+  /api/creator/playlists/{playlistId}/contents/{contentId}:
+    post:
+      summary: Add a content item to a playlist
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      parameters:
+        - in: path
+          name: playlistId
+          required: true
+          schema: { type: integer }
+        - in: path
+          name: contentId
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlaylistAddContentRequest" }
+      responses:
+        "201":
+          description: Added
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+  /api/creator/playlists/{playlistId}/reorder:
+    put:
+      summary: Reorder items in a playlist
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      parameters:
+        - in: path
+          name: playlistId
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlaylistReorderRequest" }
+      responses:
+        "200":
+          description: Reordered
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+  /api/video/streaming-url/{contentId}:
+    get:
+      summary: Generate a presigned streaming URL for a video
+      description: |
+        **Currently disabled in routing (commented)** but defined in controller. Marked deprecated.
+      deprecated: true
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      parameters:
+        - in: path
+          name: contentId
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Streaming URL
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: boolean }
+                  data:
+                    type: object
+                    properties:
+                      streamingUrl: { type: string, format: uri }
+                      expiresIn: { type: integer }
+  /api/user/meta:
+    get:
+      summary: Get S3 object metadata
+      description: |
+        **Currently disabled in routing (commented)** but defined in controller. Marked deprecated.
+      deprecated: true
+      parameters:
+        - in: query
+          name: key
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Metadata
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  bucket: { type: string }
+                  key: { type: string }
+                  size: { type: integer }
