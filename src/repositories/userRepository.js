@@ -1,4 +1,4 @@
-const { Sequelize, QueryTypes, Op } = require("sequelize");
+const { Sequelize, QueryTypes, Op, DataTypes } = require("sequelize");
 const sequelize = require("../models/index");
 
 // Models
@@ -10,7 +10,10 @@ const WishlistDetails = require("../models/wishlists/wishlist_details");
 const Like = require("../models/likes/like");
 const Comment = require("../models/comments/comment");
 const Content = require("../models/content/content");
-const WatchHistory = require("../models/watchHistory/watchHistory");
+const WatchHistory = require("../models/watchHistory/watchHistory")(
+  sequelize,
+  DataTypes
+);
 
 class userRepository {
   // Register a new user
@@ -236,27 +239,36 @@ class userRepository {
     const t = await sequelize.transaction();
     try {
       const { user_id } = await this.findUserByUUID(uuid);
-      const wishlist = await Wishlist.create(
-        {
+      if (content_id === null || content_id === undefined) {
+        const wishlist = await Wishlist.create({
           uuid: uuid,
           user_id: user_id,
           wishlist_name: wishlist_name,
-        },
-        { transaction: t }
-      );
+        });
+        return { ok: true, data: wishlist };
+      } else {
+        const wishlist = await Wishlist.create(
+          {
+            uuid: uuid,
+            user_id: user_id,
+            wishlist_name: wishlist_name,
+          },
+          { transaction: t }
+        );
 
-      await WishlistDetails.create(
-        {
-          uuid: uuid,
-          user_id: user_id,
-          wishlist_id: wishlist.wishlist_id,
-          content_id: content_id,
-        },
-        { transaction: t }
-      );
+        await WishlistDetails.create(
+          {
+            uuid: uuid,
+            user_id: user_id,
+            wishlist_id: wishlist.wishlist_id,
+            content_id: content_id,
+          },
+          { transaction: t }
+        );
 
-      await t.commit();
-      return { ok: true, data: wishlist };
+        await t.commit();
+        return { ok: true, data: wishlist };
+      }
     } catch (error) {
       await t.rollback();
       console.log(error);
@@ -281,13 +293,13 @@ class userRepository {
   async getUserWishlists(uuid, page = 1, limit = 10) {
     try {
       const offset = (page - 1) * limit;
-      
+
       const countQuery = `
       SELECT COUNT(*) as total
       FROM wishlist w
       WHERE w.is_deleted = 0 AND w.uuid = :uuid
       `;
-      
+
       const query = `WITH rows AS (
       SELECT
         w.wishlist_id,
@@ -361,18 +373,22 @@ class userRepository {
       '[]'::json
     ) AS wishlists
     FROM per_wishlist;`;
-    
+
       const countResult = await sequelize.query(countQuery, {
         replacements: { uuid },
         type: sequelize.QueryTypes.SELECT,
       });
       const total = parseInt(countResult[0]?.total) || 0;
-      
+
       const results = await sequelize.query(query, {
-        replacements: { uuid, limit: parseInt(limit), offset: parseInt(offset) },
+        replacements: {
+          uuid,
+          limit: parseInt(limit),
+          offset: parseInt(offset),
+        },
         type: sequelize.QueryTypes.SELECT,
       });
-      
+
       return {
         ok: true,
         message: "Wishlists Fetched",
@@ -398,13 +414,28 @@ class userRepository {
   async addContentToWishlist(uuid, wishlist_id, content_id) {
     try {
       const { user_id } = await this.findUserByUUID(uuid);
-      const result = await WishlistDetails.create({
-        uuid: uuid,
-        user_id: user_id,
-        wishlist_id: wishlist_id,
-        content_id: content_id,
+      const checkWishlist = await Wishlist.findOne({
+        where: {
+          wishlist_id: wishlist_id,
+          user_id: user_id,
+          is_deleted: 0,
+        },
       });
-      return { ok: true, data: result };
+      if (checkWishlist) {
+        const result = await WishlistDetails.create({
+          uuid: uuid,
+          user_id: user_id,
+          wishlist_id: wishlist_id,
+          content_id: content_id,
+        });
+        return {
+          ok: true,
+          data: result,
+          message: "Content added to wishlist.",
+        };
+      } else {
+        return { ok: true, code: 404, message: "Wishlist not found." };
+      }
     } catch (error) {
       console.log(error);
     }
@@ -431,11 +462,14 @@ class userRepository {
         return {
           ok: false,
           code: 404,
-          message: "Wishlist not found or you do not have permission to update it.",
+          message:
+            "Wishlist not found or you do not have permission to update it.",
         };
       }
 
-      const updatedWishlist = await Wishlist.findByPk(wishlist_id, { transaction: t });
+      const updatedWishlist = await Wishlist.findByPk(wishlist_id, {
+        transaction: t,
+      });
       await t.commit();
 
       return {
@@ -475,7 +509,8 @@ class userRepository {
         return {
           ok: false,
           code: 404,
-          message: "Wishlist not found or you do not have permission to delete it.",
+          message:
+            "Wishlist not found or you do not have permission to delete it.",
         };
       }
 
@@ -612,15 +647,32 @@ class userRepository {
       // Get paginated comments with user details
       const comments = await sequelize.query(
         `SELECT 
-           c.comment_id, c.content_id, c.comment, 
-           c.created_at, c.updated_at,
-           u.user_id, u.username, u.profile_picture
-         FROM comments c
-         JOIN users u ON c.user_id = u.user_id
-         WHERE c.content_id = :content_id 
-           AND c.is_deleted = 0
-         ORDER BY c.created_at DESC
-         LIMIT :limit OFFSET :offset`,
+        c.comment_id,
+        c.content_id,
+        c.comment,
+        c.created_at,
+        c.updated_at,
+        u.user_id,
+        CASE 
+            WHEN u.is_creator = 1 THEN cr.username 
+            ELSE vw.username 
+        END AS username,
+        CASE 
+            WHEN u.is_creator = 1 THEN cr.profile_image
+            ELSE vw.profile_image
+        END AS profile_image
+        FROM comments c
+        LEFT JOIN public.user u 
+            ON c.user_id = u.user_id
+        LEFT JOIN creator cr 
+            ON u.user_id = cr.user_id
+        LEFT JOIN viewer vw 
+            ON u.user_id = vw.user_id
+        WHERE c.content_id = :content_id
+          AND c.is_deleted = 0
+        ORDER BY c.created_at DESC
+        LIMIT :limit OFFSET :offset;
+        `,
         {
           replacements: {
             content_id,
@@ -644,7 +696,7 @@ class userRepository {
           user: {
             user_id: comment.user_id,
             username: comment.username,
-            profile_picture: comment.profile_picture,
+            profile_image: comment.profile_image,
           },
         })),
       };
@@ -757,9 +809,11 @@ class userRepository {
   }
 
   // Delete a comment (soft delete)
-  async deleteComment(comment_id, user_id) {
+  async deleteComment(comment_id, uuid) {
+    console.log("Deleting comment_id:", comment_id, "for uuid:", uuid);
     const transaction = await sequelize.transaction();
     try {
+      const { user_id } = await this.findUserByUUID(uuid);
       const comment = await Comment.findOne({
         where: {
           comment_id,
@@ -795,6 +849,9 @@ class userRepository {
 
   // Add or update watch history
   async updateWatchHistory(userId, contentId, durationWatched, totalDuration) {
+    console.log(userId, contentId, durationWatched, totalDuration);
+    console.log(typeof WatchHistory.findOne);
+
     const [watchHistory, created] = await WatchHistory.findOrCreate({
       where: {
         user_id: userId,
@@ -825,53 +882,49 @@ class userRepository {
   async getUserWatchHistory(userId, page = 1, limit = 10) {
     const offset = (page - 1) * limit;
 
-    return await WatchHistory.findAndCountAll({
-      where: { user_id: userId },
-      order: [["last_watched_at", "DESC"]],
-      limit: parseInt(limit),
-      offset: offset,
-      include: [
-        {
-          association: "content",
-          attributes: [
-            "content_id",
-            "title",
-            "thumbnail",
-            "duration",
-            "created_at",
-          ],
-          where: { is_deleted: 0 },
-        },
-      ],
-    });
+    const [results, metadata] = await sequelize.query(
+      `
+      SELECT wh.*, c.content_id, c.title, c.thumbnail, c.video, c.teaser, c.created_at
+      FROM watch_history wh
+      JOIN content c ON wh.content_id = c.content_id
+      WHERE wh.user_id = :userId AND c.is_deleted = 0
+      ORDER BY wh.last_watched_at DESC
+      LIMIT :limit OFFSET :offset
+      `,
+      {
+        replacements: { userId, limit: parseInt(limit), offset },
+      }
+    );
+    return results;
   }
 
   // Get continue watching (in-progress) content
   async getContinueWatching(userId, limit = 10) {
-    return await WatchHistory.findAll({
-      where: {
-        user_id: userId,
-        is_completed: false,
-        duration_watched: {
-          [Op.gt]: 0,
-        },
-      },
-      order: [["last_watched_at", "DESC"]],
-      limit: parseInt(limit),
-      include: [
-        {
-          association: "content",
-          attributes: [
-            "content_id",
-            "title",
-            "thumbnail",
-            "duration",
-            "created_at",
-          ],
-          where: { is_deleted: 0 },
-        },
-      ],
-    });
+    const [rows] = await sequelize.query(
+      `
+  SELECT 
+    wh.*,
+    c.content_id AS "content.content_id",
+    c.title       AS "content.title",
+    c.thumbnail   AS "content.thumbnail",
+    c.video      AS "content.video",
+    c.teaser      AS "content.teaser",
+    c.created_at  AS "content.created_at"
+  FROM watch_history wh
+  JOIN content c 
+    ON c.content_id = wh.content_id
+   AND c.is_deleted = 0
+  WHERE wh.user_id = :userId
+    AND wh.is_completed = false
+    AND wh.duration_watched > 0
+  ORDER BY wh.last_watched_at DESC
+  LIMIT :limit
+`,
+      {
+        replacements: { userId, limit: parseInt(limit, 10) },
+      }
+    );
+    return rows;
   }
 
   // Get watch history for a specific content

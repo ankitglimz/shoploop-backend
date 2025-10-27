@@ -12,7 +12,6 @@ module.exports = {
       user_id: {
         type: Sequelize.INTEGER,
         allowNull: false,
-        unique: true, // matches your model
         references: {
           model: "user",
           key: "user_id",
@@ -24,7 +23,6 @@ module.exports = {
       uuid: {
         type: Sequelize.UUID,
         allowNull: false,
-        unique: true, // matches your model
         references: {
           model: "user",
           key: "uuid",

@@ -298,7 +298,8 @@ exports.getContentComments = async (req, res) => {
 exports.getContentLikes = async (req, res) => {
   try {
     const { content_id } = req.params;
-    const uuid = req.headers["uuid"];
+    // const uuid = req.headers.uuid;
+    // console.log("UUID in getContentLikes:", uuid);
     if (!content_id) {
       return res.status(400).json({
         status: false,
@@ -308,13 +309,13 @@ exports.getContentLikes = async (req, res) => {
     }
 
     const likeCount = await userRepository.getLikeCount(content_id);
-    const hasLiked = await userRepository.hasUserLiked(uuid, content_id);
+    // const hasLiked = await userRepository.hasUserLiked(uuid, content_id);
     return res.status(200).json({
       status: true,
       code: 200,
       data: {
         like_count: likeCount,
-        has_liked: hasLiked,
+        // has_liked: hasLiked,
       },
       message: "Like count retrieved successfully",
     });
@@ -357,7 +358,7 @@ exports.getUserLikedContent = async (req, res) => {
 exports.deleteComment = async (req, res) => {
   try {
     const { comment_id } = req.params;
-    const user_id = req.user.user_id;
+    const uuid = req.headers.uuid;
 
     if (!comment_id) {
       return res.status(400).json({
@@ -377,7 +378,7 @@ exports.deleteComment = async (req, res) => {
       });
     }
 
-    if (comment.user_id !== user_id) {
+    if (comment.uuid !== uuid) {
       return res.status(403).json({
         status: false,
         code: 403,
@@ -385,7 +386,7 @@ exports.deleteComment = async (req, res) => {
       });
     }
 
-    const isDeleted = await userRepository.deleteComment(comment_id, user_id);
+    const isDeleted = await userRepository.deleteComment(comment_id, uuid);
 
     if (!isDeleted) {
       return res.status(404).json({
@@ -401,6 +402,7 @@ exports.deleteComment = async (req, res) => {
       message: "Comment deleted successfully",
     });
   } catch (error) {
+    console.log(error);
     logger.logError("Error in deleteComment:", error);
     return res.status(500).json({
       status: false,
@@ -654,7 +656,7 @@ exports.addContentToWishlist = async (req, res) => {
     }
     return res.json({
       status: true,
-      message: "Added to wishlist",
+      message: result.message,
       result,
     });
   } catch (error) {
@@ -743,12 +745,14 @@ exports.deleteWishlist = async (req, res) => {
 };
 
 exports.updateWatchHistory = async (req, res) => {
-  const { uuid } = req.headers["uuid"];
+  const uuid = req.headers.uuid;
+  console.log("UUID in updateWatchHistory:", uuid);
   const { contentId, durationWatched, totalDuration } = req.body;
   try {
-    const { userId } = await userRepository.findUserByUUID(uuid);
+    const { user_id } = await userRepository.findUserByUUID(uuid);
+    console.log("UserID in updateWatchHistory:", user_id);
     const result = await userRepository.updateWatchHistory(
-      userId,
+      user_id,
       contentId,
       durationWatched,
       totalDuration
@@ -777,10 +781,10 @@ exports.updateWatchHistory = async (req, res) => {
 };
 
 exports.getUserWatchHistory = async (req, res) => {
-  const { uuid } = req.headers["uuid"];
+  const uuid = req.headers.uuid;
   try {
-    const { userId } = await userRepository.findUserByUUID(uuid);
-    const result = await userRepository.getUserWatchHistory(userId);
+    const { user_id } = await userRepository.findUserByUUID(uuid);
+    const result = await userRepository.getUserWatchHistory(user_id);
     if (!result) {
       return res.status(result.code || 500).json({
         status: false,
@@ -805,10 +809,10 @@ exports.getUserWatchHistory = async (req, res) => {
 };
 
 exports.getContinueWatching = async (req, res) => {
-  const { uuid } = req.headers["uuid"];
+  const uuid = req.headers.uuid;
   try {
-    const { userId } = await userRepository.findUserByUUID(uuid);
-    const result = await userRepository.getContinueWatching(userId);
+    const { user_id } = await userRepository.findUserByUUID(uuid);
+    const result = await userRepository.getContinueWatching(user_id);
     if (!result) {
       return res.status(result.code || 500).json({
         status: false,
@@ -834,10 +838,11 @@ exports.getContinueWatching = async (req, res) => {
 
 exports.clearWatchHistory = async (req, res) => {
   const { historyId } = req.params;
-  const { uuid } = req.headers["uuid"];
+  const uuid = req.headers.uuid;
+  console.log(uuid);
   try {
-    const { userId } = await userRepository.findUserByUUID(uuid);
-    const result = await userRepository.clearWatchHistory(userId, historyId);
+    const { user_id } = await userRepository.findUserByUUID(uuid);
+    const result = await userRepository.clearWatchHistory(user_id, historyId);
     if (!result) {
       return res.status(result.code || 500).json({
         status: false,
@@ -851,6 +856,7 @@ exports.clearWatchHistory = async (req, res) => {
       result,
     });
   } catch (error) {
+    console.log(error);
     logger.logError("Error clearing watch history:", error);
     return res.status(500).json({
       status: false,

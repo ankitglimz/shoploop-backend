@@ -686,7 +686,9 @@ paths:
         - in: path
           name: historyId
           required: true
-          schema: { type: integer }
+          schema:
+            type: string
+            format: uuid
       responses:
         "200":
           description: Cleared

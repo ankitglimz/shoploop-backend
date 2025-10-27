@@ -12,7 +12,6 @@ const Like = sequelize.define(
     user_id: {
       type: DataTypes.INTEGER,
       allowNull: false,
-      unique: true,
       references: {
         model: "user",
         key: "user_id",
@@ -22,7 +21,6 @@ const Like = sequelize.define(
     },
     uuid: {
       type: DataTypes.UUID,
-      unique: true,
       allowNull: false,
       references: {
         model: "user",
