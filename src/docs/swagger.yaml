@@ -167,6 +167,117 @@ components:
         contentIds:
           type: array
           items: { type: integer }
+    ErrorResponse:
+      type: object
+      properties:
+        status: { type: boolean, example: false }
+        code: { type: integer, example: 404 }
+        message: { type: string, example: "Creator not found" }
+        error:
+          type: string
+          nullable: true
+
+    CreatorDetailSuccessResponse:
+      type: object
+      properties:
+        status:
+          type: boolean
+          example: true
+        code:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: Creator found
+        creatorDetail:
+          $ref: "#/components/schemas/CreatorDetailPayload"
+
+    CreatorDetailPayload:
+      type: object
+      description: Repository return envelope used by controller
+      properties:
+        ok:
+          type: boolean
+          example: true
+        data:
+          type: array
+          description: Array with a single aggregated row for the creator.
+          items:
+            $ref: "#/components/schemas/CreatorAggregate"
+        pagination:
+          type: object
+          properties:
+            total: { type: integer, example: 1 }
+            page: { type: integer, example: 1 }
+            limit: { type: integer, example: 10 }
+            totalPages: { type: integer, example: 1 }
+
+    CreatorAggregate:
+      type: object
+      properties:
+        creator_id: { type: integer }
+        username: { type: string }
+        full_name: { type: string }
+        profile_image: { type: string, nullable: true }
+        number_of_videos: { type: integer }
+        all_videos:
+          type: array
+          items:
+            $ref: "#/components/schemas/ContentItem"
+        number_of_playlists: { type: integer }
+        playlists_with_content:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlaylistWithContent"
+
+    ContentItem:
+      type: object
+      properties:
+        content_id: { type: integer }
+        title: { type: string }
+        description: { type: string, nullable: true }
+        thumbnail: { type: object, additionalProperties: true, nullable: true }
+        teaser: { type: object, additionalProperties: true, nullable: true }
+        video: { type: object, additionalProperties: true, nullable: true }
+        age_restriction: { type: string }
+        is_paid: { type: boolean }
+        genre:
+          oneOf:
+            - type: array
+              items: { type: string }
+            - type: object
+              additionalProperties: true
+            - type: string
+          nullable: true
+        views_count: { type: integer }
+        likes_count: { type: integer }
+        share_count: { type: integer }
+        comment_count: { type: integer }
+        status: { type: string }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        price: { type: number, format: float }
+
+    PlaylistWithContent:
+      type: object
+      properties:
+        playlist_id: { type: integer }
+        title: { type: string }
+        bundle_price: { type: integer, nullable: true }
+        contents:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlaylistContentItem"
+
+    PlaylistContentItem:
+      allOf:
+        - $ref: "#/components/schemas/ContentItem"
+        - type: object
+          properties:
+            playlist_item_price:
+              type: integer
+              description: Price set on playlist_details for this content in the playlist
+
 paths:
   /api/check-auth:
     get:
@@ -555,6 +666,38 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiResponse" }
+  /creator/getDetail/{creatorId}:
+    get:
+      summary: Get creator detail by ID
+      tags: [Creator]
+      description: >
+        Returns creator profile, aggregate counts, full list of videos (with rich content fields and latest prices),
+        and playlists (with bundle price and playlist contents). This route is public in your current routing.
+      parameters:
+        - in: path
+          name: creatorId
+          required: true
+          description: Numeric ID of the creator.
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Creator found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatorDetailSuccessResponse"
+        "404":
+          description: Creator not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /api/creator/update:
     put:
       summary: Update creator profile

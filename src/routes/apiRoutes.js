@@ -115,6 +115,11 @@ router.get(
   creatorController.getCreatorDetail
 );
 
+router.get(
+  "/creator/getDetail/:creatorId",
+  creatorController.getCreatorDetailById
+);
+
 router.put(
   "/creator/update",
   auth.authMiddleware,

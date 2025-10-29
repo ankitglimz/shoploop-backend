@@ -256,7 +256,8 @@ class creatorRepository {
       });
 
       const totalWatchHours = individualContentHours.reduce(
-        (acc, content) => acc + parseFloat(content.total_watch_hours_in_seconds),
+        (acc, content) =>
+          acc + parseFloat(content.total_watch_hours_in_seconds),
         0
       );
 
@@ -266,7 +267,8 @@ class creatorRepository {
           total_watch_hours: totalWatchHours / 3600, // convert to hours
           individual_content_hours: individualContentHours.map((content) => ({
             ...content,
-            total_watch_hours: parseFloat(content.total_watch_hours_in_seconds) / 3600,
+            total_watch_hours:
+              parseFloat(content.total_watch_hours_in_seconds) / 3600,
           })),
         },
       };
@@ -301,7 +303,8 @@ class creatorRepository {
         return {
           ok: false,
           code: 404,
-          message: "Content not found or you do not have permission to delete it.",
+          message:
+            "Content not found or you do not have permission to delete it.",
         };
       }
 
@@ -683,12 +686,12 @@ class creatorRepository {
 
   async getAllContent(page = 1, limit = 10) {
     const offset = (page - 1) * limit;
-    
+
     const countQuery = `select COUNT(*) as total
     from content c
     left join creator cr on cr.creator_id = c.creator_id
     where c.is_deleted = 0 and cr.is_deleted=0 and c.status='processed'`;
-    
+
     const query = `select c.creator_id, c.user_id, c.uuid, TRIM(CONCAT_WS(' ', cr.first_name, cr.last_name)) AS creator_name,
     cr.username, c.content_id, 
     title, description, thumbnail, teaser, video, is_paid, playlist_id, views_count, likes_count, share_count, comment_count,
@@ -700,18 +703,18 @@ class creatorRepository {
     where c.is_deleted = 0 and cr.is_deleted=0 and c.status='processed'
     ORDER BY c.created_at DESC
     LIMIT :limit OFFSET :offset`;
-    
+
     try {
       const countResult = await sequelize.query(countQuery, {
         type: sequelize.QueryTypes.SELECT,
       });
       const total = parseInt(countResult[0]?.total) || 0;
-      
+
       const results = await sequelize.query(query, {
         replacements: { limit: parseInt(limit), offset: parseInt(offset) },
         type: sequelize.QueryTypes.SELECT,
       });
-      
+
       return {
         ok: true,
         message: "Content Fetched",
@@ -800,29 +803,40 @@ class creatorRepository {
   } = {}) {
     try {
       const offset = (page - 1) * limit;
-      const validSortColumns = ["created_at", "title", "views_count", "likes_count"];
-      const safeSortBy = validSortColumns.includes(sortBy) ? sortBy : "created_at";
+      const validSortColumns = [
+        "created_at",
+        "title",
+        "views_count",
+        "likes_count",
+      ];
+      const safeSortBy = validSortColumns.includes(sortBy)
+        ? sortBy
+        : "created_at";
       const safeSortOrder = sortOrder.toUpperCase() === "ASC" ? "ASC" : "DESC";
-      
+
       const countQuery = `
       SELECT COUNT(*) as total from content where creator_id = :creatorId and is_deleted = 0;
       `;
-      
+
       const query = `
       SELECT * from content 
       where creator_id = :creatorId and is_deleted = 0
       ORDER BY ${safeSortBy} ${safeSortOrder}
       LIMIT :limit OFFSET :offset;
       `;
-      
+
       const countResult = await sequelize.query(countQuery, {
         replacements: { creatorId },
         type: QueryTypes.SELECT,
       });
       const total = parseInt(countResult[0]?.total) || 0;
-      
+
       const data = await sequelize.query(query, {
-        replacements: { creatorId, limit: parseInt(limit), offset: parseInt(offset) },
+        replacements: {
+          creatorId,
+          limit: parseInt(limit),
+          offset: parseInt(offset),
+        },
         type: QueryTypes.SELECT,
       });
 
@@ -1009,13 +1023,13 @@ class creatorRepository {
    */
   async getCreatorPlaylists(creator_id, page = 1, limit = 10) {
     const offset = (page - 1) * limit;
-    
+
     const countQuery = `
     SELECT COUNT(*) as total
     FROM playlist p
     WHERE p.is_deleted = 0 AND p.creator_id = :creator_id
     `;
-    
+
     const query = `WITH per_playlist AS (
     SELECT
       p.creator_id,
@@ -1065,9 +1079,13 @@ class creatorRepository {
         type: sequelize.QueryTypes.SELECT,
       });
       const total = parseInt(countResult[0]?.total) || 0;
-      
+
       const results = await sequelize.query(query, {
-        replacements: { creator_id, limit: parseInt(limit), offset: parseInt(offset) },
+        replacements: {
+          creator_id,
+          limit: parseInt(limit),
+          offset: parseInt(offset),
+        },
         type: sequelize.QueryTypes.SELECT,
       });
 
@@ -1367,6 +1385,166 @@ class creatorRepository {
         ok: false,
         code: 500,
         message: "Failed to reorder playlist",
+        error: error.message,
+      };
+    }
+  }
+
+  async getCreatorDetailById(creator_id) {
+    const query = `
+      WITH videos AS (
+    SELECT
+      c.creator_id,
+      COUNT(ct.content_id) AS videos_count,
+      COALESCE(
+        JSONB_AGG(
+          JSONB_BUILD_OBJECT(
+            'content_id',     ct.content_id,
+            'title',          ct.title,
+            'description',    ct.description,
+            'thumbnail',      ct.thumbnail,
+            'teaser',         ct.teaser,
+            'video',          ct.video,
+            'age_restriction',ct.age_restriction,
+            'is_paid',        ct.is_paid,
+            'genre',          ct.genre,
+            'views_count',    ct.views_count,
+            'likes_count',    ct.likes_count,
+            'share_count',    ct.share_count,
+            'comment_count',  ct.comment_count,
+            'status',         ct.status,
+            'created_at',     ct.created_at,
+            'updated_at',     ct.updated_at,
+            -- latest price for this content (if multiple price_list entries exist)
+            'price',          COALESCE(pl.price, 0)
+          )
+          ORDER BY ct.content_id
+        ),
+        '[]'::jsonb
+      ) AS videos
+    FROM creator c
+    JOIN content ct
+      ON ct.creator_id = c.creator_id
+    AND ct.is_deleted = 0
+    -- pick the latest price row per content (if any)
+    LEFT JOIN LATERAL (
+      SELECT pr.price
+      FROM price_lists pr
+      WHERE pr.content_id = ct.content_id
+        AND pr.creator_id = c.creator_id
+      ORDER BY pr.updated_at DESC NULLS LAST, pr.created_at DESC NULLS LAST, pr.price_id DESC
+      LIMIT 1
+    ) pl ON true
+    GROUP BY c.creator_id
+  ),
+  playlists AS (
+    SELECT
+      c.creator_id,
+      COUNT(DISTINCT p.playlist_id) AS playlists_count,
+      COALESCE(
+        JSONB_AGG(DISTINCT
+          JSONB_BUILD_OBJECT(
+            'playlist_id',   p.playlist_id,
+            'title',         p.playlist_title,
+            'bundle_price',  p.bundle_price,
+            'contents', COALESCE((
+              SELECT JSONB_AGG(
+                      JSONB_BUILD_OBJECT(
+                        'content_id',     ct2.content_id,
+                        'title',          ct2.title,
+                        'description',    ct2.description,
+                        'thumbnail',      ct2.thumbnail,
+                        'teaser',         ct2.teaser,
+                        'video',          ct2.video,
+                        'age_restriction',ct2.age_restriction,
+                        'is_paid',        ct2.is_paid,
+                        'genre',          ct2.genre,
+                        'views_count',    ct2.views_count,
+                        'likes_count',    ct2.likes_count,
+                        'share_count',    ct2.share_count,
+                        'comment_count',  ct2.comment_count,
+                        'status',         ct2.status,
+                        'created_at',     ct2.created_at,
+                        'updated_at',     ct2.updated_at,
+                        -- prices
+                        'price',                 COALESCE(pl2.price, 0),           -- per-video latest price
+                        'playlist_item_price',   COALESCE(pd2.price, 0)            -- price set on playlist_details
+                      )
+                      ORDER BY ct2.content_id
+                    )
+              FROM playlist_details pd2
+              JOIN content ct2
+                ON ct2.content_id = pd2.content_id
+              AND ct2.is_deleted = 0
+              -- latest price for the content in this creator's catalog
+              LEFT JOIN LATERAL (
+                SELECT pr2.price
+                FROM price_lists pr2
+                WHERE pr2.content_id = ct2.content_id
+                  AND pr2.creator_id = c.creator_id
+                ORDER BY pr2.updated_at DESC NULLS LAST, pr2.created_at DESC NULLS LAST, pr2.price_id DESC
+                LIMIT 1
+              ) pl2 ON true
+              WHERE pd2.playlist_id = p.playlist_id
+                AND pd2.is_deleted = 0
+            ), '[]'::jsonb)
+          )
+        ) FILTER (WHERE p.playlist_id IS NOT NULL),
+        '[]'::jsonb
+      ) AS playlists
+    FROM creator c
+    LEFT JOIN playlist p
+      ON p.creator_id = c.creator_id
+    AND p.is_deleted = 0
+    GROUP BY c.creator_id
+  )
+  SELECT
+    c.creator_id,
+    c.username,
+    (c.first_name || ' ' || c.last_name) AS full_name,
+    c.profile_image,
+    COALESCE(v.videos_count, 0)         AS number_of_videos,
+    COALESCE(v.videos, '[]'::jsonb)     AS all_videos,
+    COALESCE(p.playlists_count, 0)      AS number_of_playlists,
+    COALESCE(p.playlists, '[]'::jsonb)  AS playlists_with_content
+  FROM creator c
+  LEFT JOIN videos    v ON v.creator_id = c.creator_id
+  LEFT JOIN playlists p ON p.creator_id = c.creator_id
+  WHERE c.creator_id = :creator_id
+    AND c.is_deleted = 0;
+      `;
+    try {
+      const countResult = await sequelize.query(countQuery, {
+        replacements: { creator_id },
+        type: sequelize.QueryTypes.SELECT,
+      });
+      const total = parseInt(countResult[0]?.total) || 0;
+
+      const results = await sequelize.query(query, {
+        replacements: {
+          creator_id,
+          limit: parseInt(limit),
+          offset: parseInt(offset),
+        },
+        type: sequelize.QueryTypes.SELECT,
+      });
+
+      return {
+        ok: true,
+        data: results,
+        pagination: {
+          total,
+          page: parseInt(page),
+          limit: parseInt(limit),
+          totalPages: Math.ceil(total / limit),
+        },
+      };
+    } catch (error) {
+      console.error("Error getting creator detail:", error);
+      return {
+        ok: false,
+        code: 500,
+        message: "Failed to fetch creator detail",
         error: error.message,
       };
     }

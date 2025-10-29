@@ -90,6 +90,24 @@ exports.createCreator = async (req, res) => {
   }
 };
 
+exports.getCreatorDetailById = async (req, res) => {
+  const { creatorId } = req.params;
+  const creatorDetail = await creatorRepository.getCreatorDetailById(creatorId);
+  if (!creatorDetail) {
+    return res.status(404).json({
+      status: false,
+      code: 404,
+      message: "Creator not found",
+    });
+  }
+  return res.json({
+    status: true,
+    code: 200,
+    message: "Creator found",
+    creatorDetail,
+  });
+};
+
 exports.getCreatorDetail = async (req, res) => {
   const uuid = req.headers["uuid"];
   const creatorDetail = await creatorRepository.getCreatorDetail(uuid);
@@ -222,7 +240,10 @@ exports.deleteContent = async (req, res) => {
       });
     }
 
-    const result = await creatorRepository.deleteContent(creator.creator_id, contentId);
+    const result = await creatorRepository.deleteContent(
+      creator.creator_id,
+      contentId
+    );
 
     if (!result.ok) {
       return res.status(result.code || 500).json({
@@ -397,7 +418,7 @@ exports.getAllContent = async (req, res) => {
   try {
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 10;
-    
+
     const result = await creatorRepository.getAllContent(page, limit);
     if (!result.ok) {
       return res.status(result.code || 500).json({
@@ -514,8 +535,12 @@ exports.getCreatorPlaylists = async (req, res) => {
     const creator_id = req.query.creator_id;
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 10;
-    
-    const playlists = await creatorRepository.getCreatorPlaylists(creator_id, page, limit);
+
+    const playlists = await creatorRepository.getCreatorPlaylists(
+      creator_id,
+      page,
+      limit
+    );
 
     if (!playlists.ok) {
       return res.status(playlists.code || 500).json({
