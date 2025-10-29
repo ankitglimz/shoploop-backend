@@ -236,18 +236,15 @@ class userRepository {
   }
 
   async createWishlist(uuid, wishlist_name, content_id) {
-    const t = await sequelize.transaction();
     try {
       const { user_id } = await this.findUserByUUID(uuid);
-      if (content_id === null || content_id === undefined) {
-        const wishlist = await Wishlist.create(
-          {
-            uuid: uuid,
-            user_id: user_id,
-            wishlist_name: wishlist_name,
-          },
-          { transaction: t }
-        );
+      if (content_id == null) {
+        const wishlist = await Wishlist.create({
+          uuid,
+          user_id,
+          wishlist_name,
+        });
+        return { ok: true, data: wishlist };
       }
       const wishlist = await sequelize.transaction(async (t) => {
         const wl = await Wishlist.create(
