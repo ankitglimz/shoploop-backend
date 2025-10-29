@@ -282,6 +282,7 @@ paths:
   /api/check-auth:
     get:
       summary: Check authentication for a given auth_token and uuid
+      tags: [Authentication]
       security:
         - AuthTokenHeader: []
           UUIDHeader: []
@@ -295,6 +296,7 @@ paths:
   /api/user/login:
     post:
       summary: Start login flow and send OTP
+      tags: [Authentication]
       requestBody:
         required: true
         content:
@@ -321,6 +323,7 @@ paths:
   /api/user/otp-verified:
     post:
       summary: Verify OTP and receive auth token
+      tags: [Authentication]
       requestBody:
         required: true
         content:
@@ -343,6 +346,7 @@ paths:
   /api/user/resend-otp:
     post:
       summary: Resend OTP to a registered mobile number
+      tags: [Authentication]
       requestBody:
         required: true
         content:
@@ -357,6 +361,7 @@ paths:
   /api/user/createWishlist:
     post:
       summary: Create a wishlist (optionally with an initial content item)
+      tags: [Wishlist]
       security:
         - AuthTokenHeader: []
           UUIDHeader: []
@@ -374,6 +379,7 @@ paths:
   /api/user/getUserWishlist:
     get:
       summary: Get paginated user wishlists
+      tags: [Wishlist]
       security:
         - AuthTokenHeader: []
           UUIDHeader: []
@@ -399,6 +405,7 @@ paths:
   /api/user/addToWishlist:
     post:
       summary: Add a content to a wishlist
+      tags: [Wishlist]
       security:
         - AuthTokenHeader: []
           UUIDHeader: []
@@ -421,6 +428,7 @@ paths:
   /api/user/wishlist/{wishlist_id}:
     put:
       summary: Update wishlist name
+      tags: [Wishlist]
       security:
         - AuthTokenHeader: []
           UUIDHeader: []
@@ -442,6 +450,7 @@ paths:
               schema: { $ref: "#/components/schemas/ApiResponse" }
     delete:
       summary: Delete a wishlist
+      tags: [Wishlist]
       security:
         - AuthTokenHeader: []
           UUIDHeader: []
@@ -459,6 +468,7 @@ paths:
   /api/user/content/like:
     post:
       summary: Like/unlike a content item (toggles)
+      tags: [Content Interaction]
       security:
         - AuthTokenHeader: []
           UUIDHeader: []
@@ -476,6 +486,7 @@ paths:
   /api/user/content/comment:
     post:
       summary: Add a comment to content
+      tags: [Content Interaction]
       security:
         - AuthTokenHeader: []
           UUIDHeader: []
@@ -493,6 +504,7 @@ paths:
   /api/user/content/{content_id}/comments:
     get:
       summary: Get paginated comments for a content item
+      tags: [Content Interaction]
       parameters:
         - in: path
           name: content_id
@@ -513,6 +525,7 @@ paths:
   /api/user/content/{content_id}/likes:
     get:
       summary: Get like count and whether the current user has liked it
+      tags: [Content Interaction]
       parameters:
         - in: path
           name: content_id
@@ -537,6 +550,7 @@ paths:
   /api/user/liked-content:
     get:
       summary: Get user liked content
+      tags: [Content Interaction]
       security:
         - AuthTokenHeader: []
           UUIDHeader: []
@@ -556,6 +570,7 @@ paths:
   /api/user/comment/{comment_id}:
     delete:
       summary: Delete user's own comment
+      tags: [Content Interaction]
       security:
         - AuthTokenHeader: []
           UUIDHeader: []
@@ -573,6 +588,7 @@ paths:
   /api/viewer/create:
     post:
       summary: Create viewer profile (with optional avatar file)
+      tags: [Viewer]
       security:
         - AuthTokenHeader: []
           UUIDHeader: []
@@ -599,6 +615,7 @@ paths:
   /api/viewer/getDetail:
     get:
       summary: Get viewer detail for current uuid
+      tags: [Viewer]
       security:
         - AuthTokenHeader: []
           UUIDHeader: []
@@ -611,6 +628,7 @@ paths:
   /api/viewer/update:
     put:
       summary: Update viewer profile
+      tags: [Viewer]
       security:
         - AuthTokenHeader: []
           UUIDHeader: []
@@ -628,6 +646,7 @@ paths:
   /api/viewer/delete:
     delete:
       summary: Delete viewer account
+      tags: [Viewer]
       security:
         - AuthTokenHeader: []
           UUIDHeader: []
@@ -640,6 +659,7 @@ paths:
   /api/creator/create:
     post:
       summary: Create creator profile
+      tags: [Creator]
       security:
         - AuthTokenHeader: []
           UUIDHeader: []
@@ -657,6 +677,7 @@ paths:
   /api/creator/getDetail:
     get:
       summary: Get creator detail for current uuid
+      tags: [Creator]
       security:
         - AuthTokenHeader: []
           UUIDHeader: []
@@ -701,6 +722,7 @@ paths:
   /api/creator/update:
     put:
       summary: Update creator profile
+      tags: [Creator]
       security:
         - AuthTokenHeader: []
           UUIDHeader: []
@@ -718,6 +740,7 @@ paths:
   /api/creator/delete:
     delete:
       summary: Delete creator account
+      tags: [Creator]
       security:
         - AuthTokenHeader: []
           UUIDHeader: []
@@ -730,6 +753,7 @@ paths:
   /api/creator/watch-hours/{creatorId}:
     get:
       summary: Get total watch hours for a creator
+      tags: [Creator]
       security:
         - AuthTokenHeader: []
           UUIDHeader: []
@@ -747,6 +771,7 @@ paths:
   /api/creator/content/upload:
     post:
       summary: Upload content (video + thumbnail, optional teaser)
+      tags: [Creator]
       description: Requires `video` and `thumbnail` files; accepts other metadata fields in the body.
       security:
         - AuthTokenHeader: []
@@ -782,6 +807,7 @@ paths:
   /api/user/watch-history:
     post:
       summary: Update watch history
+      tags: [User]
       security:
         - AuthTokenHeader: []
           UUIDHeader: []
@@ -798,6 +824,7 @@ paths:
               schema: { $ref: "#/components/schemas/ApiResponse" }
     get:
       summary: Get user watch history
+      tags: [User]
       security:
         - AuthTokenHeader: []
           UUIDHeader: []
@@ -810,6 +837,7 @@ paths:
   /api/user/continue-watching:
     get:
       summary: Get continue-watching list
+      tags: [User]
       security:
         - AuthTokenHeader: []
           UUIDHeader: []
@@ -822,6 +850,7 @@ paths:
   /api/user/watch-history/{historyId}:
     delete:
       summary: Clear a watch-history entry
+      tags: [User]
       security:
         - AuthTokenHeader: []
           UUIDHeader: []
@@ -841,6 +870,7 @@ paths:
   /api/creator/content/{contentId}:
     get:
       summary: Get content details by ID
+      tags: [Content]
       security:
         - AuthTokenHeader: []
           UUIDHeader: []
@@ -874,6 +904,7 @@ paths:
   /api/content:
     get:
       summary: Public list of content (paginated)
+      tags: [Content]
       parameters:
         - in: query
           name: page
@@ -896,6 +927,7 @@ paths:
   /api/creator/content:
     get:
       summary: Get creator's content with sorting/pagination
+      tags: [Content]
       security:
         - AuthTokenHeader: []
           UUIDHeader: []
@@ -925,6 +957,7 @@ paths:
   /api/creator/playlists:
     post:
       summary: Create a playlist
+      tags: [Playlist]
       security:
         - AuthTokenHeader: []
           UUIDHeader: []
@@ -941,6 +974,7 @@ paths:
               schema: { $ref: "#/components/schemas/ApiResponse" }
     get:
       summary: Get creator playlists (paginated)
+      tags: [Playlist]
       security:
         - AuthTokenHeader: []
           UUIDHeader: []
@@ -964,6 +998,7 @@ paths:
   /api/creator/playlists/{playlistId}:
     get:
       summary: Get a playlist by ID
+      tags: [Playlist]
       security:
         - AuthTokenHeader: []
           UUIDHeader: []
@@ -980,6 +1015,7 @@ paths:
               schema: { $ref: "#/components/schemas/ApiResponse" }
     put:
       summary: Update a playlist
+      tags: [Playlist]
       security:
         - AuthTokenHeader: []
           UUIDHeader: []
@@ -1001,6 +1037,7 @@ paths:
               schema: { $ref: "#/components/schemas/ApiResponse" }
     delete:
       summary: Delete a playlist
+      tags: [Playlist]
       security:
         - AuthTokenHeader: []
           UUIDHeader: []
@@ -1018,6 +1055,7 @@ paths:
   /api/creator/playlists/{playlistId}/contents/{contentId}:
     post:
       summary: Add a content item to a playlist
+      tags: [Playlist]
       security:
         - AuthTokenHeader: []
           UUIDHeader: []
@@ -1044,6 +1082,7 @@ paths:
   /api/creator/playlists/{playlistId}/reorder:
     put:
       summary: Reorder items in a playlist
+      tags: [Playlist]
       security:
         - AuthTokenHeader: []
           UUIDHeader: []
@@ -1066,6 +1105,7 @@ paths:
   /api/video/streaming-url/{contentId}:
     get:
       summary: Generate a presigned streaming URL for a video
+      tags: [deprecated]
       description: |
         **Currently disabled in routing (commented)** but defined in controller. Marked deprecated.
       deprecated: true
@@ -1094,6 +1134,7 @@ paths:
   /api/user/meta:
     get:
       summary: Get S3 object metadata
+      tags: [deprecated]
       description: |
         **Currently disabled in routing (commented)** but defined in controller. Marked deprecated.
       deprecated: true
