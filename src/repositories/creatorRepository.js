@@ -1514,17 +1514,9 @@ class creatorRepository {
     AND c.is_deleted = 0;
       `;
     try {
-      const countResult = await sequelize.query(countQuery, {
-        replacements: { creator_id },
-        type: sequelize.QueryTypes.SELECT,
-      });
-      const total = parseInt(countResult[0]?.total) || 0;
-
       const results = await sequelize.query(query, {
         replacements: {
           creator_id,
-          limit: parseInt(limit),
-          offset: parseInt(offset),
         },
         type: sequelize.QueryTypes.SELECT,
       });
@@ -1532,12 +1524,6 @@ class creatorRepository {
       return {
         ok: true,
         data: results,
-        pagination: {
-          total,
-          page: parseInt(page),
-          limit: parseInt(limit),
-          totalPages: Math.ceil(total / limit),
-        },
       };
     } catch (error) {
       console.error("Error getting creator detail:", error);
