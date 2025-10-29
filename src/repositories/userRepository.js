@@ -240,13 +240,6 @@ class userRepository {
     try {
       const { user_id } = await this.findUserByUUID(uuid);
       if (content_id === null || content_id === undefined) {
-        const wishlist = await Wishlist.create({
-          uuid: uuid,
-          user_id: user_id,
-          wishlist_name: wishlist_name,
-        });
-        return { ok: true, data: wishlist };
-      } else {
         const wishlist = await Wishlist.create(
           {
             uuid: uuid,
@@ -255,20 +248,27 @@ class userRepository {
           },
           { transaction: t }
         );
+      }
+      const wishlist = await sequelize.transaction(async (t) => {
+        const wl = await Wishlist.create(
+          { uuid, user_id, wishlist_name },
+          { transaction: t }
+        );
 
         await WishlistDetails.create(
           {
-            uuid: uuid,
-            user_id: user_id,
-            wishlist_id: wishlist.wishlist_id,
-            content_id: content_id,
+            uuid,
+            user_id,
+            wishlist_id: wl.wishlist_id,
+            content_id,
           },
           { transaction: t }
         );
 
-        await t.commit();
-        return { ok: true, data: wishlist };
-      }
+        return wl; // returned value becomes the tx result
+      });
+
+      return { ok: true, data: wishlist };
     } catch (error) {
       await t.rollback();
       console.log(error);

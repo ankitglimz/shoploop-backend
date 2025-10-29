@@ -569,9 +569,9 @@ exports.createWishlist = async (req, res) => {
       wishlist_name
     );
     if (result) {
-      return res.status(result.code || 500).json({
+      return res.status(result.code || 409).json({
         status: false,
-        code: result.code || 500,
+        code: result.code || 409,
         message: "Wishlist Already Exits!!",
         error: result.error,
       });
