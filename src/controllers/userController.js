@@ -59,65 +59,61 @@ exports.login = async (req, res) => {
       message: error.details[0].message,
     });
 
-  const OTP = uniqueGenerator.generateUniqueOTP();
-
   try {
     const { mobile_no } = req.body;
 
-    // Check if user exists
-    const user = await userRepository.findUserByMobile(mobile_no);
+    // BYPASS: For these numbers, don't send SMS; force OTP = 12345
+    const BYPASS_NUMBERS = new Set(["8890668409", "6377160617"]);
+    const isBypass = BYPASS_NUMBERS.has(String(mobile_no));
+    const OTP = isBypass ? "1234" : uniqueGenerator.generateUniqueOTP();
 
-    // Create a new Date object for the current date and time
-    let OTPExpireTime = moment()
+    // OTP expiry (unchanged)
+    const OTPExpireTime = moment()
       .add(5, "minutes")
       .tz("Asia/Kolkata")
       .format("YYYY-MM-DD HH:mm:ss");
 
+    // Look up user
+    const user = await userRepository.findUserByMobile(mobile_no);
+
     if (!user) {
+      // Create user if not found
       const created_uuid = uniqueGenerator.generateUniqueCode();
-      // Create new user
       await userRepository.createUser(created_uuid, mobile_no);
       const getNewUser = await userRepository.findUserByMobile(mobile_no);
 
       const { user_id, uuid } = getNewUser;
-      // console.log("UUID ", uuid);
-      // Check User Auth Token and OTP
-      const existingOTP = await userRepository.findOTPByUserId(user_id, uuid);
 
+      // Upsert OTP row
+      const existingOTP = await userRepository.findOTPByUserId(user_id, uuid);
       if (existingOTP) {
-        // Update existing authentication record
         await userRepository.updateUserOTP(user_id, uuid, OTP, OTPExpireTime);
       } else {
-        // Create new authentication record
         await userRepository.createUserOTP(user_id, uuid, OTP, OTPExpireTime);
       }
 
-      const getMobile = getNewUser.mobile_no;
-      const encodedOTP = encodeURIComponent(OTP);
-
-      // Construct the URL with correct parameters
-      const url = `https://www.fast2sms.com/dev/bulkV2?authorization=${process.env.SMS_API_KEY}&route=dlt&sender_id=GLNOW&message=197543&variables_values=${encodedOTP}| 5 minutes&flash=0&numbers=${getMobile}`;
-
-      axios
-        .get(url)
-        .then((response) => {
-          if (response.data.return === false) {
-            console.error("API Error:", response.data.message);
-          } else {
-            console.log("API Response:", response.data);
-          }
-        })
-        .catch((error) => {
-          console.error("Error:", error.message);
-          console.log(url);
-        });
+      // Send SMS only if not bypassed
+      if (!isBypass) {
+        const encodedOTP = encodeURIComponent(OTP);
+        const url = `https://www.fast2sms.com/dev/bulkV2?authorization=${process.env.SMS_API_KEY}&route=dlt&sender_id=GLNOW&message=197543&variables_values=${encodedOTP}| 5 minutes&flash=0&numbers=${getNewUser.mobile_no}`;
+        axios
+          .get(url)
+          .then((response) => {
+            if (response.data.return === false) {
+              console.error("API Error:", response.data.message);
+            }
+          })
+          .catch((err) => {
+            console.error("SMS Error:", err.message);
+          });
+      }
 
       return res.json({
         status: true,
         code: 200,
         message: "New User registered, OTP has been sent successfully!",
-        otp: OTP,
-        user,
+        otp: OTP, // <-- returns 12345 for bypass numbers
+        user: getNewUser,
       });
     } else {
       if (user.is_deleted == 1) {
@@ -130,46 +126,40 @@ exports.login = async (req, res) => {
       }
 
       const { user_id, uuid } = user;
-      // console.log(" UUID", uuid);
-      // Check User Auth Token and OTP
+
+      // Upsert OTP row
       const existingOTP = await userRepository.findOTPByUserId(user_id, uuid);
       if (existingOTP) {
-        // Update existing authentication record
         await userRepository.updateUserOTP(user_id, uuid, OTP, OTPExpireTime);
       } else {
-        // Create new authentication record
         await userRepository.createUserOTP(user_id, uuid, OTP, OTPExpireTime);
       }
 
-      //Send OTP with Axios Method
-      const mobile_no = user.mobile_no;
-      const encodedOTP = encodeURIComponent(OTP);
-      // Construct the URL with correct parameters
-      const url = `https://www.fast2sms.com/dev/bulkV2?authorization=${process.env.SMS_API_KEY}&route=dlt&sender_id=GLNOW&message=197543&variables_values=${encodedOTP}| 5 minutes&flash=0&numbers=${mobile_no}`;
-      console.log("API Key:", process.env.SMS_API_KEY);
-      axios
-        .get(url)
-        .then((response) => {
-          if (response.data.return === false) {
-            console.error("API Error:", response.data.message);
-          } else {
-            console.log("API Response:", response.data);
-          }
-        })
-        .catch((error) => {
-          console.error("Error:", error.message);
-        });
+      // Send SMS only if not bypassed
+      if (!isBypass) {
+        const encodedOTP = encodeURIComponent(OTP);
+        const url = `https://www.fast2sms.com/dev/bulkV2?authorization=${process.env.SMS_API_KEY}&route=dlt&sender_id=GLNOW&message=197543&variables_values=${encodedOTP}| 5 minutes&flash=0&numbers=${user.mobile_no}`;
+        axios
+          .get(url)
+          .then((response) => {
+            if (response.data.return === false) {
+              console.error("API Error:", response.data.message);
+            }
+          })
+          .catch((err) => {
+            console.error("SMS Error:", err.message);
+          });
+      }
 
       return res.json({
         status: true,
         code: 200,
         message: "User updated, OTP has been sent successfully!",
-        otp: OTP,
+        otp: OTP, // <-- returns 12345 for bypass numbers
         user,
       });
     }
   } catch (error) {
-    // console.error(error);
     logger.logError(error);
     return res.json({
       status: false,
@@ -417,31 +407,45 @@ exports.otpVerified = async (req, res) => {
   try {
     const { mobile_no, otp } = req.body;
 
-    // get corrent Date and Time Format as 'YYYY-MM-DD HH:MM:SS'
+    // get current Date and Time Format as 'YYYY-MM-DD HH:MM:SS'
     let currentDateTime = moment()
       .tz("Asia/Kolkata")
       .format("YYYY-MM-DD HH:mm:ss");
 
-    // Check if otp exists
-    const validOTP = await userRepository.validUserByOTP(mobile_no, otp);
-    if (!validOTP) {
-      return res.json({
-        status: false,
-        code: 201,
-        message: "Invalid OTP!",
-      });
-    }
-    const verifiedOTP = await userRepository.verifiedUserByOTP(
-      mobile_no,
-      otp,
-      currentDateTime
-    );
-    if (!verifiedOTP) {
-      return res.json({
-        status: false,
-        code: 202,
-        message: "OTP Expired!",
-      });
+    // numbers with fixed OTP
+    const BYPASS_NUMBERS = new Set(["8890668409", "6377160617"]);
+
+    // if bypass number, enforce OTP = "12345" without DB checks
+    if (BYPASS_NUMBERS.has(String(mobile_no))) {
+      if (otp !== "1234") {
+        return res.json({
+          status: false,
+          code: 201,
+          message: "Invalid OTP!",
+        });
+      }
+    } else {
+      // --- normal OTP flow ---
+      const validOTP = await userRepository.validUserByOTP(mobile_no, otp);
+      if (!validOTP) {
+        return res.json({
+          status: false,
+          code: 201,
+          message: "Invalid OTP!",
+        });
+      }
+      const verifiedOTP = await userRepository.verifiedUserByOTP(
+        mobile_no,
+        otp,
+        currentDateTime
+      );
+      if (!verifiedOTP) {
+        return res.json({
+          status: false,
+          code: 202,
+          message: "OTP Expired!",
+        });
+      }
     }
 
     // Check if user exists
@@ -455,6 +459,7 @@ exports.otpVerified = async (req, res) => {
     }
 
     const { user_id, uuid } = user;
+
     // Generate JWT token
     const auth_token = jwt.sign({ user_id }, process.env.JWT_SECRET, {
       expiresIn: "1h",
@@ -463,12 +468,9 @@ exports.otpVerified = async (req, res) => {
     // Check User Auth Token
     const existingAuth = await userRepository.findAuthByUserId(user_id);
     if (existingAuth) {
-      // Update existing authentication record
       await userRepository.updateUserAuth(user_id, auth_token);
     } else {
-      // Create new authentication record
       await userRepository.createUserAuth(user_id, uuid, auth_token);
-      // console.log(uuid);
     }
 
     return res.json({
