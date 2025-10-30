@@ -10,7 +10,7 @@ const { Sequelize, QueryTypes, Op } = require("sequelize");
 const Whishlist = require("../models/wishlists/wishlist");
 const { upload } = require("../utils/uploader");
 const PROFILE_DEFAULT_URL =
-  "https://glimz.s3.ap-south-1.amazonaws.com/static/defaults/profile.png";
+  "https://glimz-input.s3.ap-south-1.amazonaws.com/static/defaults/profile.png";
 const PROFILE_BUCKET = process.env.AWS_S3_BUCKET;
 const AWS_REGION = process.env.AWS_REGION;
 
