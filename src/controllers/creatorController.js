@@ -638,12 +638,9 @@ exports.updatePlaylist = async (req, res) => {
 exports.deletePlaylist = async (req, res) => {
   try {
     const { playlistId } = req.params;
-    const creator_id = req.user.creator_id;
+    const uuid = req.headers["uuid"];
 
-    const result = await creatorRepository.deletePlaylist(
-      playlistId,
-      creator_id
-    );
+    const result = await creatorRepository.deletePlaylist(playlistId, uuid);
 
     if (!result.ok) {
       return res.status(result.code || 500).json({
@@ -672,13 +669,13 @@ exports.deletePlaylist = async (req, res) => {
 exports.addToPlaylist = async (req, res) => {
   try {
     const { playlistId, contentId } = req.params;
-    const creator_id = req.user.creator_id;
+    const uuid = req.headers["uuid"];
     const { price } = req.body;
 
     const result = await creatorRepository.addContentToPlaylist({
       playlistId,
       contentId,
-      creator_id,
+      uuid,
       price: parseFloat(price) || 0,
     });
 

@@ -1167,7 +1167,8 @@ class creatorRepository {
    * @param {string} creator_id - Creator ID
    * @returns {Promise<Object>} Result of the operation
    */
-  async deletePlaylist(playlistId, creator_id) {
+  async deletePlaylist(playlistId, uuid) {
+    const { creator_id } = await this.getCreatorDetail(uuid);
     const t = await sequelize.transaction();
     try {
       const [affectedCount] = await Playlist.update(
@@ -1214,7 +1215,8 @@ class creatorRepository {
    * @param {number} [params.price=0] - Price for the content in the playlist
    * @returns {Promise<Object>} Result of the operation
    */
-  async addContentToPlaylist({ playlistId, contentId, creator_id, price = 0 }) {
+  async addContentToPlaylist({ playlistId, contentId, uuid, price = 0 }) {
+    const { creator_id } = await this.getCreatorDetail(uuid);
     const t = await sequelize.transaction();
     try {
       // Verify playlist exists and is owned by creator
