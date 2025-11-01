@@ -1280,6 +1280,7 @@ class creatorRepository {
           playlist_id: playlistId,
           content_id: contentId,
           creator_id,
+          uuid: uuid,
           price: parseFloat(price) || 0,
         },
         { transaction: t }
