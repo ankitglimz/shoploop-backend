@@ -288,8 +288,8 @@ exports.getContentComments = async (req, res) => {
 exports.getContentLikes = async (req, res) => {
   try {
     const { content_id } = req.params;
-    // const uuid = req.headers.uuid;
-    // console.log("UUID in getContentLikes:", uuid);
+    const uuid = req.headers.uuid;
+    console.log("UUID in getContentLikes:", uuid);
     if (!content_id) {
       return res.status(400).json({
         status: false,
@@ -299,13 +299,13 @@ exports.getContentLikes = async (req, res) => {
     }
 
     const likeCount = await userRepository.getLikeCount(content_id);
-    // const hasLiked = await userRepository.hasUserLiked(uuid, content_id);
+    const hasLiked = await userRepository.hasUserLiked(uuid, content_id);
     return res.status(200).json({
       status: true,
       code: 200,
       data: {
         like_count: likeCount,
-        // has_liked: hasLiked,
+        has_liked: hasLiked,
       },
       message: "Like count retrieved successfully",
     });

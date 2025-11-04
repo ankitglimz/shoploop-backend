@@ -63,7 +63,11 @@ router.get(
   userController.getContentComments
 );
 
-router.get("/user/content/:content_id/likes", userController.getContentLikes);
+router.get(
+  "/user/content/:content_id/likes",
+  auth.authMiddleware,
+  userController.getContentLikes
+);
 
 router.get(
   "/user/liked-content",

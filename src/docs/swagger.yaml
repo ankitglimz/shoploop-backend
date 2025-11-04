@@ -526,6 +526,9 @@ paths:
     get:
       summary: Get like count and whether the current user has liked it
       tags: [Content Interaction]
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
       parameters:
         - in: path
           name: content_id
