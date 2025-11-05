@@ -70,6 +70,12 @@ router.get(
 );
 
 router.get(
+  "/user-interactions/content/:content_id",
+  auth.authMiddleware,
+  userController.getUserContentInteractions
+);
+
+router.get(
   "/user/liked-content",
   auth.authMiddleware,
   userController.getUserLikedContent

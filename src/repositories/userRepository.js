@@ -964,6 +964,26 @@ class userRepository {
       throw new Error("Failed to fetch comment");
     }
   }
+
+  // User Interactionwith Content
+  async isContentInUserWishlist(uuid, content_id) {
+    try {
+      const { user_id } = await this.findUserByUUID(uuid);
+      // Use findOne with attributes for better performance
+      const like = await WishlistDetails.findOne({
+        where: {
+          user_id,
+          content_id,
+          is_deleted: 0,
+        },
+        attributes: ["wishlist_id"], // Only fetch the ID since that's all we need
+      });
+      return !!like;
+    } catch (error) {
+      console.error("Error in isContentInUserWishlist:", error);
+      throw new Error("Failed to check isContentInUserWishlist");
+    }
+  }
 }
 
 module.exports = new userRepository();

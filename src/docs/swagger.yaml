@@ -278,6 +278,21 @@ components:
               type: integer
               description: Price set on playlist_details for this content in the playlist
 
+    UserInteractionResponse:
+      type: object
+      properties:
+        status: { type: boolean, example: true }
+        code: { type: integer, example: 200 }
+        data:
+          type: object
+          properties:
+            like_count: { type: integer, example: 123 }
+            has_liked: { type: boolean, example: true }
+            in_wishlist: { type: boolean, example: false }
+        message:
+          { type: string, example: "User Interaction retrieved successfully" }
+      required: [status, code, data, message]
+
 paths:
   /api/check-auth:
     get:
@@ -1105,6 +1120,62 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiResponse" }
+
+  /api/user-interactions/content/{content_id}:
+    get:
+      summary: Get like count, like status, and wishlist status for a content item
+      tags: [Content Interaction]
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      parameters:
+        - in: path
+          name: content_id
+          required: true
+          schema: { type: integer }
+          description: Numeric ID of the content.
+      responses:
+        "200":
+          description: User interaction retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserInteractionResponse"
+              examples:
+                example:
+                  value:
+                    status: true
+                    code: 200
+                    data:
+                      like_count: 123
+                      has_liked: true
+                      in_wishlist: false
+                    message: User Interaction retrieved successfully
+        "400":
+          description: Content ID missing/invalid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                badRequest:
+                  value:
+                    status: false
+                    code: 400
+                    message: Content ID is required
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                serverError:
+                  value:
+                    status: false
+                    code: 500
+                    message: Failed to get user interaction
+
   /api/video/streaming-url/{contentId}:
     get:
       summary: Generate a presigned streaming URL for a video

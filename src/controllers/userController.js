@@ -868,3 +868,42 @@ exports.clearWatchHistory = async (req, res) => {
     });
   }
 };
+
+// Get User Interactions for Content
+exports.getUserContentInteractions = async (req, res) => {
+  try {
+    const { content_id } = req.params;
+    const uuid = req.headers.uuid;
+    console.log("UUID in getContentLikes:", uuid);
+    if (!content_id) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: "Content ID is required",
+      });
+    }
+
+    const hasLiked = await userRepository.hasUserLiked(uuid, content_id);
+    const inWishlist = await userRepository.isContentInUserWishlist(
+      uuid,
+      content_id
+    );
+    return res.status(200).json({
+      status: true,
+      code: 200,
+      data: {
+        like_count: likeCount,
+        has_liked: hasLiked,
+        in_wishlist: inWishlist,
+      },
+      message: "User Interaction retrieved successfully",
+    });
+  } catch (error) {
+    logger.logError("Error in getUserContentInteraction:", error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: "Failed to get user interaction",
+    });
+  }
+};
