@@ -6,6 +6,7 @@ const creatorController = require("../controllers/creatorController");
 const videoController = require("../controllers/videoController");
 const auth = require("../middlewares/authMiddleware");
 const { fileUpload, uploadSingle, uploadContent } = require("../config/multer");
+const notificationController = require("../controllers/notificationController");
 
 router.get("/check-auth", userController.checkAuthentication); //Checked
 // router.get("/user/meta", videoController.meta);
@@ -17,6 +18,19 @@ router.get("/check-auth", userController.checkAuthentication); //Checked
 router.post("/user/login", userController.login); //Checked
 router.post("/user/otp-verified", userController.otpVerified); //Checked
 router.post("/user/resend-otp", userController.resendOTP); //Checked
+
+router.post(
+  "/notifications/register-token",
+  auth.authMiddleware,
+  notificationController.registerToken
+);
+
+router.post(
+  "/notifications/send-test",
+  auth.authMiddleware,
+  notificationController.sendTest
+);
+
 router.post(
   "/user/createWishlist",
   auth.authMiddleware,
