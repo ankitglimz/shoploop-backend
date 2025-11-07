@@ -223,6 +223,12 @@ router.post(
   creatorController.createPlaylist
 );
 
+router.delete(
+  "/creator/playlists/delete-content",
+  auth.authMiddleware,
+  creatorController.deletePlaylistContent
+);
+
 router.get(
   "/creator/playlists",
   auth.authMiddleware,

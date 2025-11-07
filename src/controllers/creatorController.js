@@ -676,7 +676,6 @@ exports.addToPlaylist = async (req, res) => {
       playlistId,
       contentId,
       uuid,
-      price: parseFloat(price) || 0,
     });
 
     if (!result.ok) {
@@ -740,4 +739,36 @@ exports.reorderPlaylist = async (req, res) => {
   }
 };
 
+exports.deletePlaylistContent = async (req, res) => {
+  try {
+    const { playlistId, contentIds } = req.body;
+    const uuid = req.headers.uuid;
+    console.log(uuid);
+    const result = await creatorRepository.deletePlaylistContent(
+      playlistId,
+      contentIds,
+      uuid
+    );
+    if (!result.ok) {
+      return res.status(result.code || 500).json({
+        status: false,
+        message: result.message || "Failed to delete content from playlist",
+        error: result.error,
+      });
+    }
+    return res.json({
+      status: true,
+      message: "Content deleted from playlist successfully",
+      data: result.data,
+    });
+  } catch (error) {
+    logger.logError("Error deleting content from playlist:", error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: "Internal server error",
+      error: error.message,
+    });
+  }
+};
 module.exports = exports;

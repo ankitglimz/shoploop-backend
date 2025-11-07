@@ -1285,6 +1285,18 @@ class creatorRepository {
         },
         { transaction: t }
       );
+      const updatedContent = await Content.update(
+        {
+          playlist_id: playlistId,
+          is_playlist: true,
+        },
+        {
+          where: {
+            content_id: contentId,
+          },
+          transaction: t,
+        }
+      );
 
       await t.commit();
       return {
@@ -1534,6 +1546,81 @@ class creatorRepository {
         ok: false,
         code: 500,
         message: "Failed to fetch creator detail",
+        error: error.message,
+      };
+    }
+  }
+
+  // const { Op } = require("sequelize");
+
+  async deletePlaylistContent(playlistId, contentIds, uuid) {
+    const t = await sequelize.transaction();
+    try {
+      console.log(uuid);
+      // Verify playlist ownership
+      const playlist = await Playlist.findOne({
+        where: {
+          playlist_id: playlistId,
+          uuid: uuid,
+          is_deleted: 0,
+        },
+        transaction: t,
+      });
+
+      if (!playlist) {
+        await t.rollback();
+        return {
+          ok: false,
+          code: 404,
+          message: "Playlist not found or not owned by creator",
+        };
+      }
+
+      // Delete multiple content entries from playlist
+      const deletedCount = await PlaylistDetails.destroy({
+        where: {
+          playlist_id: playlistId,
+          content_id: {
+            [Op.in]: contentIds, // <-- handles multiple IDs
+          },
+        },
+        transaction: t,
+      });
+
+      if (deletedCount === 0) {
+        await t.rollback();
+        return {
+          ok: false,
+          code: 404,
+          message: "None of the provided contents were found in this playlist",
+        };
+      }
+
+      // Update content table
+      await Content.update(
+        { playlist_id: null, is_playlist: false },
+        {
+          where: {
+            content_id: {
+              [Op.in]: contentIds,
+            },
+          },
+          transaction: t,
+        }
+      );
+
+      await t.commit();
+      return {
+        ok: true,
+        message: "Contents removed from playlist successfully",
+      };
+    } catch (error) {
+      await t.rollback();
+      console.error("Error removing contents:", error);
+      return {
+        ok: false,
+        code: 500,
+        message: "Failed to remove contents from playlist",
         error: error.message,
       };
     }
