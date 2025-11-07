@@ -339,6 +339,50 @@ components:
           type: string
           nullable: true
           example: "Failed to remove contents from playlist"
+    
+    RemoveFromWishlistRequest:
+      type: object
+      required: [wishlist_id, content_ids]
+      properties:
+        wishlist_id:
+          type: integer
+          description: Target wishlist ID
+          example: 101
+        content_ids:
+          type: array
+          description: One or more content IDs to remove
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: integer
+            example: 555
+    RemoveFromWishlistSuccess:
+      type: object
+      properties:
+        status:
+            type: boolean
+            example: true
+        message:
+            type: string
+            example: "Contents removed from wishlist successfully"
+        result:
+          type: object
+          description: Raw repository result envelope
+          additionalProperties: true
+          example:
+            ok: true
+            code: 200
+            removedCount: 3
+    ErrorResponse:
+      type: object
+      properties:
+        status: { type: boolean, example: false }
+        code: { type: integer, example: 404 }
+        message: { type: string, example: "Failed to remove content from wishlist" }
+        error:
+          type: string
+          nullable: true
+          example: "Wishlist not found or content(s) not present"
 
 paths:
   /api/check-auth:
@@ -1276,7 +1320,7 @@ paths:
                   key: { type: string }
                   size: { type: integer }
   
-  /api/creator/playlists/delete-content:
+  /api/creator/delete-content/playlists:
     delete:
       summary: Remove content(s) from a playlist
       description: Deletes the provided `contentIds` from the specified `playlistId` owned by the authenticated creator.
@@ -1350,3 +1394,76 @@ paths:
                     code: 500
                     message: "Internal server error"
                     error: "Failed to remove contents from playlist"
+
+  /api/user/remove-content/wishlist:
+    delete:
+      summary: Remove one or more contents from a wishlist
+      description: Deletes all provided `content_ids` from the given `wishlist_id` for the authenticated user.
+      tags: [Wishlist]
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RemoveFromWishlistRequest'
+            examples:
+              removeMultiple:
+                summary: Remove multiple contents
+                value:
+                  wishlist_id: 43
+                  content_ids: [206, 211]
+      responses:
+        '200':
+          description: Contents removed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RemoveFromWishlistSuccess'
+              examples:
+                ok:
+                  value:
+                    status: true
+                    message: "Contents removed from wishlist successfully"
+                    result:
+                      ok: true
+                      code: 200
+                      removedCount: 3
+        '404':
+          description: Wishlist not found or none of the contents were in the wishlist
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                notFound:
+                  value:
+                    status: false
+                    code: 404
+                    message: "Failed to remove content from wishlist"
+                    error: "Wishlist not found or contents not present"
+        '400':
+          description: Invalid request body
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                badRequest:
+                  value:
+                    status: false
+                    code: 400
+                    message: "Invalid request body"
+                    error: "wishlist_id and content_ids are required"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                serverError:
+                  value:
+                    status: false
+                    code: 500
+                    message: "Internal server error"
+                    error: "Unexpected error"

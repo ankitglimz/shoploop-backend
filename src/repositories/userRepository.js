@@ -984,6 +984,33 @@ class userRepository {
       throw new Error("Failed to check isContentInUserWishlist");
     }
   }
+
+  async removeContentsFromWishlist(uuid, wishlist_id, contentIds) {
+    try {
+      // const { user_id } = await this.findUserByUUID(uuid);
+      const result = await WishlistDetails.destroy({
+        where: {
+          uuid: uuid,
+          wishlist_id,
+          content_id: { [Op.in]: contentIds },
+          is_deleted: 0,
+        },
+      });
+      return {
+        ok: true,
+        message: "Contents removed from wishlist successfully.",
+        data: result,
+      };
+    } catch (error) {
+      console.error("Error in removeContentsFromWishlist:", error);
+      return {
+        ok: false,
+        code: 500,
+        message: "Failed to remove contents from wishlist",
+        error: error.message,
+      };
+    }
+  }
 }
 
 module.exports = new userRepository();

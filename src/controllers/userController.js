@@ -908,3 +908,35 @@ exports.getUserContentInteractions = async (req, res) => {
     });
   }
 };
+
+exports.removeContentsFromWishlist = async (req, res) => {
+  try {
+    const uuid = req.headers["uuid"];
+    const { wishlist_id, content_ids } = req.body;
+    const result = await userRepository.removeContentsFromWishlist(
+      uuid,
+      wishlist_id,
+      content_ids
+    );
+    if (!result.ok) {
+      return res.status(result.code || 500).json({
+        status: false,
+        message: "Failed to remove content from wishlist",
+        error: result.error,
+      });
+    }
+    return res.json({
+      status: true,
+      message: result.message,
+      result,
+    });
+  } catch (error) {
+    logger.logError("Error removing content from wishlist:", error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: "Internal server error",
+      error: error.message,
+    });
+  }
+};

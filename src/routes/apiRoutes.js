@@ -59,6 +59,11 @@ router.delete(
   userController.deleteWishlist
 );
 
+router.delete(
+  "/user/remove-content/wishlist",
+  auth.authMiddleware,
+  userController.removeContentsFromWishlist
+);
 // Like and Comment Routes
 router.post(
   "/user/content/like",
@@ -224,7 +229,7 @@ router.post(
 );
 
 router.delete(
-  "/creator/playlists/delete-content",
+  "/creator/delete-content/playlists",
   auth.authMiddleware,
   creatorController.deletePlaylistContent
 );
