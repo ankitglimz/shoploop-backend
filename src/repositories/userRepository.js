@@ -970,7 +970,7 @@ class userRepository {
     try {
       const { user_id } = await this.findUserByUUID(uuid);
       // Use findOne with attributes for better performance
-      const like = await WishlistDetails.findOne({
+      const wishlist = await WishlistDetails.findOne({
         where: {
           user_id,
           content_id,
@@ -978,7 +978,7 @@ class userRepository {
         },
         attributes: ["wishlist_id"], // Only fetch the ID since that's all we need
       });
-      return !!like;
+      return !!wishlist;
     } catch (error) {
       console.error("Error in isContentInUserWishlist:", error);
       throw new Error("Failed to check isContentInUserWishlist");

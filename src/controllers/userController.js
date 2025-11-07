@@ -884,15 +884,16 @@ exports.getUserContentInteractions = async (req, res) => {
     }
 
     const hasLiked = await userRepository.hasUserLiked(uuid, content_id);
+    // console.log("Has Liked:", hasLiked);
     const inWishlist = await userRepository.isContentInUserWishlist(
       uuid,
       content_id
     );
+    // console.log("In Wishlist:", inWishlist);
     return res.status(200).json({
       status: true,
       code: 200,
       data: {
-        like_count: likeCount,
         has_liked: hasLiked,
         in_wishlist: inWishlist,
       },
