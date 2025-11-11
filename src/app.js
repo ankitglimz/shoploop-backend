@@ -17,7 +17,7 @@ app.use(
     origin: [
       "http://localhost:3000",
       "https://www.glimznow.com/",
-      "http://localhost:5173",
+      "http://localhost:3001",
     ], // allowed origins
     methods: ["GET", "POST", "PUT", "DELETE"], // allowed methods
     allowedHeaders: ["Content-Type", "auth_token", "uuid"], // headers you pass

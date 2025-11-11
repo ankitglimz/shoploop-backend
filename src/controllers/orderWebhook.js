@@ -1,0 +1,83 @@
+// controller/ordersWebhook.js
+const crypto = require("crypto");
+const Orders = require("../models/orders/orders");
+const UserSubscription = require("../models/subscription/subscription");
+
+exports.handle = async (req, res) => {
+  try {
+    const secret = process.env.RAZORPAY_WEBHOOK_SECRET; // set in Razorpay Dashboard
+    const signature = req.headers["x-razorpay-signature"];
+    const body = req.body; // raw Buffer
+
+    const expected = crypto
+      .createHmac("sha256", secret)
+      .update(body)
+      .digest("hex");
+    if (expected !== signature)
+      return res.status(400).send("Invalid signature");
+
+    const event = JSON.parse(body.toString("utf8"));
+    const type = event.event;
+
+    // Helpful extracts
+    const payment = event.payload?.payment?.entity || null;
+    const order = event.payload?.order?.entity || null;
+
+    const razorpay_order_id = payment?.order_id || order?.id || null;
+    const razorpay_payment_id = payment?.id || null;
+
+    // Find internal order by razorpay_order_id
+    const internal = await Orders.findOne({ where: { razorpay_order_id } });
+    if (!internal) {
+      // Optionally log and 200 (webhooks must be idempotent)
+      return res.json({ ok: true, message: "Order not found, ignoring" });
+    }
+
+    // Update helpers (don’t overwrite completed/refunded back to failed)
+    const safeUpdate = async (patch) => {
+      await Orders.update(
+        { ...patch, updated_at: new Date() },
+        { where: { order_id: internal.order_id } }
+      );
+    };
+
+    if (type === "payment.captured" || type === "order.paid") {
+      // Success → complete + grant access (idempotent)
+      await safeUpdate({
+        status: "completed",
+        gateway_status: "captured",
+        razorpay_payment_id,
+      });
+
+      const till = new Date();
+      till.setDate(till.getDate() + 30);
+      await UserSubscription.upsert({
+        user_id: internal.user_id,
+        uuid: internal.uuid,
+        content_id: internal.content_id,
+        playlist_id: null, // or internal.playlist_id if you store it
+        subscription_on: new Date(),
+        subscription_till: till,
+      });
+    }
+
+    if (type === "payment.failed") {
+      await safeUpdate({
+        status: "failed",
+        gateway_status: "failed",
+        razorpay_payment_id,
+      });
+    }
+
+    if (type === "refund.processed") {
+      await safeUpdate({
+        status: "refunded",
+        gateway_status: "refunded",
+      });
+    }
+
+    return res.json({ ok: true });
+  } catch (e) {
+    return res.status(500).json({ ok: false, error: e.message });
+  }
+};

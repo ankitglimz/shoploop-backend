@@ -9,6 +9,11 @@ const Orders = sequelize.define(
       primaryKey: true,
       autoIncrement: true, // Auto-incrementing like ID
     },
+    razorpay_order_id: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      unique: true,
+    },
     user_id: {
       type: DataTypes.INTEGER,
       allowNull: false,

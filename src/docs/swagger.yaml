@@ -383,6 +383,84 @@ components:
           type: string
           nullable: true
           example: "Wishlist not found or content(s) not present"
+    CreateOrderRequest:
+      type: object
+      required: [amount, content_id]
+      properties:
+        amount:
+          type: number
+          format: float
+          example: 99
+          description: Amount in INR (whole number/float). Will be multiplied by 100 for paise.
+        currency:
+          type: string
+          default: INR
+          example: INR
+        content_id:
+          type: integer
+          example: 123
+    RazorpayOrder:
+      type: object
+      properties:
+        id: { type: string, example: order_Nr9Yk9mC1a2b3c }
+        entity: { type: string, example: order }
+        amount: { type: integer, example: 9900, description: Amount in paise }
+        amount_paid: { type: integer, example: 0 }
+        amount_due: { type: integer, example: 9900 }
+        currency: { type: string, example: INR }
+        receipt: { type: string, example: order_rcptid_45 }
+        offer_id: { type: string, nullable: true, example: null }
+        status: { type: string, example: created }
+        attempts: { type: integer, example: 0 }
+        notes:
+          type: object
+          additionalProperties: true
+        created_at: { type: integer, example: 1731225600, description: Unix timestamp (sec) }
+    CreateOrderResponse:
+      type: object
+      properties:
+        status: { type: boolean, example: true }
+        message: { type: string, example: Razorpay order created }
+        data:
+          $ref: '#/components/schemas/RazorpayOrder'
+        order_id:
+          type: integer
+          example: 45
+          description: Internal DB order_id from public.orders
+    VerifyPaymentRequest:
+      type: object
+      required: [razorpay_order_id, razorpay_payment_id, razorpay_signature, order_id, content_id]
+      properties:
+        razorpay_order_id:
+          type: string
+          example: order_Nr9Yk9mC1a2b3c
+        razorpay_payment_id:
+          type: string
+          example: pay_Nr9aBcD1Ef2g3h
+        razorpay_signature:
+          type: string
+          example: 8b36e2f8b9f0c7d2d7e8a3...
+        order_id:
+          type: integer
+          example: 45
+          description: Internal DB order_id to mark completed/failed
+        content_id:
+          type: integer
+          example: 123
+          description: Content purchased; used to create user_subscription
+    SuccessMessage:
+      type: object
+      properties:
+        status: { type: boolean, example: true }
+        message: { type: string, example: Payment verified and subscription activated }
+    ErrorResponse:
+      type: object
+      properties:
+        status: { type: boolean, example: false }
+        message: { type: string, example: Invalid payment signature }
+        error:
+          type: string
+          example: signature_mismatch
 
 paths:
   /api/check-auth:
@@ -1467,3 +1545,89 @@ paths:
                     code: 500
                     message: "Internal server error"
                     error: "Unexpected error"
+  
+  /api/order/create-order:
+    post:
+      tags: [Payments]
+      summary: Create a Razorpay order
+      description: Creates an internal order row and a Razorpay order; returns Razorpay order payload.
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      # parameters:
+      #   - $ref: '#/components/parameters/AuthToken'
+      #   - $ref: '#/components/parameters/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOrderRequest'
+            examples:
+              default:
+                value:
+                  amount: 99
+                  currency: INR
+                  content_id: 123
+      responses:
+        '200':
+          description: Razorpay order created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateOrderResponse'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /api/order/verify-payment:
+    post:
+      tags: [Payments]
+      summary: Verify payment signature and activate subscription
+      description: |
+        Verifies Razorpay HMAC signature. On success:
+        - marks `public.orders.status = completed`
+        - creates a row in `public.user_subscription` for the purchased content.
+      security:
+        - AuthTokenHeader: []
+          UuidHeader: []
+      parameters:
+        - $ref: '#/components/parameters/AuthToken'
+        - $ref: '#/components/parameters/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyPaymentRequest'
+            examples:
+              default:
+                value:
+                  razorpay_order_id: order_Nr9Yk9mC1a2b3c
+                  razorpay_payment_id: pay_Nr9aBcD1Ef2g3h
+                  razorpay_signature: 8b36e2f8b9f0c7d2d7e8a3...
+                  order_id: 45
+                  content_id: 123
+      responses:
+        '200':
+          description: Verified & subscription activated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SuccessMessage' }
+        '400':
+          description: Invalid signature / bad request
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }

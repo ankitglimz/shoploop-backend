@@ -4,9 +4,18 @@ const userController = require("../controllers/userController");
 const viewerController = require("../controllers/viewerController");
 const creatorController = require("../controllers/creatorController");
 const videoController = require("../controllers/videoController");
+const orderController = require("../controllers/orderController");
 const auth = require("../middlewares/authMiddleware");
 const { fileUpload, uploadSingle, uploadContent } = require("../config/multer");
 const notificationController = require("../controllers/notificationController");
+const bodyParser = require("body-parser");
+const ordersWebhook = require("../controllers/orderWebhook");
+
+router.post(
+  "/orders/razorpay/webhook",
+  bodyParser.raw({ type: "*/*" }), // use raw body parser ONLY for this route
+  ordersWebhook.handle
+);
 
 router.get("/check-auth", userController.checkAuthentication); //Checked
 // router.get("/user/meta", videoController.meta);
@@ -268,6 +277,17 @@ router.put(
   "/creator/playlists/:playlistId/reorder",
   auth.authMiddleware,
   creatorController.reorderPlaylist
+);
+
+router.post(
+  "/order/create-order",
+  auth.authMiddleware,
+  orderController.createRazorpayOrder
+);
+router.post(
+  "/order/verify-payment",
+  auth.authMiddleware,
+  orderController.verifyPayment
 );
 
 module.exports = router;
