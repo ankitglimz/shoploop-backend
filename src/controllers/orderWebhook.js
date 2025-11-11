@@ -90,6 +90,7 @@ exports.handle = async (req, res) => {
 
     return res.json({ ok: true });
   } catch (e) {
+    console.log("Webhook handling error:", e);
     return res.status(500).json({ ok: false, error: e.message });
   }
 };
