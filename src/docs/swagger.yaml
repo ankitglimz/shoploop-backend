@@ -1548,44 +1548,153 @@ paths:
   
   /api/order/create-order:
     post:
+      summary: Create a Razorpay order and internal order
+      description: |
+        Creates an internal `orders` row, then creates a Razorpay Order and stores its `razorpay_order_id`.
+        Exactly **one** of `content_id` or `playlist_id` must be provided.
       tags: [Payments]
-      summary: Create a Razorpay order
-      description: Creates an internal order row and a Razorpay order; returns Razorpay order payload.
-      security:
-        - AuthTokenHeader: []
-          UUIDHeader: []
-      # parameters:
-      #   - $ref: '#/components/parameters/AuthToken'
-      #   - $ref: '#/components/parameters/Uuid'
+      parameters:
+        - in: header
+          name: auth_token
+          description: JWT from OTP verification
+          required: true
+          schema: { type: string }
+        - in: header
+          name: uuid
+          description: User UUID
+          required: true
+          schema: { type: string, format: uuid }
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CreateOrderRequest'
-            examples:
-              default:
-                value:
-                  amount: 99
-                  currency: INR
-                  content_id: 123
+              allOf:
+                - type: object
+                  required: [amount, currency]
+                  properties:
+                    amount:
+                      type: integer
+                      minimum: 1
+                      description: Amount in **INR rupees** (server multiplies by 100 to paise).
+                      example: 99
+                    currency:
+                      type: string
+                      description: ISO currency code
+                      enum: [INR]
+                      example: INR
+                - oneOf:
+                    - type: object
+                      required: [content_id]
+                      properties:
+                        content_id:
+                          type: integer
+                          minimum: 1
+                          example: 123
+                    - type: object
+                      required: [playlist_id]
+                      properties:
+                        playlist_id:
+                          type: integer
+                          minimum: 1
+                          example: 55
+              example:
+                amount: 99
+                currency: INR
+                content_id: 123
       responses:
-        '200':
+        "200":
           description: Razorpay order created
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CreateOrderResponse'
-        '400':
-          description: Bad request
+                type: object
+                required: [status, message, data, order_id]
+                properties:
+                  status:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: Razorpay order created
+                  data:
+                    type: object
+                    description: Razorpay Order object (subset)
+                    properties:
+                      id:
+                        type: string
+                        example: order_M3aBCDeFGHIjk1
+                      entity:
+                        type: string
+                        example: order
+                      amount:
+                        type: integer
+                        description: Amount in **paise** as returned by Razorpay
+                        example: 9900
+                      amount_paid:
+                        type: integer
+                        example: 0
+                      amount_due:
+                        type: integer
+                        example: 9900
+                      currency:
+                        type: string
+                        example: INR
+                      receipt:
+                        type: string
+                        example: order_rcptid_42
+                      status:
+                        type: string
+                        example: created
+                      attempts:
+                        type: integer
+                        example: 0
+                      notes:
+                        type: object
+                      created_at:
+                        type: integer
+                        description: Unix timestamp (seconds)
+                        example: 1731306200
+                  order_id:
+                    type: integer
+                    description: Internal order_id from your DB
+                    example: 42
+              examples:
+                success:
+                  value:
+                    status: true
+                    message: Razorpay order created
+                    data:
+                      id: order_M3aBCDeFGHIjk1
+                      entity: order
+                      amount: 9900
+                      amount_paid: 0
+                      amount_due: 9900
+                      currency: INR
+                      receipt: order_rcptid_42
+                      status: created
+                      attempts: 0
+                      notes: {}
+                      created_at: 1731306200
+                    order_id: 42
+        "400":
+          description: Validation error (e.g., both content_id and playlist_id sent)
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/ErrorResponse' }
-        '500':
-          description: Server error
+              schema:
+                type: object
+                properties:
+                  status: { type: boolean, example: false }
+                  message: { type: string, example: "Exactly one of 'content_id' or 'playlist_id' must be provided." }
+        "500":
+          description: Server error while creating order
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              schema:
+                type: object
+                properties:
+                  status: { type: boolean, example: false }
+                  error: { type: string, example: "Razorpay error: Invalid key" }
 
   # /api/order/verify-payment:
   #   post:
