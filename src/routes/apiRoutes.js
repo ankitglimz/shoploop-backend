@@ -32,6 +32,35 @@ router.post(
   notificationController.sendTest
 );
 
+// Notification preferences
+router.get(
+  "/notifications/preferences",
+  auth.authMiddleware,
+  notificationController.getPreferences
+);
+router.post(
+  "/notifications/preferences",
+  auth.authMiddleware,
+  notificationController.updatePreferences
+);
+
+// Notification scheduler
+router.post(
+  "/notifications/schedule",
+  auth.authMiddleware,
+  notificationController.scheduleNotification
+);
+router.get(
+  "/notifications/schedule/:id",
+  auth.authMiddleware,
+  notificationController.getScheduledNotification
+);
+router.post(
+  "/notifications/schedule/:id/cancel",
+  auth.authMiddleware,
+  notificationController.cancelScheduledNotification
+);
+
 router.post(
   "/user/createWishlist",
   auth.authMiddleware,
