@@ -16,7 +16,8 @@ exports.handle = async (req, res) => {
       .update(body)
       .digest("hex");
     if (expected !== signature)
-      return res.status(400).send("Invalid signature");
+      console.log("Invalid signature:", expected, signature);
+    return res.status(400).send("Invalid signature");
 
     const event = JSON.parse(body.toString("utf8"));
     const type = event.event;
