@@ -7,6 +7,7 @@ const cors = require("cors");
 const bodyParser = require("body-parser");
 const apiRoutes = require("./routes/apiRoutes");
 const swaggerRoutes = require("./routes/swaggerRoutes");
+const ordersWebhook = require("../controllers/orderWebhook");
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -24,6 +25,13 @@ app.use(
     credentials: true, // if you need cookies
   })
 );
+
+router.post(
+  "/api/orders/razorpay/webhook",
+  bodyParser.raw({ type: "*/*" }), // use raw body parser ONLY for this route
+  ordersWebhook.handle
+);
+
 app.use(express.json());
 app.use(bodyParser.json());
 app.use("/api", apiRoutes);

@@ -8,14 +8,6 @@ const orderController = require("../controllers/orderController");
 const auth = require("../middlewares/authMiddleware");
 const { fileUpload, uploadSingle, uploadContent } = require("../config/multer");
 const notificationController = require("../controllers/notificationController");
-const bodyParser = require("body-parser");
-const ordersWebhook = require("../controllers/orderWebhook");
-
-router.post(
-  "/orders/razorpay/webhook",
-  bodyParser.raw({ type: "*/*" }), // use raw body parser ONLY for this route
-  ordersWebhook.handle
-);
 
 router.get("/check-auth", userController.checkAuthentication); //Checked
 // router.get("/user/meta", videoController.meta);
