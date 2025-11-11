@@ -8,6 +8,7 @@ const bodyParser = require("body-parser");
 const apiRoutes = require("./routes/apiRoutes");
 const swaggerRoutes = require("./routes/swaggerRoutes");
 const ordersWebhook = require("./controllers/orderWebhook");
+const { startNotificationScheduler } = require("./utils/notificationScheduler");
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -37,6 +38,7 @@ app.get("/api/health-check", (req, res) => {
   res.send({ message: "health-check" });
 });
 
+startNotificationScheduler();
 app.listen(3000, () => {
   console.log(`App listening on port 3000 with HTTPS!`);
 });

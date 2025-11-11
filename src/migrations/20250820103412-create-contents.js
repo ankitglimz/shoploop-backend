@@ -61,7 +61,7 @@ module.exports = {
         defaultValue: {},
       },
       age_restriction: {
-        type: DataTypes.TEXT,
+        type: Sequelize.TEXT,
         allowNull: false,
       },
       is_playlist: {

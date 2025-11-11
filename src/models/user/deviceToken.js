@@ -9,10 +9,10 @@ const DeviceToken = sequelize.define(
       autoIncrement: true,
       primaryKey: true,
     },
-    user_id: {
-      type: DataTypes.INTEGER,
+    user_uuid: {
+      type: DataTypes.UUID,
       allowNull: false,
-      references: { model: "user", key: "user_id" },
+      references: { model: "user", key: "uuid" },
       onUpdate: "CASCADE",
       onDelete: "CASCADE",
     },
