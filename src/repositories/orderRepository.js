@@ -17,7 +17,7 @@ exports.createOrder = async (user_id, uuid, content_id, amount, currency) => {
       },
       { transaction: t }
     );
-
+    console.log("Internal Order Created:", order.order_id);
     await t.commit();
     return { ok: true, order };
   } catch (error) {
