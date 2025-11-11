@@ -26,7 +26,7 @@ app.use(
   })
 );
 
-router.post(
+app.post(
   "/api/orders/razorpay/webhook",
   bodyParser.raw({ type: "*/*" }), // use raw body parser ONLY for this route
   ordersWebhook.handle
