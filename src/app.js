@@ -37,8 +37,8 @@ app.get("/api/health-check", (req, res) => {
   res.send({ message: "health-check" });
 });
 
-app.listen(3001, () => {
-  console.log(`App listening on port 3001 with HTTPS!`);
+app.listen(3000, () => {
+  console.log(`App listening on port 3000 with HTTPS!`);
 });
 
 // Error handling middleware
