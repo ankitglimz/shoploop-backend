@@ -64,8 +64,8 @@ exports.handle = async (req, res) => {
       await UserSubscription.upsert({
         user_id: internal.user_id,
         uuid: internal.uuid,
-        content_id: internal.content_id,
-        playlist_id: null, // or internal.playlist_id if you store it
+        content_id: internal.content_id || null,
+        playlist_id: internal.playlist_id || null, // or internal.playlist_id if you store it
         subscription_on: new Date(),
         subscription_till: till,
       });

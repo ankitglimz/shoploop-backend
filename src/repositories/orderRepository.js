@@ -4,9 +4,17 @@ const { Sequelize, QueryTypes, Op } = require("sequelize");
 const Orders = require("../models/orders/orders");
 const UserSubscription = require("../models/subscription/subscription");
 
-exports.createOrder = async (user_id, uuid, content_id, amount, currency) => {
+exports.createOrder = async (
+  user_id,
+  uuid,
+  content_id,
+  playlist_id,
+  amount,
+  currency
+) => {
   const t = await sequelize.transaction();
   try {
+    console.log("Creating internal order record...");
     const order = await Orders.create(
       {
         user_id,
@@ -17,10 +25,12 @@ exports.createOrder = async (user_id, uuid, content_id, amount, currency) => {
       },
       { transaction: t }
     );
-    console.log("Internal Order Created:", order.order_id);
+
     await t.commit();
+    console.log("Internal Order Created:", order.order_id);
     return { ok: true, order };
   } catch (error) {
+    console.log("Error creating internal order:", error);
     await t.rollback();
     return { ok: false, error };
   }

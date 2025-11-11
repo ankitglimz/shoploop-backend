@@ -34,16 +34,16 @@ module.exports = {
 
       content_id: {
         type: Sequelize.INTEGER,
-        allowNull: false,
+        allowNull: true,
         references: { model: "content", key: "content_id" },
         onUpdate: "CASCADE",
         onDelete: "CASCADE",
       },
 
-      content_id: {
+      playlist_id: {
         type: Sequelize.INTEGER,
-        allowNull: false,
-        references: { model: "content", key: "content_id" },
+        allowNull: true,
+        references: { model: "playlist", key: "playlist_id" },
         onUpdate: "CASCADE",
         onDelete: "CASCADE",
       },
