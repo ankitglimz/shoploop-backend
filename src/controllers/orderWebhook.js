@@ -4,10 +4,12 @@ const Orders = require("../models/orders/orders");
 const UserSubscription = require("../models/subscription/subscription");
 
 exports.handle = async (req, res) => {
+  console.log("Webhook received");
   try {
     const secret = process.env.RAZORPAY_WEBHOOK_SECRET; // set in Razorpay Dashboard
     const signature = req.headers["x-razorpay-signature"];
     const body = req.body; // raw Buffer
+    console.log("Verifying webhook signature", body);
 
     const expected = crypto
       .createHmac("sha256", secret)
@@ -30,15 +32,20 @@ exports.handle = async (req, res) => {
     const internal = await Orders.findOne({ where: { razorpay_order_id } });
     if (!internal) {
       // Optionally log and 200 (webhooks must be idempotent)
+      console.log(
+        "Internal order not found for Razorpay Order ID:",
+        razorpay_order_id
+      );
       return res.json({ ok: true, message: "Order not found, ignoring" });
     }
 
     // Update helpers (don’t overwrite completed/refunded back to failed)
     const safeUpdate = async (patch) => {
-      await Orders.update(
+      const orderUpdate = await Orders.update(
         { ...patch, updated_at: new Date() },
         { where: { order_id: internal.order_id } }
       );
+      console.log("Order updated:", orderUpdate);
     };
 
     if (type === "payment.captured" || type === "order.paid") {
