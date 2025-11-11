@@ -7,7 +7,7 @@ const cors = require("cors");
 const bodyParser = require("body-parser");
 const apiRoutes = require("./routes/apiRoutes");
 const swaggerRoutes = require("./routes/swaggerRoutes");
-const ordersWebhook = require("../controllers/orderWebhook");
+const ordersWebhook = require("./controllers/orderWebhook");
 
 const app = express();
 const port = process.env.PORT || 3000;
