@@ -17,6 +17,7 @@ const sequelize = new Sequelize(
 // Test database connection
 async function testConnection() {
   try {
+    // console.log(sequelize);
     await sequelize.authenticate();
     console.log("Database connection has been established successfully.");
   } catch (error) {
