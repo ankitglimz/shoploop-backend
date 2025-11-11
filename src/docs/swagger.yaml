@@ -1553,17 +1553,6 @@ paths:
         Creates an internal `orders` row, then creates a Razorpay Order and stores its `razorpay_order_id`.
         Exactly **one** of `content_id` or `playlist_id` must be provided.
       tags: [Payments]
-      parameters:
-        - in: header
-          name: auth_token
-          description: JWT from OTP verification
-          required: true
-          schema: { type: string }
-        - in: header
-          name: uuid
-          description: User UUID
-          required: true
-          schema: { type: string, format: uuid }
       requestBody:
         required: true
         content:
