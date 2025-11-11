@@ -21,6 +21,7 @@ exports.handle = async (req, res) => {
     const event = JSON.parse(body.toString("utf8"));
     const type = event.event;
 
+    console.log("Processing webhook event type:", type);
     // Helpful extracts
     const payment = event.payload?.payment?.entity || null;
     const order = event.payload?.order?.entity || null;
@@ -41,6 +42,7 @@ exports.handle = async (req, res) => {
 
     // Update helpers (don’t overwrite completed/refunded back to failed)
     const safeUpdate = async (patch) => {
+      console.log("Updating order", internal.order_id, "with", patch);
       const orderUpdate = await Orders.update(
         { ...patch, updated_at: new Date() },
         { where: { order_id: internal.order_id } }
@@ -52,7 +54,6 @@ exports.handle = async (req, res) => {
       // Success → complete + grant access (idempotent)
       await safeUpdate({
         status: "completed",
-        gateway_status: "captured",
         razorpay_payment_id,
       });
 
@@ -69,9 +70,12 @@ exports.handle = async (req, res) => {
     }
 
     if (type === "payment.failed") {
+      console.log(
+        "Marking order as failed for Razorpay Payment ID:",
+        razorpay_payment_id
+      );
       await safeUpdate({
         status: "failed",
-        gateway_status: "failed",
         razorpay_payment_id,
       });
     }
@@ -79,7 +83,6 @@ exports.handle = async (req, res) => {
     if (type === "refund.processed") {
       await safeUpdate({
         status: "refunded",
-        gateway_status: "refunded",
       });
     }
 
