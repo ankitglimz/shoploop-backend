@@ -2,7 +2,7 @@ name: Deploy to EC2
 
 on:
   push:
-    branches: [ "main" ]      # change if your default branch is different
+    branches: [ "develop" ]      # change if your default branch is different
 
 jobs:
   deploy:
@@ -14,12 +14,12 @@ jobs:
       - name: Setup SSH agent
         uses: webfactory/ssh-agent@v0.9.0
         with:
-          ssh-private-key: ${{ secrets.EC2_SSH_KEY }}
+          ssh-private-key: ${{ secrets.DEVELOP_EC2_SSH_KEY }}
 
       - name: Add EC2 to known_hosts
         run: |
           mkdir -p ~/.ssh
-          ssh-keyscan -H ${{ secrets.EC2_HOST }} >> ~/.ssh/known_hosts
+          ssh-keyscan -H ${{ secrets.DEVELOP_EC2_HOST }} >> ~/.ssh/known_hosts
       # OPTIONAL: build if your backend needs a build step (TypeScript etc.)
       # - name: Setup Node
       #   uses: actions/setup-node@v4
@@ -35,10 +35,10 @@ jobs:
           rsync -az --delete \
             --exclude='.git' \
             --exclude='.env' \
-            $GITHUB_WORKSPACE/ ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}:/home/deploy/app
+            $GITHUB_WORKSPACE/ ${{ secrets.DEVELOP_EC2_USER }}@${{ secrets.DEVELOP_EC2_HOST }}:/home/deploy/app
       - name: Install deps & reload PM2 on EC2
         run: |
-          ssh ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} << 'EOF'
+          ssh ${{ secrets.DEVELOP_EC2_USER }}@${{ secrets.DEVELOP_EC2_HOST }} << 'EOF'
           set -e
           cd /home/deploy/app
           # install only production deps (change if you build on server)
