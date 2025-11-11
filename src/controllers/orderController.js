@@ -5,7 +5,7 @@ const userRepository = require("../repositories/userRepository");
 
 exports.createRazorpayOrder = async (req, res) => {
   try {
-    const { amount, currency, content_id } = req.body;
+    const { amount, currency, content_id, playlist_id } = req.body;
     const uuid = req.headers["uuid"];
     const { user_id } = await userRepository.findUserByUUID(uuid); // from auth middleware
 
@@ -13,6 +13,7 @@ exports.createRazorpayOrder = async (req, res) => {
       user_id,
       uuid,
       content_id,
+      playlist_id,
       amount,
       currency
     );

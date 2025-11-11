@@ -10,6 +10,12 @@ module.exports = {
         allowNull: false,
       },
 
+      razorpay_order_id: {
+        type: Sequelize.TEXT,
+        allowNull: true,
+        unique: true,
+      },
+
       user_id: {
         type: Sequelize.INTEGER,
         allowNull: false,
@@ -22,6 +28,14 @@ module.exports = {
         type: Sequelize.UUID,
         allowNull: false,
         references: { model: "user", key: "uuid" },
+        onUpdate: "CASCADE",
+        onDelete: "CASCADE",
+      },
+
+      content_id: {
+        type: Sequelize.INTEGER,
+        allowNull: false,
+        references: { model: "content", key: "content_id" },
         onUpdate: "CASCADE",
         onDelete: "CASCADE",
       },
@@ -62,12 +76,14 @@ module.exports = {
     // Optional helpful indexes
     await queryInterface.addIndex("orders", ["user_id"]);
     await queryInterface.addIndex("orders", ["content_id"]);
+    await queryInterface.addIndex("orders", ["playlist_id"]);
     await queryInterface.addIndex("orders", ["status"]);
   },
 
   async down(queryInterface, Sequelize) {
     await queryInterface.removeIndex("orders", ["status"]).catch(() => {});
     await queryInterface.removeIndex("orders", ["content_id"]).catch(() => {});
+    await queryInterface.removeIndex("orders", ["playlist_id"]).catch(() => {});
     await queryInterface.removeIndex("orders", ["user_id"]).catch(() => {});
     await queryInterface.dropTable("orders");
 

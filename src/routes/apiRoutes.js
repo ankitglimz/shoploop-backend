@@ -276,10 +276,5 @@ router.post(
   auth.authMiddleware,
   orderController.createRazorpayOrder
 );
-// router.post(
-//   "/order/verify-payment",
-//   auth.authMiddleware,
-//   orderController.verifyPayment
-// );
 
 module.exports = router;

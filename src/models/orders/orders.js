@@ -44,6 +44,16 @@ const Orders = sequelize.define(
       onUpdate: "CASCADE",
       onDelete: "CASCADE",
     },
+    content_id: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      references: {
+        model: "content",
+        key: "content_id",
+      },
+      onUpdate: "CASCADE",
+      onDelete: "CASCADE",
+    },
     status: {
       type: DataTypes.ENUM(
         "initiated",

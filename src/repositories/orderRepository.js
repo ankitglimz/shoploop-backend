@@ -12,6 +12,7 @@ exports.createOrder = async (user_id, uuid, content_id, amount, currency) => {
         user_id,
         uuid,
         content_id,
+        playlist_id,
         status: "initiated",
       },
       { transaction: t }
