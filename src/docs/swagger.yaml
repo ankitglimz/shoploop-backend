@@ -1587,47 +1587,47 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/ErrorResponse' }
 
-  /api/order/verify-payment:
-    post:
-      tags: [Payments]
-      summary: Verify payment signature and activate subscription
-      description: |
-        Verifies Razorpay HMAC signature. On success:
-        - marks `public.orders.status = completed`
-        - creates a row in `public.user_subscription` for the purchased content.
-      security:
-        - AuthTokenHeader: []
-          UuidHeader: []
-      parameters:
-        - $ref: '#/components/parameters/AuthToken'
-        - $ref: '#/components/parameters/Uuid'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/VerifyPaymentRequest'
-            examples:
-              default:
-                value:
-                  razorpay_order_id: order_Nr9Yk9mC1a2b3c
-                  razorpay_payment_id: pay_Nr9aBcD1Ef2g3h
-                  razorpay_signature: 8b36e2f8b9f0c7d2d7e8a3...
-                  order_id: 45
-                  content_id: 123
-      responses:
-        '200':
-          description: Verified & subscription activated
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/SuccessMessage' }
-        '400':
-          description: Invalid signature / bad request
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/ErrorResponse' }
-        '500':
-          description: Server error
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/ErrorResponse' }
+  # /api/order/verify-payment:
+  #   post:
+  #     tags: [Payments]
+  #     summary: Verify payment signature and activate subscription
+  #     description: |
+  #       Verifies Razorpay HMAC signature. On success:
+  #       - marks `public.orders.status = completed`
+  #       - creates a row in `public.user_subscription` for the purchased content.
+  #     security:
+  #       - AuthTokenHeader: []
+  #         UuidHeader: []
+  #     parameters:
+  #       - $ref: '#/components/parameters/AuthToken'
+  #       - $ref: '#/components/parameters/Uuid'
+  #     requestBody:
+  #       required: true
+  #       content:
+  #         application/json:
+  #           schema:
+  #             $ref: '#/components/schemas/VerifyPaymentRequest'
+  #           examples:
+  #             default:
+  #               value:
+  #                 razorpay_order_id: order_Nr9Yk9mC1a2b3c
+  #                 razorpay_payment_id: pay_Nr9aBcD1Ef2g3h
+  #                 razorpay_signature: 8b36e2f8b9f0c7d2d7e8a3...
+  #                 order_id: 45
+  #                 content_id: 123
+  #     responses:
+  #       '200':
+  #         description: Verified & subscription activated
+  #         content:
+  #           application/json:
+  #             schema: { $ref: '#/components/schemas/SuccessMessage' }
+  #       '400':
+  #         description: Invalid signature / bad request
+  #         content:
+  #           application/json:
+  #             schema: { $ref: '#/components/schemas/ErrorResponse' }
+  #       '500':
+  #         description: Server error
+  #         content:
+  #           application/json:
+  #             schema: { $ref: '#/components/schemas/ErrorResponse' }

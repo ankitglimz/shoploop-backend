@@ -55,7 +55,7 @@ exports.handle = async (req, res) => {
     if (type === "payment.captured" || type === "order.paid") {
       // Success → complete + grant access (idempotent)
       await safeUpdate({
-        status: "completed",
+        status: "successful",
         razorpay_payment_id,
       });
 
