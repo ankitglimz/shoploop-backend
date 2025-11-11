@@ -11,10 +11,12 @@ info:
     - Some request/response schemas are simplified based on controller behavior.
     - `auth_token` and `uuid` are required only on routes protected by the auth middleware.
 servers:
-  - url: http://api.glimznow.com
-    description: Production
+  # - url: http://api.glimznow.com
+  #   description: Production
   - url: http://localhost:3000
     description: Local dev
+  - url: http://api-dev.glimznow.com
+    description: Development
 components:
   securitySchemes:
     AuthTokenHeader:
