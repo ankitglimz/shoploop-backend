@@ -15,11 +15,7 @@ const port = process.env.PORT || 3000;
 // OR custom CORS for more security
 app.use(
   cors({
-    origin: [
-      "http://localhost:3000",
-      "https://www.glimznow.com/",
-      "http://localhost:3001",
-    ], // allowed origins
+    origin: ["http://localhost:3000", "https://www.glimznow.com/"], // allowed origins
     methods: ["GET", "POST", "PUT", "DELETE"], // allowed methods
     allowedHeaders: ["Content-Type", "auth_token", "uuid"], // headers you pass
     credentials: true, // if you need cookies
@@ -41,7 +37,7 @@ app.get("/api/health-check", (req, res) => {
   res.send({ message: "health-check" });
 });
 
-app.listen(3000, () => {
+app.listen(3001, () => {
   console.log(`App listening on port 3000 with HTTPS!`);
 });
 
