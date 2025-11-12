@@ -12,7 +12,7 @@ const userRepository = require("../repositories/userRepository");
 const { Sequelize, QueryTypes, Op } = require("sequelize");
 const fs = require("fs");
 const path = require("path");
-const { uploadLocalFileMultipart } = require("../utils/uploader");
+const { uploadLocalFileMultipart } = require("../utils/s3Upload");
 const fsPromises = require("fs/promises");
 
 const {
