@@ -1,3 +1,5 @@
+// src/utils/uploader.js
+const fs = require("fs");
 const {
   S3Client,
   CreateMultipartUploadCommand,
@@ -5,7 +7,6 @@ const {
   CompleteMultipartUploadCommand,
   AbortMultipartUploadCommand,
 } = require("@aws-sdk/client-s3");
-const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
 
 const s3 = new S3Client({
   region: process.env.AWS_REGION || "ap-south-1",
@@ -13,13 +14,11 @@ const s3 = new S3Client({
     accessKeyId: process.env.AWS_ACCESS_KEY,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
   },
-  // useAccelerateEndpoint: true, // enable if S3 Transfer Acceleration is turned on for the bucket
 });
 
 async function initMultipart({ bucket, key, contentType, metadata }) {
-  if (!bucket || !contentType || !metadata) {
-    throw new Error("bucket, filename, contentType required");
-  }
+  if (!bucket || !key || !contentType)
+    throw new Error("bucket, key, contentType required");
   const out = await s3.send(
     new CreateMultipartUploadCommand({
       Bucket: bucket,
@@ -30,54 +29,44 @@ async function initMultipart({ bucket, key, contentType, metadata }) {
         "content-id": String(metadata?.["content-id"] || ""),
         "owner-id": String(metadata?.["owner-id"] || ""),
       },
-      // ACL: "public-read", // optional
     })
   );
   return { uploadId: out.UploadId, key };
 }
 
-async function getPresignedPartUrl(
+async function uploadPartRange({
   bucket,
   key,
   uploadId,
   partNumber,
-  expiresIn = 600
-) {
-  if (!bucket || !key || !uploadId || !partNumber) {
-    throw new Error("bucket, key, uploadId, partNumber required");
-  }
-  const cmd = new UploadPartCommand({
-    Bucket: bucket,
-    Key: key,
-    UploadId: uploadId,
-    PartNumber: Number(partNumber),
-    ACL: "public-read",
+  localPath,
+  start,
+  end,
+}) {
+  // stream only the requested byte range
+  const stream = fs.createReadStream(localPath, {
+    start,
+    end, // inclusive
+    highWaterMark: 1024 * 1024, // 1MB internal buffer
   });
-  return getSignedUrl(s3, cmd, { expiresIn });
+
+  const out = await s3.send(
+    new UploadPartCommand({
+      Bucket: bucket,
+      Key: key,
+      UploadId: uploadId,
+      PartNumber: partNumber,
+      Body: stream,
+    })
+  );
+  // ETag returned in headers
+  return { ETag: out.ETag?.replaceAll('"', ""), PartNumber: partNumber };
 }
 
-async function completeMultipart(bucket, key, uploadId, parts) {
-  if (
-    !bucket ||
-    !key ||
-    !uploadId ||
-    !Array.isArray(parts) ||
-    parts.length === 0
-  ) {
-    throw new Error("bucket, key, uploadId, parts[] required");
-  }
-
-  // normalize + dedupe + sort
-  const normalizedMap = new Map();
-  for (const p of parts) {
-    const pn = Number(p.PartNumber);
-    const etag = String(p.ETag || "").replaceAll('"', "");
-    if (!pn || !etag) continue;
-    normalizedMap.set(pn, { ETag: etag, PartNumber: pn });
-  }
-  const sorted = Array.from(normalizedMap.values()).sort(
-    (a, b) => a.PartNumber - b.PartNumber
-  );
+async function completeMultipart({ bucket, key, uploadId, parts }) {
+  const sorted = parts
+    .filter((p) => p && p.PartNumber && p.ETag)
+    .sort((a, b) => a.PartNumber - b.PartNumber);
 
   const out = await s3.send(
     new CompleteMultipartUploadCommand({
@@ -88,14 +77,10 @@ async function completeMultipart(bucket, key, uploadId, parts) {
       ACL: "public-read",
     })
   );
-
-  return { bucket: out.Bucket, key: out.Key, location: out.Location };
+  return { bucket: bucket, key: key, location: out.Location };
 }
 
 async function abortMultipart({ bucket, key, uploadId }) {
-  if (!bucket || !key || !uploadId) {
-    throw new Error("bucket, key, uploadId required");
-  }
   await s3.send(
     new AbortMultipartUploadCommand({
       Bucket: bucket,
@@ -106,9 +91,88 @@ async function abortMultipart({ bucket, key, uploadId }) {
   return { ok: true };
 }
 
+/**
+ * Server-side multipart upload from a LOCAL FILE (constant memory).
+ * - Streams byte ranges per part (no Buffer in RAM)
+ * - Limits concurrency for low-RAM instances
+ */
+async function uploadLocalFileMultipart({
+  bucket,
+  key,
+  localPath,
+  contentType,
+  metadata, // { "content-id": ..., "owner-id": ... }
+  partSize = 5 * 1024 * 1024, // 5MB
+  concurrency = 2, // keep 1–2 on small EC2
+}) {
+  if (!bucket || !key || !localPath || !contentType) {
+    throw new Error("bucket, key, localPath, contentType required");
+  }
+
+  const stat = fs.statSync(localPath);
+  const totalBytes = stat.size;
+  const totalParts = Math.max(1, Math.ceil(totalBytes / partSize));
+
+  const { uploadId } = await initMultipart({
+    bucket,
+    key,
+    contentType,
+    metadata,
+  });
+
+  let next = 1;
+  const results = [];
+  const workers = Array.from(
+    { length: Math.min(concurrency, totalParts) },
+    async () => {
+      while (true) {
+        const pn = next++;
+        if (pn > totalParts) break;
+
+        const start = (pn - 1) * partSize;
+        const end = Math.min(start + partSize, totalBytes) - 1; // inclusive
+
+        let attempt = 0,
+          done = false;
+        while (!done && attempt < 3) {
+          attempt++;
+          try {
+            const r = await uploadPartRange({
+              bucket,
+              key,
+              uploadId,
+              partNumber: pn,
+              localPath,
+              start,
+              end,
+            });
+            results[pn - 1] = r;
+            done = true;
+          } catch (err) {
+            if (attempt >= 3) {
+              // abort the whole upload if a part repeatedly fails
+              try {
+                await abortMultipart({ bucket, key, uploadId });
+              } catch {}
+              throw err;
+            }
+            await new Promise((r) => setTimeout(r, 1000 * attempt));
+          }
+        }
+      }
+    }
+  );
+
+  await Promise.all(workers);
+  return completeMultipart({ bucket, key, uploadId, parts: results });
+}
+
 module.exports = {
+  // low-level helpers (kept exported if you still need them)
   initMultipart,
-  getPresignedPartUrl,
+  uploadPartRange,
   completeMultipart,
   abortMultipart,
+  // high-level
+  uploadLocalFileMultipart,
 };

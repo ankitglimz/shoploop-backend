@@ -12,6 +12,9 @@ const userRepository = require("../repositories/userRepository");
 const { Sequelize, QueryTypes, Op } = require("sequelize");
 const fs = require("fs");
 const path = require("path");
+const { uploadLocalFileMultipart } = require("../utils/uploader");
+const fsPromises = require("fs/promises");
+
 const {
   upload,
   publicS3Url,
@@ -30,6 +33,12 @@ function pickExtension(mimetype, originalName) {
   if (mimetype === "image/webp") return ".webp";
   if (mimetype === "image/jpeg" || mimetype === "image/jpg") return ".jpg";
   return ".jpg";
+}
+
+async function cleanupTempFiles(...files) {
+  for (const f of files.filter(Boolean)) {
+    if (f.path) await fsPromises.unlink(f.path).catch(() => {});
+  }
 }
 
 class creatorRepository {
@@ -412,32 +421,70 @@ class creatorRepository {
             teaserKey = `teaser/${uuid}/Playlist/${contentData.playlist_id}/${timestamp}${teaserExt}`;
           }
 
-          await upload({
+          // await upload({
+          //   bucket: process.env.AWS_S3_BUCKET,
+          //   key: videoKey,
+          //   body: videoFile.buffer,
+          //   contentType: videoFile.mimetype,
+          //   contentId: content.content_id,
+          //   uuid: uuid,
+          // });
+          await uploadLocalFileMultipart({
             bucket: process.env.AWS_S3_BUCKET,
             key: videoKey,
-            body: videoFile.buffer,
+            localPath: videoFile.path, // ⬅️ from multer.diskStorage
             contentType: videoFile.mimetype,
-            contentId: content.content_id,
-            uuid: uuid,
+            metadata: {
+              "content-id": String(content.content_id),
+              "owner-id": uuid,
+            },
+            partSize: 5 * 1024 * 1024,
+            concurrency: 1, // or 2 on bigger instances
           });
 
-          await upload({
+          // await upload({
+          //   bucket: process.env.AWS_S3_BUCKET,
+          //   key: thumbnailKey,
+          //   body: thumbnailFile.buffer,
+          //   contentType: thumbnailFile.mimetype,
+          //   contentId: content.content_id,
+          //   uuid: uuid,
+          // });
+
+          await uploadLocalFileMultipart({
             bucket: process.env.AWS_S3_BUCKET,
             key: thumbnailKey,
-            body: thumbnailFile.buffer,
+            localPath: thumbnailFile.path,
             contentType: thumbnailFile.mimetype,
-            contentId: content.content_id,
-            uuid: uuid,
+            metadata: {
+              "content-id": String(content.content_id),
+              "owner-id": uuid,
+            },
+            partSize: 5 * 1024 * 1024,
+            concurrency: 1,
           });
 
           if (teaserFile && teaserKey) {
-            await upload({
+            // await upload({
+            //   bucket: process.env.AWS_S3_BUCKET,
+            //   key: teaserKey,
+            //   body: teaserFile.buffer,
+            //   contentType: teaserFile.mimetype,
+            //   contentId: content.content_id,
+            //   uuid: uuid,
+            // });
+
+            await uploadLocalFileMultipart({
               bucket: process.env.AWS_S3_BUCKET,
               key: teaserKey,
-              body: teaserFile.buffer,
+              localPath: teaserFile.path,
               contentType: teaserFile.mimetype,
-              contentId: content.content_id,
-              uuid: uuid,
+              metadata: {
+                "content-id": String(content.content_id),
+                "owner-id": uuid,
+              },
+              partSize: 5 * 1024 * 1024,
+              concurrency: 1,
             });
           }
         } else {
@@ -482,32 +529,71 @@ class creatorRepository {
             teaserKey = `teaser/${uuid}/Playlist/${addToPlaylist.playlist_id}/${timestamp}${teaserExt}`;
           }
 
-          await upload({
+          // await upload({
+          //   bucket: process.env.AWS_S3_BUCKET,
+          //   key: videoKey,
+          //   body: videoFile.buffer,
+          //   contentType: videoFile.mimetype,
+          //   contentId: content.content_id,
+          //   uuid: uuid,
+          // });
+
+          // await upload({
+          //   bucket: process.env.AWS_S3_BUCKET,
+          //   key: thumbnailKey,
+          //   body: thumbnailFile.buffer,
+          //   contentType: thumbnailFile.mimetype,
+          //   contentId: content.content_id,
+          //   uuid: uuid,
+          // });
+
+          await uploadLocalFileMultipart({
             bucket: process.env.AWS_S3_BUCKET,
             key: videoKey,
-            body: videoFile.buffer,
+            localPath: videoFile.path, // ⬅️ from multer.diskStorage
             contentType: videoFile.mimetype,
-            contentId: content.content_id,
-            uuid: uuid,
+            metadata: {
+              "content-id": String(content.content_id),
+              "owner-id": uuid,
+            },
+            partSize: 5 * 1024 * 1024,
+            concurrency: 1, // or 2 on bigger instances
           });
 
-          await upload({
+          await uploadLocalFileMultipart({
             bucket: process.env.AWS_S3_BUCKET,
             key: thumbnailKey,
-            body: thumbnailFile.buffer,
+            localPath: thumbnailFile.path,
             contentType: thumbnailFile.mimetype,
-            contentId: content.content_id,
-            uuid: uuid,
+            metadata: {
+              "content-id": String(content.content_id),
+              "owner-id": uuid,
+            },
+            partSize: 5 * 1024 * 1024,
+            concurrency: 1,
           });
 
           if (teaserFile && teaserKey) {
-            await upload({
+            // await upload({
+            //   bucket: process.env.AWS_S3_BUCKET,
+            //   key: teaserKey,
+            //   body: teaserFile.buffer,
+            //   contentType: teaserFile.mimetype,
+            //   contentId: content.content_id,
+            //   uuid: uuid,
+            // });
+
+            await uploadLocalFileMultipart({
               bucket: process.env.AWS_S3_BUCKET,
               key: teaserKey,
-              body: teaserFile.buffer,
+              localPath: teaserFile.path,
               contentType: teaserFile.mimetype,
-              contentId: content.content_id,
-              uuid: uuid,
+              metadata: {
+                "content-id": String(content.content_id),
+                "owner-id": uuid,
+              },
+              partSize: 5 * 1024 * 1024,
+              concurrency: 1,
             });
           }
 
@@ -552,32 +638,71 @@ class creatorRepository {
         { transaction: t }
       );
 
-      await upload({
+      // await upload({
+      //   bucket: process.env.AWS_S3_BUCKET,
+      //   key: videoKey,
+      //   body: videoFile.buffer,
+      //   contentType: videoFile.mimetype,
+      //   contentId: content.content_id,
+      //   uuid: uuid,
+      // });
+
+      // await upload({
+      //   bucket: process.env.AWS_S3_BUCKET,
+      //   key: thumbnailKey,
+      //   body: thumbnailFile.buffer,
+      //   contentType: thumbnailFile.mimetype,
+      //   contentId: content.content_id,
+      //   uuid: uuid,
+      // });
+
+      await uploadLocalFileMultipart({
         bucket: process.env.AWS_S3_BUCKET,
         key: videoKey,
-        body: videoFile.buffer,
+        localPath: videoFile.path, // ⬅️ from multer.diskStorage
         contentType: videoFile.mimetype,
-        contentId: content.content_id,
-        uuid: uuid,
+        metadata: {
+          "content-id": String(content.content_id),
+          "owner-id": uuid,
+        },
+        partSize: 5 * 1024 * 1024,
+        concurrency: 1, // or 2 on bigger instances
       });
 
-      await upload({
+      await uploadLocalFileMultipart({
         bucket: process.env.AWS_S3_BUCKET,
         key: thumbnailKey,
-        body: thumbnailFile.buffer,
+        localPath: thumbnailFile.path,
         contentType: thumbnailFile.mimetype,
-        contentId: content.content_id,
-        uuid: uuid,
+        metadata: {
+          "content-id": String(content.content_id),
+          "owner-id": uuid,
+        },
+        partSize: 5 * 1024 * 1024,
+        concurrency: 1,
       });
 
       if (teaserFile && teaserKey) {
-        await upload({
+        // await upload({
+        //   bucket: process.env.AWS_S3_BUCKET,
+        //   key: teaserKey,
+        //   body: teaserFile.buffer,
+        //   contentType: teaserFile.mimetype,
+        //   contentId: content.content_id,
+        //   uuid: uuid,
+        // });
+
+        await uploadLocalFileMultipart({
           bucket: process.env.AWS_S3_BUCKET,
           key: teaserKey,
-          body: teaserFile.buffer,
+          localPath: teaserFile.path,
           contentType: teaserFile.mimetype,
-          contentId: content.content_id,
-          uuid: uuid,
+          metadata: {
+            "content-id": String(content.content_id),
+            "owner-id": uuid,
+          },
+          partSize: 5 * 1024 * 1024,
+          concurrency: 1,
         });
       }
 
@@ -635,12 +760,14 @@ class creatorRepository {
       }
 
       const updateContent = await this.getContentById(content.content_id);
+      await cleanupTempFiles(videoFile, thumbnailFile, teaserFile);
       return {
         ok: true,
         data: updateContent.data,
       };
     } catch (error) {
       await t.rollback();
+      await cleanupTempFiles(videoFile, thumbnailFile, teaserFile);
       console.error("Error uploading content:", error);
       return {
         ok: false,
