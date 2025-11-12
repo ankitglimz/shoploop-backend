@@ -2,7 +2,7 @@ require("dotenv").config();
 // require("dotenv").config({ path: "../.env" });
 
 // Determine the environment (default is 'development')
-const env = process.env.NODE_ENV || "development";
+const env = process.env.NODE_ENV;
 
 // Database configuration
 const config = {

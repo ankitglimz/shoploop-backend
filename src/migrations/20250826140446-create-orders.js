@@ -54,7 +54,9 @@ module.exports = {
           "pending",
           "processing",
           "successful",
-          "cancelled"
+          "cancelled",
+          "failed",
+          "refunded"
         ),
         allowNull: false,
         defaultValue: "initiated",
