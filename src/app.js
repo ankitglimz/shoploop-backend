@@ -16,7 +16,11 @@ const port = process.env.PORT || 3000;
 // OR custom CORS for more security
 app.use(
   cors({
-    origin: ["http://localhost:3000", "https://www.glimznow.com/"], // allowed origins
+    origin: [
+      "http://localhost:3000",
+      "https://www.glimznow.com/",
+      "http://api-dev.glimznow.com",
+    ], // allowed origins
     methods: ["GET", "POST", "PUT", "DELETE"], // allowed methods
     allowedHeaders: ["Content-Type", "auth_token", "uuid"], // headers you pass
     credentials: true, // if you need cookies
