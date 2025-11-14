@@ -288,6 +288,7 @@ class creatorRepository {
         ok: true,
         data: {
           total_watch_hours: totalWatchHours / 3600, // convert to hours
+          total_watch_hours_in_seconds: totalWatchHours,
           individual_content_hours: individualContentHours.map((content) => ({
             ...content,
             total_watch_hours:
