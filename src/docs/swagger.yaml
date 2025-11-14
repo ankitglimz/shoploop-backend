@@ -1920,8 +1920,7 @@ paths:
   /api/user/save-count/{contentId}:
     get:
       summary: Get save count for a content
-      tags:
-        - User
+      tags: [Content Interaction]
       parameters:
         - name: contentId
           in: path
