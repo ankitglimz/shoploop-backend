@@ -984,18 +984,13 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiResponse" }
-  /api/creator/watch-hours/{creatorId}:
+  /api/creator/watch-hours:
     get:
-      summary: Get total watch hours for a creator
+      summary: Get total watch hours for a creator in last 30 days
       tags: [Creator]
       security:
         - AuthTokenHeader: []
           UUIDHeader: []
-      parameters:
-        - in: path
-          name: creatorId
-          required: true
-          schema: { type: integer }
       responses:
         "200":
           description: Watch hours
@@ -1731,88 +1726,3 @@ paths:
                 properties:
                   status: { type: boolean, example: false }
                   error: { type: string, example: "Razorpay error: Invalid key" }
-  
-  /api/creator/watch-hours:
-    get:
-      tags:
-        - Creator
-      summary: Get creator watch hours (last 30 days)
-      description: |
-        Returns the total watch hours for the authenticated creator in the last 30 days.
-
-        The `uuid` in the header is used to look up the creator record, and then
-        watch hours are calculated from the `watch_history` table.
-      security:
-        - AuthTokenHeader: []
-          UUIDHeader: []
-
-      responses:
-        '200':
-          description: Watch hours fetched successfully
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SuccessWatchHoursResponse'
-        '401':
-          description: Unauthorized (missing or invalid auth_token/uuid)
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '404':
-          description: Creator not found or no watch history
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
-          description: Internal server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-
-  # /api/order/verify-payment:
-  #   post:
-  #     tags: [Payments]
-  #     summary: Verify payment signature and activate subscription
-  #     description: |
-  #       Verifies Razorpay HMAC signature. On success:
-  #       - marks `public.orders.status = completed`
-  #       - creates a row in `public.user_subscription` for the purchased content.
-  #     security:
-  #       - AuthTokenHeader: []
-  #         UuidHeader: []
-  #     parameters:
-  #       - $ref: '#/components/parameters/AuthToken'
-  #       - $ref: '#/components/parameters/Uuid'
-  #     requestBody:
-  #       required: true
-  #       content:
-  #         application/json:
-  #           schema:
-  #             $ref: '#/components/schemas/VerifyPaymentRequest'
-  #           examples:
-  #             default:
-  #               value:
-  #                 razorpay_order_id: order_Nr9Yk9mC1a2b3c
-  #                 razorpay_payment_id: pay_Nr9aBcD1Ef2g3h
-  #                 razorpay_signature: 8b36e2f8b9f0c7d2d7e8a3...
-  #                 order_id: 45
-  #                 content_id: 123
-  #     responses:
-  #       '200':
-  #         description: Verified & subscription activated
-  #         content:
-  #           application/json:
-  #             schema: { $ref: '#/components/schemas/SuccessMessage' }
-  #       '400':
-  #         description: Invalid signature / bad request
-  #         content:
-  #           application/json:
-  #             schema: { $ref: '#/components/schemas/ErrorResponse' }
-  #       '500':
-  #         description: Server error
-  #         content:
-  #           application/json:
-  #             schema: { $ref: '#/components/schemas/ErrorResponse' }
