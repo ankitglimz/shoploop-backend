@@ -2,10 +2,12 @@
 
 const fs = require("fs");
 const path = require("path");
-const supabase = require("../config/supabase"); // your Sequelize instance/module
+const sequelize = require("../models/index");
+// const seq = require("../config/supabase"); // your Sequelize instance/module
 const Creators = require("../models/creator/creators"); // your creator model
 const Content = require("../models/content/content"); // your content model
 const esClient = require("../config/elasticsearch"); // your ES client
+const { Op } = require("sequelize");
 
 // file to persist last sync times
 const STATE_FILE = path.join(__dirname, "lastSyncState.json");
@@ -29,7 +31,7 @@ async function syncCreators() {
   console.log(`Syncing creators updated after ${lastAt}`);
   const rows = await Creators.findAll({
     where: {
-      updated_at: { [db.Op.gt]: lastAt },
+      updated_at: { [Op.gt]: lastAt },
     },
   });
   if (rows.length === 0) {
@@ -66,7 +68,7 @@ async function syncContents() {
   console.log(`Syncing contents updated after ${lastAt}`);
   const rows = await Content.findAll({
     where: {
-      updated_at: { [db.Op.gt]: lastAt },
+      updated_at: { [Op.gt]: lastAt },
     },
   });
   if (rows.length === 0) {
