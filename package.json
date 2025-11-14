@@ -16,6 +16,7 @@
     "@aws-sdk/lib-storage": "^3.908.0",
     "@aws-sdk/s3-request-presigner": "^3.901.0",
     "@elastic/elasticsearch": "^9.2.0",
+    "@supabase/supabase-js": "^2.81.1",
     "axios": "^1.11.0",
     "body-parser": "^2.2.0",
     "cors": "^2.8.5",
