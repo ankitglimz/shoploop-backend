@@ -318,7 +318,10 @@ class userRepository {
               'creator_username',      cr.username,
               'creator_first_name',    cr.first_name,
               'creator_last_name',     cr.last_name,
-              'creator_profile_image', cr.profile_image
+              'creator_profile_image', cr.profile_image,
+              'likes_count',          c.likes_count,
+              'comment_count',        c.comment_count,
+              'views_count',          c.views_count
             )
           ELSE NULL
         END AS item
