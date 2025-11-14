@@ -944,21 +944,19 @@ exports.removeContentsFromWishlist = async (req, res) => {
 
 exports.getContentSaveCount = async (req, res) => {
   try {
-    const { content_id } = req.params;
-    if (!content_id) {
+    const { contentId } = req.params;
+    if (!contentId) {
       return res.status(400).json({
         status: false,
         code: 400,
         message: "Content ID is required",
       });
     }
-    const saveCount = await userRepository.getSaveCount(content_id);
+    const saveCount = await userRepository.getSaveCount(contentId);
     return res.status(200).json({
       status: true,
       code: 200,
-      data: {
-        save_count: saveCount,
-      },
+      save_count: saveCount,
       message: "Save count retrieved successfully",
     });
   } catch (error) {
