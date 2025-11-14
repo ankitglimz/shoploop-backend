@@ -116,15 +116,10 @@ router.get(
   userController.getContentComments
 );
 
-router.get(
-  "/user/content/:content_id/likes",
-  auth.authMiddleware,
-  userController.getContentLikes
-);
+router.get("/user/content/:content_id/likes", userController.getContentLikes);
 
 router.get(
   "/user-interactions/content/:content_id",
-  auth.authMiddleware,
   userController.getUserContentInteractions
 );
 
@@ -310,4 +305,5 @@ router.post(
   orderController.createRazorpayOrder
 );
 
+router.get("/user/save-count/:contentId", userController.getContentSaveCount);
 module.exports = router;

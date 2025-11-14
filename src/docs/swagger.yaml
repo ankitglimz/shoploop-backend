@@ -886,9 +886,6 @@ paths:
     get:
       summary: Get like count and whether the current user has liked it
       tags: [Content Interaction]
-      security:
-        - AuthTokenHeader: []
-          UUIDHeader: []
       parameters:
         - in: path
           name: content_id
@@ -1465,9 +1462,6 @@ paths:
     get:
       summary: Get like count, like status, and wishlist status for a content item
       tags: [Content Interaction]
-      security:
-        - AuthTokenHeader: []
-          UUIDHeader: []
       parameters:
         - in: path
           name: content_id
@@ -1922,3 +1916,72 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+
+  /api/user/save-count/{contentId}:
+    get:
+      summary: Get save count for a content
+      tags:
+        - User
+      parameters:
+        - name: contentId
+          in: path
+          description: The ID of the content for which save count is requested
+          required: true
+          schema:
+            type: integer
+            example: 123
+      responses:
+        '200':
+          description: Save count retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: boolean
+                    example: true
+                  code:
+                    type: integer
+                    example: 200
+                  data:
+                    type: object
+                    properties:
+                      save_count:
+                        type: integer
+                        example: 15
+                  message:
+                    type: string
+                    example: "Save count retrieved successfully"
+        '400':
+          description: Content ID is required
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: boolean
+                    example: false
+                  code:
+                    type: integer
+                    example: 400
+                  message:
+                    type: string
+                    example: "Content ID is required"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: boolean
+                    example: false
+                  code:
+                    type: integer
+                    example: 500
+                  message:
+                    type: string
+                    example: "Failed to get save count"

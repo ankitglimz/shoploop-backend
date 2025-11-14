@@ -1019,6 +1019,21 @@ class userRepository {
       };
     }
   }
+
+  async getSaveCount(content_id) {
+    try {
+      const count = await WishlistDetails.count({
+        where: {
+          content_id,
+          is_deleted: 0,
+        },
+      });
+      return count;
+    } catch (error) {
+      console.error("Error in getSaveCount:", error);
+      throw new Error("Failed to get save count");
+    }
+  }
 }
 
 module.exports = new userRepository();
