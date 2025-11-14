@@ -9,6 +9,8 @@ const apiRoutes = require("./routes/apiRoutes");
 const swaggerRoutes = require("./routes/swaggerRoutes");
 const ordersWebhook = require("./controllers/orderWebhook");
 const { startNotificationScheduler } = require("./utils/notificationScheduler");
+const cron = require("node-cron");
+const runSync = require("./cron/esSyncJob");
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -42,6 +44,26 @@ app.get("/api/health-check", (req, res) => {
   res.send({ message: "health-check" });
 });
 
+// === Scheduler setup ===
+let isSyncRunning = false;
+
+cron.schedule("*/15 * * * *", async () => {
+  if (isSyncRunning) {
+    console.warn("Sync job still running – skipping this round.");
+    return;
+  }
+  isSyncRunning = true;
+  console.log(new Date().toISOString(), "Starting sync job");
+  try {
+    await runSync();
+    console.log(new Date().toISOString(), "Sync job completed");
+  } catch (err) {
+    console.error(new Date().toISOString(), "Sync job error:", err);
+    // optionally: send alert
+  } finally {
+    isSyncRunning = false;
+  }
+});
 startNotificationScheduler();
 app.listen(3000, () => {
   console.log(`App listening on port 3000 with HTTPS!`);
