@@ -1745,19 +1745,7 @@ paths:
       security:
         - AuthTokenHeader: []
           UUIDHeader: []
-      parameters:
-        - name: auth_token
-          in: header
-          required: true
-          description: JWT from OTP verification
-          schema:
-            type: string
-        - name: uuid
-          in: header
-          required: true
-          description: UUID of the authenticated user (mapped to creator)
-          schema:
-            type: string
+
       responses:
         '200':
           description: Watch hours fetched successfully

@@ -268,7 +268,7 @@ class creatorRepository {
           SUM(wh.duration_watched) AS total_watch_hours_in_seconds
         FROM content c
         JOIN watch_history wh ON c.content_id = wh.content_id
-        WHERE c.creator_id = :creatorId AND c.is_deleted = 0
+        WHERE c.creator_id = :creatorId AND c.is_deleted = 0 AND last_watched_at >= NOW() - INTERVAL '30 days'
         GROUP BY c.content_id, c.title
         ORDER BY total_watch_hours_in_seconds DESC;
       `;
@@ -1762,36 +1762,6 @@ class creatorRepository {
         ok: false,
         code: 500,
         message: "Failed to remove contents from playlist",
-        error: error.message,
-      };
-    }
-  }
-
-  async getWatchHours(creator_id) {
-    query = `SELECT
-  creator_id,
-  SUM(duration_watched) / 3600.0 AS watch_hours_last_30_days
-FROM public.watch_history
-WHERE last_watched_at >= NOW() - INTERVAL '30 days' and creator_id=:creator_id
-GROUP BY creator_id
-ORDER BY watch_hours_last_30_days DESC;`;
-    try {
-      const results = await sequelize.query(query, {
-        replacements: {
-          creator_id,
-        },
-        type: sequelize.QueryTypes.SELECT,
-      });
-      return {
-        ok: true,
-        data: results,
-      };
-    } catch (error) {
-      console.error("Error getting watch hours:", error);
-      return {
-        ok: false,
-        code: 500,
-        message: "Failed to fetch watch hours",
         error: error.message,
       };
     }

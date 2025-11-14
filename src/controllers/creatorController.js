@@ -190,9 +190,10 @@ exports.deleteCreator = async (req, res) => {
 
 exports.getCreatorWatchHours = async (req, res) => {
   try {
-    const { creatorId } = req.params;
+    const uuid = req.headers["uuid"];
+    const { creator_id } = await creatorRepository.getCreatorDetail(uuid);
 
-    if (!creatorId) {
+    if (!creator_id) {
       return res.status(400).json({
         status: false,
         code: 400,
@@ -200,7 +201,7 @@ exports.getCreatorWatchHours = async (req, res) => {
       });
     }
 
-    const result = await creatorRepository.getCreatorWatchHours(creatorId);
+    const result = await creatorRepository.getCreatorWatchHours(creator_id);
 
     if (!result.ok) {
       return res.status(result.code || 500).json({
@@ -772,31 +773,4 @@ exports.deletePlaylistContent = async (req, res) => {
   }
 };
 
-exports.getWatchHours = async (req, res) => {
-  try {
-    const uuid = req.headers["uuid"];
-    const { creator_id } = await creatorRepository.getCreatorDetail(uuid);
-    const result = await creatorRepository.getWatchHours(creator_id);
-    if (!result.ok) {
-      return res.status(result.code || 500).json({
-        status: false,
-        message: result.message || "Failed to fetch watch hours",
-        error: result.error,
-      });
-    }
-    return res.json({
-      status: true,
-      message: "Watch hours fetched successfully",
-      data: result.data,
-    });
-  } catch (error) {
-    logger.logError("Error fetching watch hours:", error);
-    return res.status(500).json({
-      status: false,
-      code: 500,
-      message: "Internal server error",
-      error: error.message,
-    });
-  }
-};
 module.exports = exports;

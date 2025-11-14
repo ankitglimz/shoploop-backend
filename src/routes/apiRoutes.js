@@ -192,7 +192,7 @@ router.delete(
 );
 
 router.get(
-  "/creator/watch-hours/:creatorId",
+  "/creator/watch-hours",
   auth.authMiddleware,
   creatorController.getCreatorWatchHours
 );
@@ -215,12 +215,6 @@ router.get(
   "/user/watch-history",
   auth.authMiddleware,
   userController.getUserWatchHistory
-);
-
-router.get(
-  "/creator/watch-hours",
-  auth.authMiddleware,
-  creatorController.getWatchHours
 );
 
 router.get(
