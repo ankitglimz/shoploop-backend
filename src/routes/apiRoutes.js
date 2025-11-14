@@ -218,6 +218,12 @@ router.get(
 );
 
 router.get(
+  "/creator/watch-hours",
+  auth.authMiddleware,
+  creatorController.getWatchHours
+);
+
+router.get(
   "/user/continue-watching",
   auth.authMiddleware,
   userController.getContinueWatching

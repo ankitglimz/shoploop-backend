@@ -24,6 +24,16 @@ module.exports = {
         onUpdate: "CASCADE",
         onDelete: "CASCADE",
       },
+      creator_id: {
+        type: Sequelize.INTEGER,
+        allowNull: false,
+        references: {
+          model: "creator",
+          key: "creator_id",
+        },
+        onUpdate: "CASCADE",
+        onDelete: "CASCADE",
+      },
       content_id: {
         type: Sequelize.INTEGER,
         allowNull: false,

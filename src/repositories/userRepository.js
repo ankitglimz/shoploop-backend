@@ -10,6 +10,7 @@ const WishlistDetails = require("../models/wishlists/wishlist_details");
 const Like = require("../models/likes/like");
 const Comment = require("../models/comments/comment");
 const Content = require("../models/content/content");
+const creatorRepository = require("./creatorRepository");
 const WatchHistory = require("../models/watchHistory/watchHistory")(
   sequelize,
   DataTypes
@@ -851,11 +852,15 @@ class userRepository {
   async updateWatchHistory(userId, contentId, durationWatched, totalDuration) {
     console.log(userId, contentId, durationWatched, totalDuration);
     console.log(typeof WatchHistory.findOne);
+    const creator_id = await creatorRepository.getCreatorIdUsingContentId(
+      contentId
+    );
 
     const [watchHistory, created] = await WatchHistory.findOrCreate({
       where: {
         user_id: userId,
         content_id: contentId,
+        creator_id: creator_id,
       },
       defaults: {
         duration_watched: durationWatched,

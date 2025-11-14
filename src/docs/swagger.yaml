@@ -464,6 +464,51 @@ components:
           type: string
           example: signature_mismatch
 
+    WatchHoursData:
+      type: object
+      properties:
+        watch_hours_last_30_days:
+          type: number
+          format: float
+          description: Total watch hours for this creator in the last 30 days
+      required:
+        - watch_hours_last_30_days
+
+    SuccessWatchHoursResponse:
+      type: object
+      properties:
+        status:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: Watch hours fetched successfully
+        data:
+          $ref: '#/components/schemas/WatchHoursData'
+      required:
+        - status
+        - message
+        - data
+
+    ErrorResponse:
+      type: object
+      properties:
+        status:
+          type: boolean
+          example: false
+        code:
+          type: integer
+          example: 500
+        message:
+          type: string
+          example: Internal server error
+        error:
+          type: string
+          example: Detailed error message
+      required:
+        - status
+        - message
+
 paths:
   /api/check-auth:
     get:
@@ -1686,6 +1731,58 @@ paths:
                 properties:
                   status: { type: boolean, example: false }
                   error: { type: string, example: "Razorpay error: Invalid key" }
+  
+  /api/creator/watch-hours:
+    get:
+      tags:
+        - Creator
+      summary: Get creator watch hours (last 30 days)
+      description: |
+        Returns the total watch hours for the authenticated creator in the last 30 days.
+
+        The `uuid` in the header is used to look up the creator record, and then
+        watch hours are calculated from the `watch_history` table.
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      parameters:
+        - name: auth_token
+          in: header
+          required: true
+          description: JWT from OTP verification
+          schema:
+            type: string
+        - name: uuid
+          in: header
+          required: true
+          description: UUID of the authenticated user (mapped to creator)
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Watch hours fetched successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessWatchHoursResponse'
+        '401':
+          description: Unauthorized (missing or invalid auth_token/uuid)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Creator not found or no watch history
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 
   # /api/order/verify-payment:
   #   post:

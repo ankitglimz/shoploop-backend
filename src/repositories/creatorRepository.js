@@ -121,6 +121,20 @@ class creatorRepository {
     }
   }
 
+  async getCreatorIdUsingContentId(contentId) {
+    try {
+      const result = await Content.findOne({
+        where: {
+          content_id: contentId,
+          is_deleted: 0,
+        },
+        attributes: ["creator_id"],
+      });
+      return result;
+    } catch (error) {
+      console.log(error);
+    }
+  }
   async getCreatorDetail(uuid) {
     try {
       const result = await Creators.findOne({
@@ -1748,6 +1762,36 @@ class creatorRepository {
         ok: false,
         code: 500,
         message: "Failed to remove contents from playlist",
+        error: error.message,
+      };
+    }
+  }
+
+  async getWatchHours(creator_id) {
+    query = `SELECT
+  creator_id,
+  SUM(duration_watched) / 3600.0 AS watch_hours_last_30_days
+FROM public.watch_history
+WHERE last_watched_at >= NOW() - INTERVAL '30 days' and creator_id=:creator_id
+GROUP BY creator_id
+ORDER BY watch_hours_last_30_days DESC;`;
+    try {
+      const results = await sequelize.query(query, {
+        replacements: {
+          creator_id,
+        },
+        type: sequelize.QueryTypes.SELECT,
+      });
+      return {
+        ok: true,
+        data: results,
+      };
+    } catch (error) {
+      console.error("Error getting watch hours:", error);
+      return {
+        ok: false,
+        code: 500,
+        message: "Failed to fetch watch hours",
         error: error.message,
       };
     }

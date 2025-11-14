@@ -889,6 +889,7 @@ exports.getUserContentInteractions = async (req, res) => {
       uuid,
       content_id
     );
+
     // console.log("In Wishlist:", inWishlist);
     return res.status(200).json({
       status: true,
