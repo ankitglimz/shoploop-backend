@@ -942,7 +942,7 @@ exports.removeContentsFromWishlist = async (req, res) => {
   }
 };
 
-exports.getSaveCount = async (req, res) => {
+exports.getContentSaveCount = async (req, res) => {
   try {
     const { content_id } = req.params;
     if (!content_id) {
