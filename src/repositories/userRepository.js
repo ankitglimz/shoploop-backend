@@ -11,6 +11,7 @@ const Like = require("../models/likes/like");
 const Comment = require("../models/comments/comment");
 const Content = require("../models/content/content");
 const creatorRepository = require("./creatorRepository");
+const Share = require("../models/shares/share");
 const WatchHistory = require("../models/watchHistory/watchHistory")(
   sequelize,
   DataTypes
@@ -1032,6 +1033,44 @@ class userRepository {
     } catch (error) {
       console.error("Error in getSaveCount:", error);
       throw new Error("Failed to get save count");
+    }
+  }
+
+  async addShare(content_id, uuid) {
+    try {
+      const { user_id } = await this.findUserByUUID(uuid);
+      const result = await Share.create({
+        user_id,
+        uuid,
+        content_id,
+      });
+      return {
+        ok: true,
+        message: "Content share recorded successfully.",
+        data: result,
+      };
+    } catch (error) {
+      console.error("Error in addShare:", error);
+      return {
+        ok: false,
+        code: 500,
+        message: "Failed to record content share",
+        error: error.message,
+      };
+    }
+  }
+
+  async getShareCount(content_id) {
+    try {
+      const count = await Share.count({
+        where: {
+          content_id,
+        },
+      });
+      return count;
+    } catch (error) {
+      console.error("Error in getShareCount:", error);
+      throw new Error("Failed to get share count");
     }
   }
 }

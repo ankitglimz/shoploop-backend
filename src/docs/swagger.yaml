@@ -1984,3 +1984,141 @@ paths:
                   message:
                     type: string
                     example: "Failed to get save count"
+  
+  /api/user/share-count:
+    post:
+      summary: Increment share count for a content
+      tags: [Content Interaction]
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []       # assuming authMiddleware uses a bearer token
+      requestBody:
+        description: Payload containing content ID to increment share count
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - content_id
+              properties:
+                content_id:
+                  type: integer
+                  example: 123
+      responses:
+        '200':
+          description: Share count incremented successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: boolean
+                    example: true
+                  code:
+                    type: integer
+                    example: 200
+                  share_count:
+                    type: integer
+                    example: 42
+                  message:
+                    type: string
+                    example: "Share count incremented successfully"
+        '400':
+          description: Content ID is required
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: boolean
+                    example: false
+                  code:
+                    type: integer
+                    example: 400
+                  message:
+                    type: string
+                    example: "Content ID is required"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: boolean
+                    example: false
+                  code:
+                    type: integer
+                    example: 500
+                  message:
+                    type: string
+                    example: "Failed to increment share count"
+
+  /api/user/share-count/{contentId}:
+    get:
+      summary: Get share count for a content
+      tags: [Content Interaction]
+      parameters:
+        - name: contentId
+          in: path
+          description: The ID of the content for which share count is requested
+          required: true
+          schema:
+            type: integer
+            example: 123
+      responses:
+        '200':
+          description: Share count retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: boolean
+                    example: true
+                  code:
+                    type: integer
+                    example: 200
+                  share_count:
+                    type: integer
+                    example: 10
+                  message:
+                    type: string
+                    example: "Share count retrieved successfully"
+        '400':
+          description: Content ID is required
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: boolean
+                    example: false
+                  code:
+                    type: integer
+                    example: 400
+                  message:
+                    type: string
+                    example: "Content ID is required"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: boolean
+                    example: false
+                  code:
+                    type: integer
+                    example: 500
+                  message:
+                    type: string
+                    example: "Failed to get share count"

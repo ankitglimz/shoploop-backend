@@ -968,3 +968,59 @@ exports.getContentSaveCount = async (req, res) => {
     });
   }
 };
+
+exports.addShare = async (req, res) => {
+  try {
+    const uuid = req.headers["uuid"];
+    const { content_id } = req.body;
+    if (!content_id) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: "Content ID is required",
+      });
+    }
+    const newShareCount = await userRepository.addShare(content_id, uuid);
+    return res.status(200).json({
+      status: true,
+      code: 200,
+      share_count: newShareCount,
+      message: "Share count incremented successfully",
+    });
+  } catch (error) {
+    logger.logError("Error in incrementShareCount:", error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: "Failed to increment share count",
+    });
+  }
+};
+
+exports.getShareCount = async (req, res) => {
+  try {
+    const { contentId } = req.params;
+    console.log("Content ID in getShareCount:", contentId);
+    if (!contentId) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: "Content ID is required",
+      });
+    }
+    const shareCount = await userRepository.getShareCount(contentId);
+    return res.status(200).json({
+      status: true,
+      code: 200,
+      share_count: shareCount,
+      message: "Share count retrieved successfully",
+    });
+  } catch (error) {
+    logger.logError("Error in getShareCount:", error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: "Failed to get share count",
+    });
+  }
+};
