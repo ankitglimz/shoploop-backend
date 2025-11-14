@@ -31,7 +31,8 @@ async function getUnifiedSearchResults(
               fields: [
                 "title", // content title
                 "description", // content description
-                "name", // creator name
+                "first_name", // creator first_name
+                "last_name", // creator last_name
                 "username", // creator username
               ],
               fuzziness: "AUTO",

@@ -47,7 +47,7 @@ app.get("/api/health-check", (req, res) => {
 // === Scheduler setup ===
 let isSyncRunning = false;
 
-cron.schedule("*/1 * * * *", async () => {
+cron.schedule("*/15 * * * *", async () => {
   if (isSyncRunning) {
     console.warn("Sync job still running – skipping this round.");
     return;
