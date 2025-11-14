@@ -8,6 +8,10 @@ const orderController = require("../controllers/orderController");
 const auth = require("../middlewares/authMiddleware");
 const { fileUpload, uploadSingle, uploadContent } = require("../config/multer");
 const notificationController = require("../controllers/notificationController");
+const searchController = require("../controllers/searchController");
+
+// Search Route
+router.get("/search", /* auth.authMiddleware, */ searchController.search);
 
 router.get("/check-auth", userController.checkAuthentication); //Checked
 // router.get("/user/meta", videoController.meta);

@@ -508,6 +508,135 @@ components:
       required:
         - status
         - message
+    
+    ContentResult:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [content]
+          example: content
+        id:
+          type: integer
+          example: 101
+        title:
+          type: string
+          example: Funny Stand-up Special
+        description:
+          type: string
+          example: A hilarious 1-hour set by….
+        creator_id:
+          type: integer
+          example: 7
+        thumbnail:
+          type: string
+          format: uri
+          example: https://cdn.glimznow.com/thumbnails/101.jpg
+        video:
+          type: string
+          format: uri
+          example: https://cdn.glimznow.com/videos/101.mp4
+        teaser:
+          type: string
+          format: uri
+          example: https://cdn.glimznow.com/teasers/101.mp4
+        created_at:
+          type: string
+          format: date-time
+          example: 2025-11-14T10:34:56Z
+        score:
+          type: number
+          format: float
+          example: 12.34
+        highlight:
+          type: object
+          description: Highlighted snippets from the matched fields
+          additionalProperties:
+            type: array
+            items:
+              type: string
+    CreatorResult:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [creator]
+          example: creator
+        id:
+          type: integer
+          example: 7
+        first_name:
+          type: string
+          example: Zakir
+        last_name:
+          type: string
+          example: Khan
+        username:
+          type: string
+          example: zakirkhanlive
+        profile_image:
+          type: string
+          format: uri
+          example: https://cdn.glimznow.com/profiles/7.jpg
+        score:
+          type: number
+          format: float
+          example: 15.67
+        highlight:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+    SearchResponse:
+      type: object
+      properties:
+        status:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: Search results fetched successfully
+        data:
+          type: object
+          properties:
+            query:
+              type: string
+              example: funny video
+            type:
+              type: string
+              enum: [all, content, creator]
+              example: all
+            page:
+              type: integer
+              example: 1
+            limit:
+              type: integer
+              example: 10
+            total:
+              type: integer
+              example: 123
+            results:
+              type: array
+              items:
+                oneOf:
+                  - $ref: '#/components/schemas/ContentResult'
+                  - $ref: '#/components/schemas/CreatorResult'
+    ErrorResponse:
+      type: object
+      properties:
+        status:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: Invalid query parameter 'q'
+        error:
+          type: string
+          example: "q must be non-empty"
+      required:
+        - status
+        - message
 
 paths:
   /api/check-auth:
@@ -1726,3 +1855,70 @@ paths:
                 properties:
                   status: { type: boolean, example: false }
                   error: { type: string, example: "Razorpay error: Invalid key" }
+  
+  /api/search:
+    get:
+      tags:
+        - Search
+      summary: Search creators and content
+      description: |
+        Accepts a query string and returns matching content and/or creators.  
+        Optionally filter by type (content only or creator only). Supports pagination.
+      parameters:
+        - name: q
+          in: query
+          description: Search query keyword(s)
+          required: true
+          schema:
+            type: string
+        - name: type
+          in: query
+          description: |
+            Filter search results by type.  
+            `content` = only search content.  
+            `creator` = only search creators.  
+            `all` = both (default).
+          required: false
+          schema:
+            type: string
+            enum:
+              - all
+              - content
+              - creator
+            default: all
+        - name: page
+          in: query
+          description: Page number (1-based)
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          description: Number of items per page
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          description: Successful search result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResponse'
+        '400':
+          description: Invalid request (e.g. missing query)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
