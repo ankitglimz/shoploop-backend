@@ -759,6 +759,7 @@ exports.updateWatchHistory = async (req, res) => {
       durationWatched,
       totalDuration
     );
+    console.log("Result in updateWatchHistory:", result);
     if (!result) {
       return res.status(result.code || 500).json({
         status: false,

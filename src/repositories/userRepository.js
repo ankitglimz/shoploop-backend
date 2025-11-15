@@ -853,10 +853,10 @@ class userRepository {
   async updateWatchHistory(userId, contentId, durationWatched, totalDuration) {
     console.log(userId, contentId, durationWatched, totalDuration);
     console.log(typeof WatchHistory.findOne);
-    const creator_id = await creatorRepository.getCreatorIdUsingContentId(
+    const { creator_id } = await creatorRepository.getCreatorIdUsingContentId(
       contentId
     );
-
+    // console.log("Creator ID:", creator_id);
     const [watchHistory, created] = await WatchHistory.findOrCreate({
       where: {
         user_id: userId,
