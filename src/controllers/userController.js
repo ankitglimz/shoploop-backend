@@ -1025,3 +1025,36 @@ exports.getShareCount = async (req, res) => {
     });
   }
 };
+
+exports.getUserPurchasedContent = async (req, res) => {
+  try {
+    const uuid = req.headers["uuid"];
+    const { content_id, playlist_id } = req.query;
+    const result = await userRepository.getUserPurchasedContent(
+      uuid,
+      content_id || null,
+      playlist_id || null
+    );
+
+    console.log(result);
+    // if (!result) {
+    //   return res.status(result.code || 500).json({
+    //     status: false,
+    //     message: "Failed to fetch purchased content",
+    //     error: result.error,
+    //   });
+    // }
+    return res.json({
+      status: true,
+      purchased: result,
+    });
+  } catch (error) {
+    logger.logError("Error fetching purchased content:", error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: "Internal server error",
+      error: error.message,
+    });
+  }
+};

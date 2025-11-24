@@ -2,6 +2,7 @@
 const crypto = require("crypto");
 const Orders = require("../models/orders/orders");
 const UserSubscription = require("../models/subscription/subscription");
+const PlaylistDetails = require("../models/playlist/playlist_details");
 
 exports.handle = async (req, res) => {
   console.log("Webhook received");
@@ -61,11 +62,41 @@ exports.handle = async (req, res) => {
 
       const till = new Date();
       till.setDate(till.getDate() + 30);
+      if (internal.playlist_id) {
+        await UserSubscription.upsert({
+          user_id: internal.user_id,
+          uuid: internal.uuid,
+          content_id: internal.content_id || null,
+          playlist_id: internal.playlist_id || null, // or internal.playlist_id if you store it
+          subscription_on: new Date(),
+          subscription_till: till,
+        });
+
+        const playlistContent = await PlaylistDetails.findAll({
+          where: { playlist_id: internal.playlist_id, is_deleted: 0 },
+          attributes: ["content_id"],
+        });
+
+        const bulkData = playlistContent.map((item) => ({
+          user_id: internal.user_id,
+          uuid: internal.uuid,
+          content_id: item.content_id,
+          playlist_id: null,
+          subscription_on: new Date(),
+          subscription_till: till,
+        }));
+
+        if (bulkData.length > 0) {
+          await UserSubscription.bulkCreate(bulkData, {
+            updateOnDuplicate: ["subscription_till", "subscription_on"],
+          });
+        }
+      }
       await UserSubscription.upsert({
         user_id: internal.user_id,
         uuid: internal.uuid,
         content_id: internal.content_id || null,
-        playlist_id: internal.playlist_id || null, // or internal.playlist_id if you store it
+        playlist_id: internal.content_id || null,
         subscription_on: new Date(),
         subscription_till: till,
       });

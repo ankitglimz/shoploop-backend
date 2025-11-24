@@ -2122,3 +2122,86 @@ paths:
                   message:
                     type: string
                     example: "Failed to get share count"
+
+  /api/user/purchased-content:
+    get:
+      tags:
+        - User
+      summary: Get purchased status for content or playlist
+      description: |
+        Returns purchased information for a specific content or playlist
+        for the authenticated user identified by the `uuid` header.
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      parameters:
+        - name: content_id
+          in: query
+          required: false
+          description: Content ID to check purchase status for
+          schema:
+            type: integer
+            format: int32
+            example: 123
+        - name: playlist_id
+          in: query
+          required: false
+          description: Playlist ID to check purchase status for
+          schema:
+            type: integer
+            format: int32
+            example: 45
+      responses:
+        "200":
+          description: Purchased content status retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: boolean
+                    example: true
+                  purchased:
+                    type: object
+                    nullable: true
+                    description: >
+                      Result returned by userRepository.getUserPurchasedContent.
+                      May include details about the purchase, or be null/empty
+                      if not purchased.
+              examples:
+                purchasedContent:
+                  summary: Content purchased
+                  value:
+                    status: true
+                    purchased:
+                      content_id: 123
+                      playlist_id: null
+                      purchased: true
+                      order_id: 987
+                      purchased_at: "2025-11-24T10:30:00Z"
+                notPurchased:
+                  summary: Content not purchased
+                  value:
+                    status: true
+                    purchased: null
+        "500":
+          description: Internal server error while fetching purchased content
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: boolean
+                  code:
+                    type: integer
+                  message:
+                    type: string
+                  error:
+                    type: string
+              example:
+                status: false
+                code: 500
+                message: "Internal server error"
+                error: "Error fetching purchased content"

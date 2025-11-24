@@ -135,6 +135,12 @@ router.delete(
   userController.deleteComment
 );
 
+router.get(
+  "/user/purchased-content",
+  auth.authMiddleware,
+  userController.getUserPurchasedContent
+);
+
 //Viewer APIs
 router.post(
   "/viewer/create",

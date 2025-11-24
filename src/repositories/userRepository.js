@@ -12,6 +12,8 @@ const Comment = require("../models/comments/comment");
 const Content = require("../models/content/content");
 const creatorRepository = require("./creatorRepository");
 const Share = require("../models/shares/share");
+const Orders = require("../models/orders/orders");
+const UserSubscription = require("../models/subscription/subscription");
 const WatchHistory = require("../models/watchHistory/watchHistory")(
   sequelize,
   DataTypes
@@ -1071,6 +1073,36 @@ class userRepository {
     } catch (error) {
       console.error("Error in getShareCount:", error);
       throw new Error("Failed to get share count");
+    }
+  }
+
+  async getUserPurchasedContent(uuid, content_id, playlist_id) {
+    try {
+      const result = await UserSubscription.findAll({
+        where: {
+          uuid,
+          content_id,
+          playlist_id,
+          subscription_till: {
+            [Op.gte]: new Date(), // check if subscription is still valid
+          },
+        },
+      });
+
+      console.log(result);
+      if (result.length > 0) {
+        return true;
+      } else {
+        return false;
+      }
+    } catch (error) {
+      console.error("Error fetching purchased content:", error);
+      return {
+        ok: false,
+        code: 500,
+        message: "Failed to fetch purchased content",
+        error: error.message,
+      };
     }
   }
 }
