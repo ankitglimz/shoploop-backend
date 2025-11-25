@@ -921,11 +921,15 @@ class userRepository {
     c.thumbnail   AS "content.thumbnail",
     c.video      AS "content.video",
     c.teaser      AS "content.teaser",
-    c.created_at  AS "content.created_at"
+    c.created_at  AS "content.created_at",
+    c.is_paid    AS "content.is_paid",
+    p.price       AS "price_lists.price",
   FROM watch_history wh
   JOIN content c 
     ON c.content_id = wh.content_id
    AND c.is_deleted = 0
+  LEFT JOIN price_lists p
+    ON p.content_id = c.content_id
   WHERE wh.user_id = :userId
     AND wh.is_completed = false
     AND wh.duration_watched > 0
