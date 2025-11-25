@@ -1089,13 +1089,47 @@ class userRepository {
         },
       });
 
-      // const query = `SELECT `
+      const query = `SELECT 
+        us.uuid,
+        COUNT(us.content_id) AS video_count,
+        JSON_AGG(
+            JSON_BUILD_OBJECT(
+                'subscription_id', us.subscription_id,
+                'user_id', us.user_id,
+                'content_id', us.content_id,
+                'title', c.title,
+                'description', c.description,
+                'teaser', c.teaser,
+                'thumbnail', c.thumbnail,
+                'video', c.video,
+                'playlist_id', c.playlist_id,
+                'subscription_on', us.subscription_on,
+                'subscription_till', us.subscription_till
+                )
+            ) AS subscriptions
+        FROM user_subscription us
+        LEFT JOIN content c 
+            ON c.content_id = us.content_id
+        WHERE us.subscription_till >= NOW() and c.is_deleted = 0 and us.uuid = :uuid
+        GROUP BY us.uuid;
+        `;
+
+      const subscriptions = await sequelize.query(query, {
+        replacements: { uuid },
+        type: QueryTypes.SELECT,
+      });
 
       console.log(result);
       if (result.length > 0) {
-        return true;
+        return {
+          purchased: true,
+          data: subscriptions.length > 0 ? subscriptions : [],
+        };
       } else {
-        return false;
+        return {
+          purchased: false,
+          data: subscriptions.length > 0 ? subscriptions : [],
+        };
       }
     } catch (error) {
       console.error("Error fetching purchased content:", error);

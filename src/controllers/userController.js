@@ -1046,7 +1046,8 @@ exports.getUserPurchasedContent = async (req, res) => {
     // }
     return res.json({
       status: true,
-      purchased: result,
+      purchased: result.purchased,
+      data: result.data,
     });
   } catch (error) {
     logger.logError("Error fetching purchased content:", error);
