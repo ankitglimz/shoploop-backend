@@ -922,8 +922,8 @@ class userRepository {
     c.video      AS "content.video",
     c.teaser      AS "content.teaser",
     c.created_at  AS "content.created_at",
-    c.is_paid    AS "content.is_paid",
-    p.price       AS "price_lists.price"
+    c.is_paid    AS "is_paid",
+    p.price       AS "price"
   FROM watch_history wh
   JOIN content c 
     ON c.content_id = wh.content_id
