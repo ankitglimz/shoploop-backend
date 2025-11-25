@@ -326,6 +326,8 @@ class userRepository {
               'likes_count',          c.likes_count,
               'comment_count',        c.comment_count,
               'views_count',          c.views_count
+              'is_paid',              c.is_paid
+              'price',                p.price
             )
           ELSE NULL
         END AS item
@@ -336,6 +338,8 @@ class userRepository {
       LEFT JOIN content c
         ON c.content_id = wd.content_id
       AND c.is_deleted = 0
+      LEFT JOIN price_lists p
+        ON p.content_id = c.content_id
       LEFT JOIN creator cr
         ON cr.user_id = c.user_id
       AND cr.is_deleted = 0
