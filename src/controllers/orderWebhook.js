@@ -96,7 +96,7 @@ exports.handle = async (req, res) => {
         user_id: internal.user_id,
         uuid: internal.uuid,
         content_id: internal.content_id || null,
-        playlist_id: internal.content_id || null,
+        playlist_id: internal.playlist_id || null,
         subscription_on: new Date(),
         subscription_till: till,
       });

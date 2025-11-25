@@ -1089,6 +1089,8 @@ class userRepository {
         },
       });
 
+      // const query = `SELECT `
+
       console.log(result);
       if (result.length > 0) {
         return true;
