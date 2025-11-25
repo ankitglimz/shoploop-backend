@@ -325,8 +325,8 @@ class userRepository {
               'creator_profile_image', cr.profile_image,
               'likes_count',          c.likes_count,
               'comment_count',        c.comment_count,
-              'views_count',          c.views_count
-              'is_paid',              c.is_paid
+              'views_count',          c.views_count,
+              'is_paid',              c.is_paid,
               'price',                p.price
             )
           ELSE NULL
