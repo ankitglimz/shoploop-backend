@@ -752,10 +752,14 @@ exports.updateWatchHistory = async (req, res) => {
   const { contentId, durationWatched, totalDuration } = req.body;
   try {
     const { user_id } = await userRepository.findUserByUUID(uuid);
+    const { creator_id } = await creatorRepository.getCreatorIdUsingContentId(
+      contentId
+    );
     console.log("UserID in updateWatchHistory:", user_id);
     const result = await userRepository.updateWatchHistory(
       user_id,
       contentId,
+      creator_id,
       durationWatched,
       totalDuration
     );

@@ -10,7 +10,7 @@ const WishlistDetails = require("../models/wishlists/wishlist_details");
 const Like = require("../models/likes/like");
 const Comment = require("../models/comments/comment");
 const Content = require("../models/content/content");
-const creatorRepository = require("./creatorRepository");
+// const creatorRepository = require("./creatorRepository");
 const Share = require("../models/shares/share");
 const Orders = require("../models/orders/orders");
 const UserSubscription = require("../models/subscription/subscription");
@@ -856,12 +856,18 @@ class userRepository {
   // Watch History Methods
 
   // Add or update watch history
-  async updateWatchHistory(userId, contentId, durationWatched, totalDuration) {
+  async updateWatchHistory(
+    userId,
+    contentId,
+    creator_id,
+    durationWatched,
+    totalDuration
+  ) {
     console.log(userId, contentId, durationWatched, totalDuration);
     console.log(typeof WatchHistory.findOne);
-    const { creator_id } = await creatorRepository.getCreatorIdUsingContentId(
-      contentId
-    );
+    // const { creator_id } = await creatorRepository.getCreatorIdUsingContentId(
+    //   contentId
+    // );
     // console.log("Creator ID:", creator_id);
     const [watchHistory, created] = await WatchHistory.findOrCreate({
       where: {

@@ -56,6 +56,7 @@ class creatorRepository {
   ) {
     try {
       const result = await userRepository.findUserByUUID(uuid);
+      console.log(result);
       if (!result) {
         return {
           ok: false,
