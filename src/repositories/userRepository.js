@@ -1118,12 +1118,16 @@ class userRepository {
                 'video', c.video,
                 'playlist_id', c.playlist_id,
                 'subscription_on', us.subscription_on,
-                'subscription_till', us.subscription_till
+                'subscription_till', us.subscription_till,
+                'is_paid', c.is_paid,
+                'price', p.price
                 )
             ) AS subscriptions
         FROM user_subscription us
         LEFT JOIN content c 
             ON c.content_id = us.content_id
+        LEFT JOIN price_lists p
+            ON p.content_id = c.content_id
         WHERE us.subscription_till >= NOW() and c.is_deleted = 0 and us.uuid = :uuid
         GROUP BY us.uuid;
         `;
