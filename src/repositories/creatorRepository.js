@@ -223,13 +223,16 @@ class creatorRepository {
       }
 
       // Soft delete the creator
-      const [affectedCount] = await Creators.destroy({
-        where: {
-          uuid: uuid,
-          is_deleted: 0,
-        },
-        transaction: t,
-      });
+      const [affectedCount] = await Creators.update(
+        { is_deleted: 1 },
+        {
+          where: {
+            uuid: uuid,
+            is_deleted: 0,
+          },
+          transaction: t,
+        }
+      );
 
       if (affectedCount === 0) {
         await t.rollback();
