@@ -222,8 +222,8 @@ class userRepository {
 
   // User Soft Delete
   async userSoftDelete(mobile_no, uuid) {
-    const update_user = await Users.update(
-      { is_deleted: 1, otp_verified: 0 },
+    const update_user = await Users.destroy(
+      // { is_deleted: 1, otp_verified: 0 },
       { where: { mobile_no: mobile_no, uuid: uuid } }
     );
     return update_user;
