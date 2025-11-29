@@ -175,8 +175,8 @@ class viewerRepository {
       }
 
       // Soft delete the viewer
-      const [affectedCount] = await Viewers.update(
-        { is_deleted: 1 },
+      const [affectedCount] = await Viewers.destroy(
+        // { is_deleted: 1 },
         {
           where: {
             uuid: uuid,
