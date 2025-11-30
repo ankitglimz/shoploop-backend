@@ -37,7 +37,7 @@ function pickExtension(mimetype, originalName) {
 
 async function cleanupTempFiles(...files) {
   for (const f of files.filter(Boolean)) {
-    if (f.path) await fsPromises.unlink(f.path).catch(() => {});
+    if (f.path) await fsPromises.unlink(f.path).catch(() => { });
   }
 }
 
@@ -285,7 +285,7 @@ class creatorRepository {
           SUM(wh.duration_watched) AS total_watch_hours_in_seconds
         FROM content c
         JOIN watch_history wh ON c.content_id = wh.content_id
-        WHERE c.creator_id = :creatorId AND c.is_deleted = 0 AND last_watched_at >= NOW() - INTERVAL '30 days'
+        WHERE c.creator_id = :creatorId AND c.is_deleted = 0
         GROUP BY c.content_id, c.title
         ORDER BY total_watch_hours_in_seconds DESC;
       `;
