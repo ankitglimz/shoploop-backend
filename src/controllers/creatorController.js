@@ -61,7 +61,7 @@ exports.createCreator = async (req, res) => {
     }
 
     const isCreator = 1;
-    await userRepository.updateUser(uuid, isCreator, username, email);
+
     const creator = await creatorRepository.createCreator(
       uuid,
       first_name,
@@ -74,6 +74,7 @@ exports.createCreator = async (req, res) => {
       content_length,
       req.file
     );
+    await userRepository.updateUser(uuid, isCreator, username, email);
     return res.json({
       status: true,
       code: 200,

@@ -37,7 +37,7 @@ function pickExtension(mimetype, originalName) {
 
 async function cleanupTempFiles(...files) {
   for (const f of files.filter(Boolean)) {
-    if (f.path) await fsPromises.unlink(f.path).catch(() => { });
+    if (f.path) await fsPromises.unlink(f.path).catch(() => {});
   }
 }
 
@@ -54,7 +54,6 @@ class creatorRepository {
     content_length,
     profileFile
   ) {
-    const t = await sequelize.transaction();
     try {
       const result = await userRepository.findUserByUUID(uuid);
       console.log(result);
@@ -89,39 +88,23 @@ class creatorRepository {
         });
       }
 
-      const createCreator = await Creators.create(
-        {
-          user_id: result.user_id,
-          uuid: uuid,
-          first_name: first_name,
-          last_name: last_name,
-          email: email,
-          username: username,
-          mobile_no: result.mobile_no,
-          channel_name: channel_name,
-          channel_link: channel_link,
-          subscribers: subscribers,
-          content_length: content_length,
-          profile_image: profile_image_url,
-        },
-        { transaction: t }
-      );
-      const updateUser = await Users.update(
-        {
-          username: username,
-          email: email,
-        },
-        {
-          where: {
-            uuid: uuid,
-          },
-          transaction: t,
-        }
-      );
-      await t.commit();
+      const createCreator = await Creators.create({
+        user_id: result.user_id,
+        uuid: uuid,
+        first_name: first_name,
+        last_name: last_name,
+        email: email,
+        username: username,
+        mobile_no: result.mobile_no,
+        channel_name: channel_name,
+        channel_link: channel_link,
+        subscribers: subscribers,
+        content_length: content_length,
+        profile_image: profile_image_url,
+      });
+
       return createCreator;
     } catch (error) {
-      await t.rollback();
       console.log(error);
     }
   }
