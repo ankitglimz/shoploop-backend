@@ -54,6 +54,7 @@ class creatorRepository {
     content_length,
     profileFile
   ) {
+    const t = await sequelize.transaction();
     try {
       const result = await userRepository.findUserByUUID(uuid);
       console.log(result);
@@ -88,32 +89,48 @@ class creatorRepository {
         });
       }
 
-      const createCreator = await Creators.create({
-        user_id: result.user_id,
-        uuid: uuid,
-        first_name: first_name,
-        last_name: last_name,
-        email: email,
-        username: username,
-        mobile_no: result.mobile_no,
-        channel_name: channel_name,
-        channel_link: channel_link,
-        subscribers: subscribers,
-        content_length: content_length,
-        profile_image: profile_image_url,
-      });
+      const createCreator = await Creators.create(
+        {
+          user_id: result.user_id,
+          uuid: uuid,
+          first_name: first_name,
+          last_name: last_name,
+          email: email,
+          username: username,
+          mobile_no: result.mobile_no,
+          channel_name: channel_name,
+          channel_link: channel_link,
+          subscribers: subscribers,
+          content_length: content_length,
+          profile_image: profile_image_url,
+        },
+        { transaction: t }
+      );
+      const updateUser = await Users.update(
+        {
+          username: username,
+          email: email,
+        },
+        {
+          where: {
+            uuid: uuid,
+          },
+          transaction: t,
+        }
+      );
+      await t.commit();
       return createCreator;
     } catch (error) {
+      await t.rollback();
       console.log(error);
     }
   }
 
   async getUsername(username) {
     try {
-      const result = await Creators.findOne({
+      const result = await Users.findOne({
         where: {
           username: username,
-          is_deleted: 0,
         },
       });
       return result;
@@ -152,10 +169,9 @@ class creatorRepository {
 
   async getEmail(email) {
     try {
-      const result = await Creators.findOne({
+      const result = await Users.findOne({
         where: {
           email: email,
-          is_deleted: 0,
         },
       });
       return result;
@@ -209,56 +225,56 @@ class creatorRepository {
     }
   }
 
-  async deleteCreator(uuid) {
-    const t = await sequelize.transaction();
-    try {
-      const creator = await this.getCreatorDetail(uuid);
-      if (!creator) {
-        await t.rollback();
-        return {
-          ok: false,
-          code: 404,
-          message: "Creator not found.",
-        };
-      }
+  // async deleteCreator(uuid) {
+  //   const t = await sequelize.transaction();
+  //   try {
+  //     const creator = await this.getCreatorDetail(uuid);
+  //     if (!creator) {
+  //       await t.rollback();
+  //       return {
+  //         ok: false,
+  //         code: 404,
+  //         message: "Creator not found.",
+  //       };
+  //     }
 
-      // Soft delete the creator
-      const [affectedCount] = await Creators.update(
-        { is_deleted: 1 },
-        {
-          where: {
-            uuid: uuid,
-            is_deleted: 0,
-          },
-          transaction: t,
-        }
-      );
+  //     // Soft delete the creator
+  //     const [affectedCount] = await Creators.update(
+  //       { is_deleted: 1 },
+  //       {
+  //         where: {
+  //           uuid: uuid,
+  //           is_deleted: 0,
+  //         },
+  //         transaction: t,
+  //       }
+  //     );
 
-      if (affectedCount === 0) {
-        await t.rollback();
-        return {
-          ok: false,
-          code: 404,
-          message: "Creator not found or already deleted.",
-        };
-      }
+  //     if (affectedCount === 0) {
+  //       await t.rollback();
+  //       return {
+  //         ok: false,
+  //         code: 404,
+  //         message: "Creator not found or already deleted.",
+  //       };
+  //     }
 
-      // Soft delete the user
-      await userRepository.userSoftDelete(creator.mobile_no, uuid);
+  //     // Soft delete the user
+  //     await userRepository.userSoftDelete(creator.mobile_no, uuid);
 
-      await t.commit();
-      return { ok: true, message: "Creator account deleted successfully." };
-    } catch (error) {
-      await t.rollback();
-      console.error("Error deleting creator:", error);
-      return {
-        ok: false,
-        code: 500,
-        message: "Failed to delete creator account.",
-        error: error.message,
-      };
-    }
-  }
+  //     await t.commit();
+  //     return { ok: true, message: "Creator account deleted successfully." };
+  //   } catch (error) {
+  //     await t.rollback();
+  //     console.error("Error deleting creator:", error);
+  //     return {
+  //       ok: false,
+  //       code: 500,
+  //       message: "Failed to delete creator account.",
+  //       error: error.message,
+  //     };
+  //   }
+  // }
 
   async getCreatorWatchHours(creatorId) {
     try {

@@ -49,4 +49,6 @@ exports.viewerSchema = Joi.object({
       "string.empty": "Email cannot be empty",
       "any.required": "Email is required",
     }),
+
+  profile_image: Joi.any().optional(),
 });

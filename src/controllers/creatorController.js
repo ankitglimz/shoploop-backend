@@ -61,7 +61,7 @@ exports.createCreator = async (req, res) => {
     }
 
     const isCreator = 1;
-    await userRepository.updateUser(uuid, isCreator);
+    await userRepository.updateUser(uuid, isCreator, username, email);
     const creator = await creatorRepository.createCreator(
       uuid,
       first_name,
@@ -159,34 +159,34 @@ exports.updateCreator = async (req, res) => {
   }
 };
 
-exports.deleteCreator = async (req, res) => {
-  try {
-    const uuid = req.headers["uuid"];
+// exports.deleteCreator = async (req, res) => {
+//   try {
+//     const uuid = req.headers["uuid"];
 
-    const result = await creatorRepository.deleteCreator(uuid);
+//     const result = await creatorRepository.deleteCreator(uuid);
 
-    if (!result.ok) {
-      return res.status(result.code || 500).json({
-        status: false,
-        message: result.message || "Failed to delete creator account",
-        error: result.error,
-      });
-    }
+//     if (!result.ok) {
+//       return res.status(result.code || 500).json({
+//         status: false,
+//         message: result.message || "Failed to delete creator account",
+//         error: result.error,
+//       });
+//     }
 
-    return res.json({
-      status: true,
-      message: result.message,
-    });
-  } catch (error) {
-    logger.logError("Error deleting creator:", error);
-    return res.status(500).json({
-      status: false,
-      code: 500,
-      message: "Internal server error",
-      error: error.message,
-    });
-  }
-};
+//     return res.json({
+//       status: true,
+//       message: result.message,
+//     });
+//   } catch (error) {
+//     logger.logError("Error deleting creator:", error);
+//     return res.status(500).json({
+//       status: false,
+//       code: 500,
+//       message: "Internal server error",
+//       error: error.message,
+//     });
+//   }
+// };
 
 exports.getCreatorWatchHours = async (req, res) => {
   try {

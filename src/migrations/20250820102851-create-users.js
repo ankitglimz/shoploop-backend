@@ -18,6 +18,16 @@ module.exports = {
         allowNull: false,
         unique: true,
       },
+      email: {
+        type: Sequelize.STRING,
+        allowNull: true,
+        unique: true,
+      },
+      username: {
+        type: Sequelize.STRING,
+        allowNull: true,
+        unique: true,
+      },
       is_creator: {
         type: Sequelize.INTEGER,
         allowNull: true,

@@ -963,7 +963,7 @@ paths:
                 last_name: { type: string }
                 username: { type: string }
                 email: { type: string, format: email }
-                file:
+                profile_image:
                   type: string
                   format: binary
       responses:
@@ -1000,19 +1000,6 @@ paths:
       responses:
         "200":
           description: Updated
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/ApiResponse" }
-  /api/viewer/delete:
-    delete:
-      summary: Delete viewer account
-      tags: [Viewer]
-      security:
-        - AuthTokenHeader: []
-          UUIDHeader: []
-      responses:
-        "200":
-          description: Deleted
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiResponse" }
@@ -1097,10 +1084,10 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiResponse" }
-  /api/creator/delete:
+  /api/user/delete:
     delete:
-      summary: Delete creator account
-      tags: [Creator]
+      summary: Delete User account
+      tags: [User]
       security:
         - AuthTokenHeader: []
           UUIDHeader: []

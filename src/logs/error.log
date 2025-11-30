@@ -136,3 +136,9 @@ notNull Violation: users.role cannot be null - Type: SequelizeValidationError - 
 2025-11-07T05:26:22.416Z - ERROR: undefined - Type: Error - Location: Unknown location
 2025-11-15T13:28:35.896Z - ERROR: undefined - Type: Error - Location: Unknown location
 2025-11-15T13:30:52.906Z - ERROR: undefined - Type: Error - Location: Unknown location
+2025-11-30T21:47:10.632Z - ERROR: Cannot read properties of undefined (reading 'profile_image') - Type: TypeError - Location: at exports.createViewer (D:\Glimz\Glimz-backend\Production\src\controllers\viewerController.js:55:17)
+2025-11-30T21:52:00.166Z - ERROR: Cannot read properties of undefined (reading 'profile_image') - Type: TypeError - Location: at exports.createViewer (D:\Glimz\Glimz-backend\Production\src\controllers\viewerController.js:55:17)
+2025-11-30T21:56:31.624Z - ERROR: Cannot read properties of undefined (reading 'profile_image') - Type: TypeError - Location: at exports.createViewer (D:\Glimz\Glimz-backend\Production\src\controllers\viewerController.js:55:17)
+2025-11-30T21:57:17.180Z - ERROR: Cannot read properties of undefined (reading 'profile_image') - Type: TypeError - Location: at exports.createViewer (D:\Glimz\Glimz-backend\Production\src\controllers\viewerController.js:56:17)
+2025-11-30T22:02:38.615Z - ERROR: Cannot read properties of undefined (reading 'profile_image') - Type: TypeError - Location: at exports.createViewer (D:\Glimz\Glimz-backend\Production\src\controllers\viewerController.js:56:17)
+2025-11-30T22:04:38.693Z - ERROR: Cannot read properties of undefined (reading '0') - Type: TypeError - Location: at exports.createViewer (D:\Glimz\Glimz-backend\Production\src\controllers\viewerController.js:56:29)

@@ -35,10 +35,66 @@ class userRepository {
     }
   }
 
-  async updateUser(uuid, isCreator) {
+  async getUserDetail(uuid) {
+    const userRecord = await Users.findOne({
+      where: {
+        uuid: uuid,
+      },
+    });
+    return userRecord ? userRecord.toJSON() : null;
+  }
+
+  async deleteUser(uuid) {
+    const t = await sequelize.transaction();
+    try {
+      const user = await this.getUserDetail(uuid);
+      if (!user) {
+        await t.rollback();
+        return {
+          ok: false,
+          code: 404,
+          message: "User not found.",
+        };
+      }
+
+      // Soft delete the creator
+      const affectedCount = await Users.destroy({
+        where: {
+          uuid: uuid,
+        },
+        transaction: t,
+      });
+
+      if (affectedCount === 0) {
+        await t.rollback();
+        return {
+          ok: false,
+          code: 404,
+          message: "User not found or already deleted.",
+        };
+      }
+
+      // Soft delete the user
+      // await userRepository.userSoftDelete(creator.mobile_no, uuid);
+
+      await t.commit();
+      return { ok: true, message: "User account deleted successfully." };
+    } catch (error) {
+      await t.rollback();
+      console.error("Error deleting user:", error);
+      return {
+        ok: false,
+        code: 500,
+        message: "Failed to delete user account.",
+        error: error.message,
+      };
+    }
+  }
+
+  async updateUser(uuid, isCreator, username, email) {
     let result;
     result = await Users.update(
-      { is_creator: isCreator },
+      { is_creator: isCreator, username: username, email: email },
       { where: { uuid: uuid, is_deleted: 0, otp_verified: 1 } }
     );
     return result;

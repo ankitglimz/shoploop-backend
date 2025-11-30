@@ -42,19 +42,21 @@ class viewerRepository {
         };
       }
       let profile_image_url = PROFILE_DEFAULT_URL;
-
+      console.log("Profile file received in repo:", profileFile);
       if (profileFile && profileFile.buffer && profileFile.size > 0) {
         const ext = pickExtension(
           profileFile.mimetype,
           profileFile.originalname
         );
         const key = `profile/${uuid}${ext}`;
-
+        console.log("Uploading profile image to S3 with key:", key);
         await upload({
           bucket: PROFILE_BUCKET,
           key,
           body: profileFile.buffer,
           contentType: profileFile.mimetype || undefined,
+          contentId: null,
+          uuid: uuid,
         });
 
         profile_image_url = publicS3Url({
@@ -74,6 +76,18 @@ class viewerRepository {
         mobile_no: result.mobile_no,
         profile_image: profile_image_url,
       });
+
+      // const updateUser = await Users.update(
+      //   {
+      //     username: username,
+      //     email: email,
+      //   },
+      //   {
+      //     where: {
+      //       uuid: uuid,
+      //     },
+      //   }
+      // );
       return createViewer;
     } catch (error) {
       console.log(error);
@@ -82,10 +96,9 @@ class viewerRepository {
 
   async getUsername(username) {
     try {
-      const result = await Viewers.findOne({
+      const result = await Users.findOne({
         where: {
           username: username,
-          is_deleted: 0,
         },
       });
       return result;
@@ -110,10 +123,9 @@ class viewerRepository {
 
   async getEmail(email) {
     try {
-      const result = await Viewers.findOne({
+      const result = await Users.findOne({
         where: {
           email: email,
-          is_deleted: 0,
         },
       });
       return result;
@@ -161,56 +173,56 @@ class viewerRepository {
     }
   }
 
-  async deleteViewer(uuid) {
-    const t = await sequelize.transaction();
-    try {
-      const viewer = await this.getViewerDetail(uuid);
-      if (!viewer) {
-        await t.rollback();
-        return {
-          ok: false,
-          code: 404,
-          message: "Viewer not found.",
-        };
-      }
+  // async deleteViewer(uuid) {
+  //   const t = await sequelize.transaction();
+  //   try {
+  //     const viewer = await this.getViewerDetail(uuid);
+  //     if (!viewer) {
+  //       await t.rollback();
+  //       return {
+  //         ok: false,
+  //         code: 404,
+  //         message: "Viewer not found.",
+  //       };
+  //     }
 
-      // Soft delete the viewer
-      const [affectedCount] = await Viewers.destroy(
-        // { is_deleted: 1 },
-        {
-          where: {
-            uuid: uuid,
-            is_deleted: 0,
-          },
-          transaction: t,
-        }
-      );
+  //     // Soft delete the viewer
+  //     const [affectedCount] = await Viewers.destroy(
+  //       // { is_deleted: 1 },
+  //       {
+  //         where: {
+  //           uuid: uuid,
+  //           is_deleted: 0,
+  //         },
+  //         transaction: t,
+  //       }
+  //     );
 
-      if (affectedCount === 0) {
-        await t.rollback();
-        return {
-          ok: false,
-          code: 404,
-          message: "Viewer not found or already deleted.",
-        };
-      }
+  //     if (affectedCount === 0) {
+  //       await t.rollback();
+  //       return {
+  //         ok: false,
+  //         code: 404,
+  //         message: "Viewer not found or already deleted.",
+  //       };
+  //     }
 
-      // Soft delete the user
-      await userRepository.userSoftDelete(viewer.mobile_no, uuid);
+  //     // Soft delete the user
+  //     await userRepository.userSoftDelete(viewer.mobile_no, uuid);
 
-      await t.commit();
-      return { ok: true, message: "Viewer account deleted successfully." };
-    } catch (error) {
-      await t.rollback();
-      console.error("Error deleting viewer:", error);
-      return {
-        ok: false,
-        code: 500,
-        message: "Failed to delete viewer account.",
-        error: error.message,
-      };
-    }
-  }
+  //     await t.commit();
+  //     return { ok: true, message: "Viewer account deleted successfully." };
+  //   } catch (error) {
+  //     await t.rollback();
+  //     console.error("Error deleting viewer:", error);
+  //     return {
+  //       ok: false,
+  //       code: 500,
+  //       message: "Failed to delete viewer account.",
+  //       error: error.message,
+  //     };
+  //   }
+  // }
 
   // async getWhishlist(whishlist_id, uuid) {
   //   try {

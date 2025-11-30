@@ -19,6 +19,7 @@ exports.createViewer = async (req, res) => {
 
   try {
     const uuid = req.headers["uuid"];
+    console.log(req.file);
     const { first_name, last_name, username, email } = req.body;
     const existingUser = await viewerRepository.getViewerDetail(uuid);
     if (existingUser) {
@@ -45,7 +46,7 @@ exports.createViewer = async (req, res) => {
       });
     }
     const isCreator = 0;
-    await userRepository.updateUser(uuid, isCreator);
+
     const viewer = await viewerRepository.createViewer(
       uuid,
       first_name,
@@ -54,6 +55,7 @@ exports.createViewer = async (req, res) => {
       username,
       req.file
     );
+    await userRepository.updateUser(uuid, isCreator, username, email);
     return res.json({
       status: true,
       code: 200,
@@ -62,6 +64,7 @@ exports.createViewer = async (req, res) => {
     });
   } catch (error) {
     logger.logError(error);
+    console.log(error);
     return res.json({
       status: false,
       code: 500,
@@ -121,31 +124,31 @@ exports.updateViewer = async (req, res) => {
   }
 };
 
-exports.deleteViewer = async (req, res) => {
-  try {
-    const uuid = req.headers["uuid"];
+// exports.deleteViewer = async (req, res) => {
+//   try {
+//     const uuid = req.headers["uuid"];
 
-    const result = await viewerRepository.deleteViewer(uuid);
+//     const result = await viewerRepository.deleteViewer(uuid);
 
-    if (!result.ok) {
-      return res.status(result.code || 500).json({
-        status: false,
-        message: result.message || "Failed to delete viewer account",
-        error: result.error,
-      });
-    }
+//     if (!result.ok) {
+//       return res.status(result.code || 500).json({
+//         status: false,
+//         message: result.message || "Failed to delete viewer account",
+//         error: result.error,
+//       });
+//     }
 
-    return res.json({
-      status: true,
-      message: result.message,
-    });
-  } catch (error) {
-    logger.logError("Error deleting viewer:", error);
-    return res.status(500).json({
-      status: false,
-      code: 500,
-      message: "Internal server error",
-      error: error.message,
-    });
-  }
-};
+//     return res.json({
+//       status: true,
+//       message: result.message,
+//     });
+//   } catch (error) {
+//     logger.logError("Error deleting viewer:", error);
+//     return res.status(500).json({
+//       status: false,
+//       code: 500,
+//       message: "Internal server error",
+//       error: error.message,
+//     });
+//   }
+// };

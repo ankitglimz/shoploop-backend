@@ -63,7 +63,7 @@ exports.login = async (req, res) => {
     const { mobile_no } = req.body;
 
     // BYPASS: For these numbers, don't send SMS; force OTP = 12345
-    const BYPASS_NUMBERS = new Set(["8890668409", "6377160617"]);
+    const BYPASS_NUMBERS = new Set(["8890668409"]);
     const isBypass = BYPASS_NUMBERS.has(String(mobile_no));
     const OTP = isBypass ? "1234" : uniqueGenerator.generateUniqueOTP();
 
@@ -413,7 +413,7 @@ exports.otpVerified = async (req, res) => {
       .format("YYYY-MM-DD HH:mm:ss");
 
     // numbers with fixed OTP
-    const BYPASS_NUMBERS = new Set(["8890668409", "6377160617"]);
+    const BYPASS_NUMBERS = new Set(["8890668409"]);
 
     // if bypass number, enforce OTP = "12345" without DB checks
     if (BYPASS_NUMBERS.has(String(mobile_no))) {
@@ -1055,6 +1055,35 @@ exports.getUserPurchasedContent = async (req, res) => {
     });
   } catch (error) {
     logger.logError("Error fetching purchased content:", error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: "Internal server error",
+      error: error.message,
+    });
+  }
+};
+
+exports.deleteUser = async (req, res) => {
+  try {
+    const uuid = req.headers["uuid"];
+
+    const result = await userRepository.deleteUser(uuid);
+
+    if (!result.ok) {
+      return res.status(result.code || 500).json({
+        status: false,
+        message: result.message || "Failed to delete user account",
+        error: result.error,
+      });
+    }
+
+    return res.json({
+      status: true,
+      message: result.message,
+    });
+  } catch (error) {
+    logger.logError("Error deleting user:", error);
     return res.status(500).json({
       status: false,
       code: 500,

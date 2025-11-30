@@ -145,7 +145,7 @@ router.get(
 router.post(
   "/viewer/create",
   auth.authMiddleware,
-  uploadSingle,
+  fileUpload("single"),
   viewerController.createViewer
 );
 router.get(
@@ -160,11 +160,11 @@ router.put(
   viewerController.updateViewer
 );
 
-router.delete(
-  "/viewer/delete",
-  auth.authMiddleware,
-  viewerController.deleteViewer
-);
+// router.delete(
+//   "/viewer/delete",
+//   auth.authMiddleware,
+//   viewerController.deleteViewer
+// );
 
 //Creator APIs
 router.post(
@@ -190,11 +190,7 @@ router.put(
   creatorController.updateCreator
 );
 
-router.delete(
-  "/creator/delete",
-  auth.authMiddleware,
-  creatorController.deleteCreator
-);
+router.delete("/user/delete", auth.authMiddleware, userController.deleteUser);
 
 router.get(
   "/creator/watch-hours",

@@ -22,6 +22,16 @@ const Users = sequelize.define(
         notEmpty: true,
       },
     },
+    email: {
+      type: DataTypes.STRING,
+      allowNull: true,
+      unique: true,
+    },
+    username: {
+      type: DataTypes.STRING,
+      allowNull: true,
+      unique: true,
+    },
     is_creator: {
       type: DataTypes.INTEGER,
       allowNull: true,
