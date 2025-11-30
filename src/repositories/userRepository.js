@@ -882,7 +882,12 @@ class userRepository {
       },
     });
 
-    if (!created) {
+    if (created) {
+      // Increment views count
+      await Content.increment("views_count", {
+        where: { content_id: contentId },
+      });
+    } else {
       // Update existing record
       watchHistory.duration_watched = Math.max(
         durationWatched,
