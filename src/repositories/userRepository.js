@@ -938,6 +938,7 @@ class userRepository {
       },
     });
 
+    totalDuration = watchHistory.total_duration + totalDuration;
     if (created) {
       // Increment views count
       await Content.increment("views_count", {
