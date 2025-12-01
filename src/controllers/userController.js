@@ -4,6 +4,7 @@ const userValidation = require("../validations/userValidation");
 const userRepository = require("../repositories/userRepository");
 const uniqueGenerator = require("../utils/uniqueGenerator");
 const authUserRepository = require("../repositories/authRepository");
+const creatorRepository = require("../repositories/creatorRepository");
 const moment = require("moment-timezone");
 const axios = require("axios");
 const logger = require("../utils/logger");

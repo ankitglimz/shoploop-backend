@@ -54,6 +54,11 @@ module.exports = {
         allowNull: false,
         comment: "Total duration of content in seconds",
       },
+      total_duration_watched: {
+        type: Sequelize.FLOAT,
+        allowNull: false,
+        comment: "Total duration of content watched in seconds",
+      },
       percentage_watched: {
         type: Sequelize.FLOAT,
         defaultValue: 0,

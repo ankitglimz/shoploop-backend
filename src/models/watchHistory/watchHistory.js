@@ -64,6 +64,11 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: false,
         comment: "Total duration of content in seconds",
       },
+      total_duration_watched: {
+        type: DataTypes.FLOAT,
+        allowNull: false,
+        comment: "Total duration of content watched in seconds",
+      },
       percentage_watched: {
         type: DataTypes.FLOAT,
         defaultValue: 0,

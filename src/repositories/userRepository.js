@@ -933,12 +933,15 @@ class userRepository {
       },
       defaults: {
         duration_watched: durationWatched,
+        total_duration_watched: durationWatched,
         total_duration: totalDuration,
         last_watched_at: new Date(),
       },
     });
 
-    totalDuration = watchHistory.total_duration + totalDuration;
+    const total_duration_watched =
+      (watchHistory.total_duration_watched ?? 0) + durationWatched;
+    // totalDuration = watchHistory.total_duration + totalDuration;
     if (created) {
       // Increment views count
       await Content.increment("views_count", {
@@ -953,6 +956,7 @@ class userRepository {
         durationWatched,
         watchHistory.duration_watched
       );
+      watchHistory.total_duration_watched = total_duration_watched;
       watchHistory.total_duration = totalDuration; // Update in case it changed
       watchHistory.last_watched_at = new Date();
       await watchHistory.save();

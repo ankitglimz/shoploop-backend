@@ -265,7 +265,7 @@ class creatorRepository {
         SELECT
           c.content_id,
           c.title,
-          SUM(wh.duration_watched) AS total_watch_hours_in_seconds
+          SUM(wh.total_duration_watched) AS total_watch_hours_in_seconds
         FROM content c
         JOIN watch_history wh ON c.content_id = wh.content_id
         WHERE c.creator_id = :creatorId AND c.is_deleted = 0
