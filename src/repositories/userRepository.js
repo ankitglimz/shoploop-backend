@@ -7,6 +7,8 @@ const UserOTP = require("../models/user/userOTP");
 const UserAuth = require("../models/user/userAuth");
 const Wishlist = require("../models/wishlists/wishlist");
 const WishlistDetails = require("../models/wishlists/wishlist_details");
+const Viewers = require("../models/viewers/viewer");
+const Creators = require("../models/creator/creators");
 const Like = require("../models/likes/like");
 const Comment = require("../models/comments/comment");
 const Content = require("../models/content/content");
@@ -18,6 +20,28 @@ const WatchHistory = require("../models/watchHistory/watchHistory")(
   sequelize,
   DataTypes
 );
+const fs = require("fs");
+const path = require("path");
+const { uploadLocalFileMultipart } = require("../utils/s3Upload");
+const fsPromises = require("fs/promises");
+const { publicS3UrlProfile } = require("../utils/uploader");
+const viewerRepository = require("./viewerRepository");
+const creatorRepository = require("./creatorRepository");
+
+function pickExtension(mimetype, originalName) {
+  const extFromName = path.extname(originalName || "").replace(".", "");
+  if (extFromName) return `.${extFromName}`;
+  if (mimetype === "image/png") return ".png";
+  if (mimetype === "image/webp") return ".webp";
+  if (mimetype === "image/jpeg" || mimetype === "image/jpg") return ".jpg";
+  return ".jpg";
+}
+
+async function cleanupTempFiles(...files) {
+  for (const f of files.filter(Boolean)) {
+    if (f.path) await fsPromises.unlink(f.path).catch(() => {});
+  }
+}
 
 class userRepository {
   // Register a new user
@@ -1224,6 +1248,103 @@ class userRepository {
         ok: false,
         code: 500,
         message: "Failed to fetch purchased content",
+        error: error.message,
+      };
+    }
+  }
+
+  async updateProfilePicture(uuid, profileFile) {
+    const { is_creator } = await this.findUserByUUID(uuid);
+    const t = await sequelize.transaction();
+    try {
+      let profile_image_url = null;
+      if (profileFile && profileFile.size > 0) {
+        const ext = pickExtension(
+          profileFile.mimetype,
+          profileFile.originalname
+        );
+        const key = `profile/${uuid}${ext}`;
+        await uploadLocalFileMultipart({
+          bucket: process.env.AWS_S3_BUCKET,
+          key: key,
+          localPath: profileFile.path, // ⬅️ from multer.diskStorage
+          contentType: profileFile.mimetype,
+          metadata: {
+            "owner-id": uuid,
+          },
+          partSize: 5 * 1024 * 1024,
+          concurrency: 1, // or 2 on bigger instances
+        });
+        profile_image_url = publicS3UrlProfile(key);
+      }
+
+      if (!profile_image_url) {
+        await t.rollback();
+        return {
+          ok: false,
+          code: 400,
+          message: "No valid profile image provided.",
+        };
+      }
+      // console.log(is_creator);
+      if (is_creator === 0) {
+        const [affectedCount] = await Viewers.update(
+          { profile_image: profile_image_url },
+          {
+            where: {
+              uuid: uuid,
+              is_deleted: 0,
+            },
+            transaction: t,
+          }
+        );
+        if (affectedCount === 0) {
+          await t.rollback();
+          return {
+            ok: false,
+            code: 404,
+            message: "Viewer not found.",
+          };
+        }
+        const updated = await viewerRepository.getViewerDetail(uuid);
+        await t.commit();
+        return {
+          ok: true,
+          data: updated,
+        };
+      } else {
+        const [affectedCount] = await Creators.update(
+          { profile_image: profile_image_url },
+          {
+            where: {
+              uuid: uuid,
+              is_deleted: 0,
+            },
+            transaction: t,
+          }
+        );
+        if (affectedCount === 0) {
+          await t.rollback();
+          return {
+            ok: false,
+            code: 404,
+            message: "Creator not found.",
+          };
+        }
+        const updated = await creatorRepository.getCreatorDetail(uuid);
+        await t.commit();
+        return {
+          ok: true,
+          data: updated,
+        };
+      }
+    } catch (error) {
+      await t.rollback();
+      console.error("Error updating profile picture:", error);
+      return {
+        ok: false,
+        code: 500,
+        message: "Failed to update profile picture",
         error: error.message,
       };
     }

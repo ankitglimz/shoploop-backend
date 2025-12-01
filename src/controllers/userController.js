@@ -1093,3 +1093,39 @@ exports.deleteUser = async (req, res) => {
     });
   }
 };
+
+exports.updateProfilePicture = async (req, res) => {
+  try {
+    const uuid = req.headers["uuid"];
+    // const { isCreator } = await userRepository.getUserDetail(uuid);
+    // console.log(userRepository.getUserDetail(uuid));
+    // console.log("isCreator:", isCreator);
+    if (!req.file) {
+      return res.status(400).json({
+        status: false,
+        message: "No file uploaded",
+      });
+    }
+    const result = await userRepository.updateProfilePicture(uuid, req.file);
+    if (!result.ok) {
+      return res.status(result.code || 500).json({
+        status: false,
+        message: result.message || "Failed to update profile picture",
+        error: result.error,
+      });
+    }
+    return res.json({
+      status: true,
+      message: "Profile picture updated successfully",
+      data: result.data,
+    });
+  } catch (error) {
+    logger.logError("Error updating profile picture:", error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: "Internal server error",
+      error: error.message,
+    });
+  }
+};

@@ -313,4 +313,11 @@ router.post("/user/share-count", auth.authMiddleware, userController.addShare);
 
 router.get("/user/share-count/:contentId", userController.getShareCount);
 
+router.post(
+  "/update-profile-picture",
+  auth.authMiddleware,
+  fileUpload("single"),
+  userController.updateProfilePicture
+);
+
 module.exports = router;

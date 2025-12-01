@@ -2192,3 +2192,78 @@ paths:
                 code: 500
                 message: "Internal server error"
                 error: "Error fetching purchased content"
+
+  paths:
+  /api/update-profile-picture:
+    post:
+      tags:
+        - User
+      summary: Update user profile picture
+      description: >
+        Uploads a new profile picture for the authenticated user.
+        Requires authentication and a valid user UUID in headers.
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                profile_image:
+                  type: string
+                  format: binary
+                  description: Image file to upload as the new profile picture.
+              required:
+                - profile_image
+      responses:
+        "200":
+          description: Profile picture updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: Profile picture updated successfully
+                  data:
+                    type: object
+                    description: Updated user data or profile picture info.
+        "400":
+          description: No file uploaded or invalid request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: No file uploaded
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: boolean
+                    example: false
+                  code:
+                    type: integer
+                    example: 500
+                  message:
+                    type: string
+                    example: Internal server error
+                  error:
+                    type: string
+                    example: Error details
