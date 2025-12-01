@@ -19,6 +19,7 @@ const {
   upload,
   publicS3Url,
   publicS3UrlThumbnail,
+  publicS3UrlProfile,
 } = require("../utils/uploader");
 
 const PROFILE_DEFAULT_URL =
@@ -67,25 +68,26 @@ class creatorRepository {
 
       let profile_image_url = PROFILE_DEFAULT_URL;
 
-      if (profileFile && profileFile && profileFile.size > 0) {
+      if (profileFile && profileFile.size > 0) {
         const ext = pickExtension(
           profileFile.mimetype,
           profileFile.originalname
         );
         const key = `profile/${uuid}${ext}`;
 
-        await upload({
-          bucket: PROFILE_BUCKET,
-          key,
-          body: profileFile,
-          contentType: profileFile.mimetype || undefined,
+        await uploadLocalFileMultipart({
+          bucket: process.env.AWS_S3_BUCKET,
+          key: key,
+          localPath: profileFile.path, // ⬅️ from multer.diskStorage
+          contentType: profileFile.mimetype,
+          metadata: {
+            "owner-id": uuid,
+          },
+          partSize: 5 * 1024 * 1024,
+          concurrency: 1, // or 2 on bigger instances
         });
 
-        profile_image_url = publicS3Url({
-          bucket: PROFILE_BUCKET,
-          region: AWS_REGION,
-          key,
-        });
+        profile_image_url = publicS3UrlProfile(key);
       }
 
       const createCreator = await Creators.create({

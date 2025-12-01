@@ -143,8 +143,13 @@ function publicS3UrlThumbnail(key) {
   return `https://glimz-input.s3.ap-south-1.amazonaws.com/${key}`;
 }
 
+function publicS3UrlProfile(key) {
+  return `https://glimz-input.s3.ap-south-1.amazonaws.com/${key}`;
+}
+
 module.exports = {
   upload,
   publicS3Url,
   publicS3UrlThumbnail,
+  publicS3UrlProfile,
 };

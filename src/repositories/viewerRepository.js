@@ -9,6 +9,11 @@ const path = require("path");
 const { Sequelize, QueryTypes, Op } = require("sequelize");
 const Whishlist = require("../models/wishlists/wishlist");
 const { upload } = require("../utils/uploader");
+const fs = require("fs");
+// const path = require("path");
+const { uploadLocalFileMultipart } = require("../utils/s3Upload");
+const fsPromises = require("fs/promises");
+const { publicS3UrlProfile } = require("../utils/uploader");
 const PROFILE_DEFAULT_URL =
   "https://glimz-input.s3.ap-south-1.amazonaws.com/static/defaults/profile.png";
 const PROFILE_BUCKET = process.env.AWS_S3_BUCKET;
@@ -21,6 +26,12 @@ function pickExtension(mimetype, originalName) {
   if (mimetype === "image/webp") return ".webp";
   if (mimetype === "image/jpeg" || mimetype === "image/jpg") return ".jpg";
   return ".jpg";
+}
+
+async function cleanupTempFiles(...files) {
+  for (const f of files.filter(Boolean)) {
+    if (f.path) await fsPromises.unlink(f.path).catch(() => {});
+  }
 }
 
 class viewerRepository {
@@ -43,27 +54,34 @@ class viewerRepository {
       }
       let profile_image_url = PROFILE_DEFAULT_URL;
       console.log("Profile file received in repo:", profileFile);
-      if (profileFile && profileFile.buffer && profileFile.size > 0) {
+      if (profileFile && profileFile.size > 0) {
         const ext = pickExtension(
           profileFile.mimetype,
           profileFile.originalname
         );
         const key = `profile/${uuid}${ext}`;
         console.log("Uploading profile image to S3 with key:", key);
-        await upload({
-          bucket: PROFILE_BUCKET,
-          key,
-          body: profileFile.buffer,
-          contentType: profileFile.mimetype || undefined,
-          contentId: null,
-          uuid: uuid,
+        await uploadLocalFileMultipart({
+          bucket: process.env.AWS_S3_BUCKET,
+          key: key,
+          localPath: profileFile.path, // ⬅️ from multer.diskStorage
+          contentType: profileFile.mimetype,
+          metadata: {
+            "owner-id": uuid,
+          },
+          partSize: 5 * 1024 * 1024,
+          concurrency: 1, // or 2 on bigger instances
         });
+        // await upload({
+        //   bucket: PROFILE_BUCKET,
+        //   key,
+        //   body: profileFile.buffer,
+        //   contentType: profileFile.mimetype || undefined,
+        //   contentId: null,
+        //   uuid: uuid,
+        // });
 
-        profile_image_url = publicS3Url({
-          bucket: PROFILE_BUCKET,
-          region: AWS_REGION,
-          key,
-        });
+        profile_image_url = publicS3UrlProfile(key);
       }
 
       const createViewer = await Viewers.create({

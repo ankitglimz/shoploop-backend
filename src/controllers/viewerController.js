@@ -55,13 +55,22 @@ exports.createViewer = async (req, res) => {
       username,
       req.file
     );
-    await userRepository.updateUser(uuid, isCreator, username, email);
-    return res.json({
-      status: true,
-      code: 200,
-      message: "Viewer registered",
-      viewer,
-    });
+
+    if (viewer) {
+      await userRepository.updateUser(uuid, isCreator, username, email);
+      return res.json({
+        status: true,
+        code: 200,
+        message: "Viewer registered",
+        viewer,
+      });
+    } else {
+      return res.json({
+        status: false,
+        code: 500,
+        message: "Failed to register viewer",
+      });
+    }
   } catch (error) {
     logger.logError(error);
     console.log(error);
