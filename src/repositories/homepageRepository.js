@@ -27,30 +27,7 @@ const { publicS3UrlProfile } = require("../utils/uploader");
 
 class homepageRepository {
   async getHomepageData(content_id) {
-    const query = `WITH comment_page AS (
-  SELECT
-    cmt.content_id,
-    cmt.comment,
-    cmt.created_at,
-    ROW_NUMBER() OVER (
-      PARTITION BY cmt.content_id
-      ORDER BY cmt.created_at DESC
-    ) AS rn
-  FROM comments cmt
-  WHERE cmt.is_deleted = 0
-),
-cm AS (
-  SELECT
-    content_id,
-    JSON_AGG(
-      JSON_BUILD_OBJECT('comment', comment)
-      ORDER BY created_at DESC
-    ) AS comments
-  FROM comment_page
-  WHERE rn BETWEEN (:offset + 1) AND (:offset + :limit)
-  GROUP BY content_id
-)
-SELECT 
+    const query = `SELECT 
   c.content_id,
   c.creator_id,
   cr.username,
@@ -84,10 +61,21 @@ LEFT JOIN (
   GROUP BY content_id
 ) w 
   ON w.content_id = c.content_id
-LEFT JOIN cm
+LEFT JOIN (
+  SELECT
+    cmt.content_id,
+    JSON_AGG(
+      JSON_BUILD_OBJECT(
+        'comment',     cmt.comment
+      )
+      ORDER BY cmt.created_at DESC
+    ) AS comments
+  FROM comments cmt
+  WHERE cmt.is_deleted = 0
+  GROUP BY cmt.content_id
+) cm
   ON cm.content_id = c.content_id
-WHERE c.is_deleted = 0
-  AND c.content_id = :content_id;
+WHERE c.is_deleted = 0 and c.content_id = :creator_id;
 `;
     try {
       const homepageData = await sequelize.query(query, {
