@@ -816,6 +816,101 @@ exports.getUserWatchHistory = async (req, res) => {
   }
 };
 
+exports.trackUserActivity = async (req, res) => {
+  try {
+    const uuid = req.headers.uuid;
+    const { duration } = req.body; // duration in seconds
+
+    if (!duration || isNaN(duration)) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: "Valid duration is required",
+      });
+    }
+
+    // Update activity
+    await userRepository.updateUserActivity(uuid, parseInt(duration));
+
+    // Get updated user data to return metadata
+    const user = await userRepository.findUserByUUID(uuid);
+
+    if (!user) {
+      return res.status(404).json({
+        status: false,
+        code: 404,
+        message: "User not found",
+      });
+    }
+
+    // Calculate engagement metrics
+    const totalMinutes = Math.floor(user.total_spent_time / 60);
+    const totalHours = (user.total_spent_time / 3600).toFixed(2);
+    const avgSessionSeconds =
+      user.login_count > 0
+        ? Math.floor(user.total_spent_time / user.login_count)
+        : 0;
+    const avgSessionMinutes = Math.floor(avgSessionSeconds / 60);
+
+    // Engagement level classification
+    let engagementLevel = "low";
+    if (avgSessionSeconds > 600) {
+      // > 10 minutes avg
+      engagementLevel = "high";
+    } else if (avgSessionSeconds > 180) {
+      // > 3 minutes avg
+      engagementLevel = "medium";
+    }
+
+    // Get recent search logs for this user
+    const SearchLog = require("../models/searchLogs/searchLog");
+    let recentSearches = [];
+
+    try {
+      // Get recent 5 searches
+      const searches = await SearchLog.findAll({
+        where: { user_id: user.user_id },
+        order: [["created_at", "DESC"]],
+        limit: 5,
+        attributes: ["query_text"],
+      });
+
+      recentSearches = searches.map((s) => s.query_text);
+    } catch (searchError) {
+      logger.logError("Error fetching search logs:", searchError);
+      // Don't fail the request if search logs fail
+    }
+
+    return res.status(200).json({
+      status: true,
+      code: 200,
+      message: "Activity tracked successfully",
+      metadata: {
+        engagement: {
+          total_spent_time_seconds: user.total_spent_time,
+          total_spent_time_minutes: totalMinutes,
+          total_spent_time_hours: parseFloat(totalHours),
+          login_count: user.login_count,
+          average_session_seconds: avgSessionSeconds,
+          average_session_minutes: avgSessionMinutes,
+          engagement_level: engagementLevel,
+        },
+        recent_searches: recentSearches,
+        last_updated: new Date().toISOString(),
+      },
+    });
+  } catch (error) {
+    logger.logError("Error tracking user activity:", error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: "Internal server error",
+      error: error.message,
+    });
+  }
+};
+
+
 exports.getContinueWatching = async (req, res) => {
   const uuid = req.headers.uuid;
   try {
