@@ -95,6 +95,7 @@ class viewerRepository {
         profile_image: profile_image_url,
       });
 
+      console.log("Viewer created:", createViewer);
       // const updateUser = await Users.update(
       //   {
       //     username: username,

@@ -774,4 +774,31 @@ exports.deletePlaylistContent = async (req, res) => {
   }
 };
 
+exports.getEarnings = async (req, res) => {
+  try {
+    const uuid = req.headers["uuid"];
+    const { creator_id } = await creatorRepository.getCreatorDetail(uuid);
+    const result = await creatorRepository.getEarnings(creator_id);
+    if (!result.ok) {
+      return res.status(result.code || 500).json({
+        status: false,
+        message: result.message || "Failed to fetch earnings",
+        error: result.error,
+      });
+    }
+    return res.json({
+      status: true,
+      message: "Earnings fetched successfully",
+      data: result.data,
+    });
+  } catch (error) {
+    logger.logError("Error fetching earnings:", error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: "Internal server error",
+      error: error.message,
+    });
+  }
+};
 module.exports = exports;

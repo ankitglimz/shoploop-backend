@@ -1769,6 +1769,74 @@ class creatorRepository {
       };
     }
   }
+
+  async getEarnings(creator_id) {
+    const query = `WITH content_earnings AS (
+  SELECT
+    c.creator_id,
+    c.content_id,
+    c.title,
+    COUNT(o.order_id) AS orders_count,
+    COALESCE(COUNT(o.order_id) * MAX(p.price), 0) AS content_earning
+  FROM content c
+  LEFT JOIN orders o 
+    ON o.content_id = c.content_id
+    AND o.status = 'successful'
+    AND DATE_TRUNC('month', o.created_at) = DATE_TRUNC('month', CURRENT_DATE)
+  LEFT JOIN price_lists p 
+    ON p.content_id = c.content_id
+  WHERE c.creator_id = :creator_id
+  GROUP BY c.creator_id, c.content_id, c.title
+)
+SELECT
+  cr.creator_id,
+  cr.username,
+  COALESCE(SUM(ce.content_earning), 0) AS total_earning,
+  COALESCE(
+    JSON_AGG(
+      JSON_BUILD_OBJECT(
+        'content_id', ce.content_id,
+        'title',      ce.title,
+        'orders',     ce.orders_count,
+        'earning',    ce.content_earning
+      )
+      ORDER BY ce.content_earning DESC
+    ) FILTER (WHERE ce.content_id IS NOT NULL),
+    '[]'::json
+  ) AS videos
+FROM creator cr
+LEFT JOIN content_earnings ce
+  ON ce.creator_id = cr.creator_id
+WHERE cr.creator_id = :creator_id
+GROUP BY cr.creator_id, cr.username;
+`;
+    try {
+      const results = await sequelize.query(query, {
+        replacements: { creator_id },
+        type: sequelize.QueryTypes.SELECT,
+      });
+
+      if (!results || results.length === 0) {
+        return {
+          ok: false,
+          code: 404,
+          message: "Creator not found",
+        };
+      }
+      return {
+        ok: true,
+        data: results,
+      };
+    } catch (error) {
+      console.error("Error getting earnings:", error);
+      return {
+        ok: false,
+        code: 500,
+        message: "Failed to get earnings",
+        error: error.message,
+      };
+    }
+  }
 }
 
 module.exports = new creatorRepository();

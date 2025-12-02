@@ -320,4 +320,10 @@ router.post(
   userController.updateProfilePicture
 );
 
+router.get(
+  "/creator/earnings",
+  auth.authMiddleware,
+  creatorController.getEarnings
+);
+
 module.exports = router;

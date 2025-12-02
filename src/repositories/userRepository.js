@@ -25,8 +25,8 @@ const path = require("path");
 const { uploadLocalFileMultipart } = require("../utils/s3Upload");
 const fsPromises = require("fs/promises");
 const { publicS3UrlProfile } = require("../utils/uploader");
-const viewerRepository = require("./viewerRepository");
-const creatorRepository = require("./creatorRepository");
+// const viewerRepository = require("./viewerRepository");
+// const creatorRepository = require("./creatorRepository");
 
 function pickExtension(mimetype, originalName) {
   const extFromName = path.extname(originalName || "").replace(".", "");
@@ -1306,11 +1306,11 @@ class userRepository {
             message: "Viewer not found.",
           };
         }
-        const updated = await viewerRepository.getViewerDetail(uuid);
+        // const updated = await viewerRepository.getViewerDetail(uuid);
         await t.commit();
         return {
           ok: true,
-          data: updated,
+          message: "Profile picture updated successfully.",
         };
       } else {
         const [affectedCount] = await Creators.update(
@@ -1331,15 +1331,16 @@ class userRepository {
             message: "Creator not found.",
           };
         }
-        const updated = await creatorRepository.getCreatorDetail(uuid);
+        // const updated = await creatorRepository.getCreatorDetail(uuid);
         await t.commit();
         return {
           ok: true,
-          data: updated,
+          message: "Profile picture updated successfully.",
         };
       }
     } catch (error) {
       await t.rollback();
+      // console.error("Error updating profile picture:", error);
       console.error("Error updating profile picture:", error);
       return {
         ok: false,

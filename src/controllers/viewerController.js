@@ -56,6 +56,7 @@ exports.createViewer = async (req, res) => {
       req.file
     );
 
+    console.log(viewer);
     if (viewer) {
       await userRepository.updateUser(uuid, isCreator, username, email);
       return res.json({

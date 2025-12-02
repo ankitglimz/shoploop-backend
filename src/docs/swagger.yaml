@@ -2267,3 +2267,43 @@ paths:
                   error:
                     type: string
                     example: Error details
+
+  /api/creator/earnings:
+    get:
+      tags:
+        - Creator
+      summary: Get earnings for the authenticated creator
+      description: >
+        Returns total earnings and per-video earnings for the creator associated
+        with the authenticated user (resolved via the `uuid` header).
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      responses:
+        '200':
+          description: Earnings fetched successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: Earnings fetched successfully
+                  data:
+                    $ref: '#/components/schemas/CreatorEarnings'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
