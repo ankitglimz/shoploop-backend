@@ -902,7 +902,7 @@ exports.getUserContentInteractions = async (req, res) => {
       code: 200,
       data: {
         has_liked: hasLiked,
-        in_wishlist: inWishlist,
+        has_saved: inWishlist,
       },
       message: "User Interaction retrieved successfully",
     });

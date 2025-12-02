@@ -121,6 +121,7 @@ router.get("/user/content/:content_id/likes", userController.getContentLikes);
 
 router.get(
   "/user-interactions/content/:content_id",
+  auth.authMiddleware,
   userController.getUserContentInteractions
 );
 

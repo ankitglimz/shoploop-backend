@@ -27,55 +27,68 @@ const { publicS3UrlProfile } = require("../utils/uploader");
 
 class homepageRepository {
   async getHomepageData(content_id) {
-    const query = `SELECT 
-                    c.content_id,
-                    c.creator_id,
-                    cr.username,
-                    CONCAT(cr.first_name, ' ', cr.last_name) AS full_name,
-                    cr.profile_image, 
-                    c.title,
-                    c.description,
-                    c.thumbnail,
-                    c.teaser,
-                    c.video,
-                    c.age_restriction,
-                    c.is_paid,
-                    c.views_count,
-                    c.likes_count,
-                    c.share_count,
-                    c.comment_count,
-                    COALESCE(w.save_count, 0) AS save_count,
-                    p.price,
-                    COALESCE(cm.comments, '[]'::json) AS comments
-                    FROM content c
-                    LEFT JOIN creator cr 
-                    ON cr.creator_id = c.creator_id
-                    LEFT JOIN price_lists p 
-                    ON p.content_id = c.content_id
-                    LEFT JOIN (
-                    SELECT 
-                        content_id, 
-                        COUNT(*) AS save_count
-                    FROM wishlist_details
-                    WHERE wishlist_details.is_deleted = 0
-                    GROUP BY content_id
-                    ) w 
-                    ON w.content_id = c.content_id
-                    LEFT JOIN (
-                    SELECT
-                        cmt.content_id,
-                        JSON_AGG(
-                        JSON_BUILD_OBJECT(
-                            'comment',     cmt.comment
-                        )
-                        ORDER BY cmt.created_at DESC
-                        ) AS comments
-                    FROM comments cmt
-                    WHERE cmt.is_deleted = 0
-                    GROUP BY cmt.content_id
-                    ) cm
-                    ON cm.content_id = c.content_id
-                    WHERE c.is_deleted = 0 and c.content_id = :content_id`;
+    const query = `WITH comment_page AS (
+  SELECT
+    cmt.content_id,
+    cmt.comment,
+    cmt.created_at,
+    ROW_NUMBER() OVER (
+      PARTITION BY cmt.content_id
+      ORDER BY cmt.created_at DESC
+    ) AS rn
+  FROM comments cmt
+  WHERE cmt.is_deleted = 0
+),
+cm AS (
+  SELECT
+    content_id,
+    JSON_AGG(
+      JSON_BUILD_OBJECT('comment', comment)
+      ORDER BY created_at DESC
+    ) AS comments
+  FROM comment_page
+  WHERE rn BETWEEN (:offset + 1) AND (:offset + :limit)
+  GROUP BY content_id
+)
+SELECT 
+  c.content_id,
+  c.creator_id,
+  cr.username,
+  CONCAT(cr.first_name, ' ', cr.last_name) AS full_name,
+  cr.profile_image, 
+  c.title,
+  c.description,
+  c.thumbnail,
+  c.teaser,
+  c.video,
+  c.age_restriction,
+  c.is_paid,
+  c.views_count,
+  c.likes_count,
+  c.share_count,
+  c.comment_count,
+  COALESCE(w.save_count, 0) AS save_count,
+  p.price,
+  COALESCE(cm.comments, '[]'::json) AS comments
+FROM content c
+LEFT JOIN creator cr 
+  ON cr.creator_id = c.creator_id
+LEFT JOIN price_lists p 
+  ON p.content_id = c.content_id
+LEFT JOIN (
+  SELECT 
+    content_id, 
+    COUNT(*) AS save_count
+  FROM wishlist_details
+  WHERE wishlist_details.is_deleted = 0
+  GROUP BY content_id
+) w 
+  ON w.content_id = c.content_id
+LEFT JOIN cm
+  ON cm.content_id = c.content_id
+WHERE c.is_deleted = 0
+  AND c.content_id = :content_id;
+`;
     try {
       const homepageData = await sequelize.query(query, {
         type: QueryTypes.SELECT,

@@ -9,6 +9,7 @@ const logger = require("../utils/logger");
 exports.getHomepageData = async (req, res) => {
   try {
     const { content_id } = req.params;
+
     const data = await homepageRepository.getHomepageData(content_id);
     return res.json({
       status: true,

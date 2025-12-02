@@ -1449,6 +1449,9 @@ paths:
     get:
       summary: Get like count, like status, and wishlist status for a content item
       tags: [Content Interaction]
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
       parameters:
         - in: path
           name: content_id
