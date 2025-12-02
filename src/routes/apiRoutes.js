@@ -12,7 +12,15 @@ const searchController = require("../controllers/searchController");
 const homepageController = require("../controllers/homepageController");
 
 // Search Route
-router.get("/search", /* auth.authMiddleware, */ searchController.search);
+router.get("/search", searchController.search);
+
+// Search Analytics Routes
+router.post("/search/log-click", searchController.logSearchClick);
+router.get(
+  "/search/analytics",
+  auth.authMiddleware,
+  searchController.getSearchAnalytics
+);
 
 router.get("/check-auth", userController.checkAuthentication); //Checked
 // router.get("/user/meta", videoController.meta);
@@ -307,6 +315,14 @@ router.post(
   "/order/create-order",
   auth.authMiddleware,
   orderController.createRazorpayOrder
+);
+
+
+
+router.post(
+  "/user/track-activity",
+  auth.authMiddleware,
+  userController.trackUserActivity
 );
 
 router.get("/user/save-count/:contentId", userController.getContentSaveCount);

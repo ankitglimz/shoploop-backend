@@ -32,5 +32,4 @@ const config = {
   },
 };
 
-console.log(config.development);
-module.exports = config[env];
+module.exports = config;

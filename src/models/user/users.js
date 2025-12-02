@@ -54,6 +54,14 @@ const Users = sequelize.define(
       type: DataTypes.INTEGER,
       defaultValue: 0,
     },
+    login_count: {
+      type: DataTypes.INTEGER,
+      defaultValue: 0,
+    },
+    total_spent_time: {
+      type: DataTypes.BIGINT,
+      defaultValue: 0,
+    },
   },
   {
     tableName: "user",

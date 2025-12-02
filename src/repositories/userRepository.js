@@ -39,7 +39,7 @@ function pickExtension(mimetype, originalName) {
 
 async function cleanupTempFiles(...files) {
   for (const f of files.filter(Boolean)) {
-    if (f.path) await fsPromises.unlink(f.path).catch(() => {});
+    if (f.path) await fsPromises.unlink(f.path).catch(() => { });
   }
 }
 
@@ -249,7 +249,11 @@ class userRepository {
   // Verified a OTP by Mobile
   async verifiedUserByOTP(mobile_no, otp, currentDateTime) {
     const [update] = await Users.update(
-      { otp_verified: 1, updated_at: new Date() },
+      {
+        otp_verified: 1,
+        updated_at: new Date(),
+        login_count: sequelize.literal("login_count + 1"),
+      },
       {
         where: { mobile_no },
       }
@@ -1348,6 +1352,19 @@ class userRepository {
         message: "Failed to update profile picture",
         error: error.message,
       };
+    }
+  }
+
+  async updateUserActivity(uuid, duration) {
+    try {
+      const result = await Users.increment(
+        { total_spent_time: duration },
+        { where: { uuid: uuid } }
+      );
+      return result;
+    } catch (error) {
+      console.error("Error updating user activity:", error);
+      throw error;
     }
   }
 }
