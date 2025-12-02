@@ -75,7 +75,7 @@ LEFT JOIN (
   GROUP BY cmt.content_id
 ) cm
   ON cm.content_id = c.content_id
-WHERE c.is_deleted = 0 and c.content_id = :creator_id;
+WHERE c.is_deleted = 0 and c.content_id = :content_id;
 `;
     try {
       const homepageData = await sequelize.query(query, {
