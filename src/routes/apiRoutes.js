@@ -9,6 +9,7 @@ const auth = require("../middlewares/authMiddleware");
 const { fileUpload, uploadSingle, uploadContent } = require("../config/multer");
 const notificationController = require("../controllers/notificationController");
 const searchController = require("../controllers/searchController");
+const homepageController = require("../controllers/homepageController");
 
 // Search Route
 router.get("/search", /* auth.authMiddleware, */ searchController.search);
@@ -325,5 +326,7 @@ router.get(
   auth.authMiddleware,
   creatorController.getEarnings
 );
+
+router.get("/homepage-data/:content_id", homepageController.getHomepageData);
 
 module.exports = router;

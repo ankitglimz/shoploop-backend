@@ -2293,8 +2293,6 @@ paths:
                   message:
                     type: string
                     example: Earnings fetched successfully
-                  data:
-                    $ref: '#/components/schemas/CreatorEarnings'
         '401':
           description: Unauthorized
           content:
@@ -2303,6 +2301,52 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '500':
           description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/homepage-data/{content_id}:
+    get:
+      tags:
+        - Homepage
+      summary: Get homepage data for a specific content
+      description: Returns homepage-related data for the given content ID.
+      parameters:
+        - name: content_id
+          in: path
+          required: true
+          description: ID of the content to fetch homepage data for
+          schema:
+            type: integer
+            example: 101
+      responses:
+        '200':
+          description: Homepage data fetched successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: boolean
+                    example: true
+                  code:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                    example: Homepage data fetched successfully.
+                  data:
+                    $ref: '#/components/schemas/HomepageData'
+        '400':
+          description: Invalid content ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Failed to fetch homepage data
           content:
             application/json:
               schema:
