@@ -842,6 +842,7 @@ class creatorRepository {
                   c.uuid,
                   TRIM(CONCAT_WS(' ', cr.first_name, cr.last_name)) AS creator_name,
                   cr.username,
+                  cr.profile_image,
                   c.content_id, 
                   c.title,
                   c.description,
