@@ -637,6 +637,160 @@ components:
       required:
         - status
         - message
+    
+    CreatorDashboardResponse:
+      type: object
+      properties:
+        status:
+          type: boolean
+          example: true
+        code:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: Creator dashboard data fetched successfully.
+        data:
+          $ref: '#/components/schemas/CreatorDashboardData'
+
+    CreatorDashboardData:
+      type: object
+      properties:
+        creator_id:
+          type: integer
+          example: 9
+        username:
+          type: string
+          example: raghav_creates
+        creator_name:
+          type: string
+          example: Raghav Sarda
+        profile_image:
+          type: string
+          nullable: true
+          example: https://cdn.glimznow.com/profiles/raghav.png
+        total_videos:
+          type: integer
+          example: 12
+        total_save_count:
+          type: integer
+          example: 230
+        total_earning:
+          type: number
+          format: float
+          example: 14500
+        total_watch_seconds:
+          type: integer
+          description: Total watch time across all videos, in seconds.
+          example: 242000
+        total_playlists:
+          type: integer
+          example: 3
+        videos:
+          type: array
+          items:
+            $ref: '#/components/schemas/CreatorVideoStats'
+        playlists:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlaylistSummary'
+
+    CreatorVideoStats:
+      type: object
+      properties:
+        content_id:
+          type: integer
+          example: 101
+        title:
+          type: string
+          example: How I Script 30 Videos in a Day
+        description:
+          type: string
+          nullable: true
+        thumbnail:
+          type: string
+          nullable: true
+          example: https://cdn.glimznow.com/thumbnails/101.jpg
+        teaser:
+          type: string
+          nullable: true
+        video:
+          type: string
+          nullable: true
+          example: https://cdn.glimznow.com/videos/101.m3u8
+        is_paid:
+          type: boolean
+          example: true
+        playlist_id:
+          type: integer
+          nullable: true
+        views_count:
+          type: integer
+          example: 142320
+        likes_count:
+          type: integer
+          example: 10120
+        share_count:
+          type: integer
+          example: 320
+        comment_count:
+          type: integer
+          example: 210
+        save_count:
+          type: integer
+          description: Number of times this content was saved to wishlist.
+          example: 45
+        orders:
+          type: integer
+          description: Number of successful orders for this content in current month.
+          example: 22
+        earning:
+          type: number
+          format: float
+          description: Earnings from this content in current month.
+          example: 660
+        watch_seconds:
+          type: integer
+          description: Total watch time for this content, in seconds.
+          example: 48200
+        created_at:
+          type: string
+          format: date-time
+          example: 2025-11-28T12:34:56.000Z
+
+    PlaylistSummary:
+      type: object
+      properties:
+        playlist_id:
+          type: integer
+          example: 5
+        playlist_title:
+          type: string
+          example: Micro Dramas – Season 1
+        bundle_price:
+          type: integer
+          nullable: true
+          example: 199
+        video_count:
+          type: integer
+          example: 12
+
+    ErrorResponse:
+      type: object
+      properties:
+        status:
+          type: boolean
+          example: false
+        code:
+          type: integer
+          example: 404
+        message:
+          type: string
+          example: Creator not found.
+        error:
+          type: string
+          nullable: true
+          example: Failed to fetch creator dashboard data.
 
 paths:
   /api/check-auth:
@@ -2350,6 +2504,37 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '500':
           description: Failed to fetch homepage data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/creator/dashboard:
+    get:
+      tags:
+        - Creator
+      summary: Get creator dashboard data
+      description: >
+        Returns aggregated dashboard data for the authenticated creator,
+        including content performance, earnings, watch time, and playlists.
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      responses:
+        '200':
+          description: Creator dashboard data fetched successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorDashboardResponse'
+        '404':
+          description: Creator not found or user is not a creator.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Failed to fetch creator dashboard data.
           content:
             application/json:
               schema:

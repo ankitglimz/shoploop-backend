@@ -10,6 +10,7 @@ const { fileUpload, uploadSingle, uploadContent } = require("../config/multer");
 const notificationController = require("../controllers/notificationController");
 const searchController = require("../controllers/searchController");
 const homepageController = require("../controllers/homepageController");
+const creatorDashboardController = require("../controllers/creatorDashboardController");
 
 // Search Route
 router.get("/search", searchController.search);
@@ -317,8 +318,6 @@ router.post(
   orderController.createRazorpayOrder
 );
 
-
-
 router.post(
   "/user/track-activity",
   auth.authMiddleware,
@@ -345,5 +344,10 @@ router.get(
 );
 
 router.get("/homepage-data/:content_id", homepageController.getHomepageData);
+router.get(
+  "/creator/dashboard",
+  auth.authMiddleware,
+  creatorDashboardController.getDashboardData
+);
 
 module.exports = router;
