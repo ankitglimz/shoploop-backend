@@ -104,6 +104,11 @@ SELECT
   /* TOTAL WATCH HOURS (IN SECONDS) */
   COALESCE(SUM(ws.total_watch_seconds), 0) AS total_watch_seconds,
 
+  /* TOTAL VIEWS / COMMENTS / SHARES */
+  COALESCE(SUM(c.views_count), 0)    AS total_views,
+  COALESCE(SUM(c.comment_count), 0)  AS total_comments,
+  COALESCE(SUM(c.share_count), 0)    AS total_shares,
+
   /* PLAYLISTS */
   COALESCE(
     (
@@ -171,6 +176,7 @@ WHERE cr.creator_id = :creator_id
 
 GROUP BY 
   cr.creator_id, cr.username, cr.first_name, cr.last_name, cr.profile_image;
+
 `;
       const replacements = { creator_id };
       const results = await sequelize.query(query, { replacements });

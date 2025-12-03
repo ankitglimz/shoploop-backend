@@ -23,7 +23,7 @@ exports.getDashboardData = async (req, res) => {
       status: true,
       code: 200,
       message: "Creator dashboard data fetched successfully.",
-      data: dashboardData,
+      dashboardData,
     });
   } catch (error) {
     console.error("Error fetching creator dashboard data:", error);
