@@ -76,6 +76,7 @@ SELECT
         'teaser',          c.teaser,
         'video',           c.video,
         'is_paid',         c.is_paid,
+        'price',           p.price,
         'playlist_id',     c.playlist_id,
         'views_count',     c.views_count,
         'likes_count',     c.likes_count,
@@ -152,7 +153,8 @@ FROM creator cr
 LEFT JOIN content c 
   ON c.creator_id = cr.creator_id
   AND c.is_deleted = 0
-
+LEFT JOIN price_lists p
+  ON p.content_id = c.content_id
 /* SAVE COUNTS */
 LEFT JOIN (
   SELECT 
