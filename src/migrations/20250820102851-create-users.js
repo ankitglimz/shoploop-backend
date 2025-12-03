@@ -50,6 +50,14 @@ module.exports = {
         type: Sequelize.INTEGER,
         defaultValue: 0,
       },
+      login_count: {
+        type: Sequelize.INTEGER,
+        defaultValue: 0,
+      },
+      total_spent_time: {
+        type: Sequelize.BIGINT,
+        defaultValue: 0,
+      },
     });
   },
 

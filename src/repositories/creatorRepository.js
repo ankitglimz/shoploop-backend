@@ -836,16 +836,72 @@ class creatorRepository {
     left join creator cr on cr.creator_id = c.creator_id
     where c.is_deleted = 0 and cr.is_deleted=0 and c.status='processed'`;
 
-    const query = `select c.creator_id, c.user_id, c.uuid, TRIM(CONCAT_WS(' ', cr.first_name, cr.last_name)) AS creator_name,
-    cr.username, c.content_id, 
-    title, description, thumbnail, teaser, video, is_paid, playlist_id, views_count, likes_count, share_count, comment_count,
-    p.price,
-    c.created_at
-    from content c
-    left join creator cr on cr.creator_id = c.creator_id
-    left join price_lists p on p.content_id = c.content_id
-    where c.is_deleted = 0 and cr.is_deleted=0 and c.status='processed'
-    ORDER BY c.created_at DESC
+    const query = `SELECT 
+                  c.creator_id,
+                  c.user_id,
+                  c.uuid,
+                  TRIM(CONCAT_WS(' ', cr.first_name, cr.last_name)) AS creator_name,
+                  cr.username,
+                  c.content_id, 
+                  c.title,
+                  c.description,
+                  c.thumbnail,
+                  c.teaser,
+                  c.video,
+                  c.is_paid,
+                  c.playlist_id,
+                  c.views_count,
+                  c.likes_count,
+                  c.share_count,
+                  c.comment_count,
+                  p.price,
+                  c.created_at,
+
+                  -- JSON array of comments
+                  COALESCE(comments.comments_json, '[]'::json) AS comments,
+
+                  -- Save count from wishlist_details
+                  COALESCE(wish.save_count, 0) AS save_count
+
+                FROM content c
+                LEFT JOIN creator cr 
+                  ON cr.creator_id = c.creator_id
+                LEFT JOIN price_lists p 
+                  ON p.content_id = c.content_id
+
+                -- Aggregate comments per content
+                LEFT JOIN LATERAL (
+                  SELECT 
+                    json_agg(
+                      json_build_object(
+                        'comment_id', cm.comment_id,
+                        'user_id',    cm.user_id,
+                        'comment',    cm.comment,
+                        'created_at', cm.created_at
+                      ) ORDER BY cm.created_at DESC
+                    ) AS comments_json
+                  FROM comments cm
+                  WHERE cm.content_id = c.content_id
+                    -- AND cm.is_deleted = 0   -- if you have such a column
+                ) AS comments ON TRUE
+
+                -- Aggregate wishlist saves per content
+                LEFT JOIN (
+                  SELECT 
+                    wd.content_id,
+                    COUNT(*) AS save_count
+                  FROM wishlist_details wd
+                  -- WHERE wd.is_deleted = 0    -- if applicable
+                  GROUP BY wd.content_id
+                ) AS wish
+                  ON wish.content_id = c.content_id
+
+                WHERE 
+                  c.is_deleted = 0 
+                  AND cr.is_deleted = 0 
+                  AND c.status = 'processed'
+                ORDER BY 
+                  c.created_at DESC
     LIMIT :limit OFFSET :offset`;
 
     try {
