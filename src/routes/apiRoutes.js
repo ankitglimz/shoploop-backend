@@ -12,6 +12,7 @@ const searchController = require("../controllers/searchController");
 const homepageController = require("../controllers/homepageController");
 const creatorDashboardController = require("../controllers/creatorDashboardController");
 const reelsController = require("../controllers/reelsController");
+const mediaCallbackController = require("../controllers/mediaCallbackController");
 
 // Search Route
 router.get("/search", searchController.search);
