@@ -598,7 +598,7 @@ class creatorRepository {
             metadata: {
               "content-id": String(content.content_id),
               "owner-id": uuid,
-              teaserIndex: String(i),
+              "teaser-index": String(i),
             },
             partSize: 5 * 1024 * 1024,
             concurrency: 1,
