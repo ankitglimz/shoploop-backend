@@ -31,10 +31,50 @@ const Share = sequelize.define(
     },
     content_id: {
       type: DataTypes.INTEGER,
-      allowNull: false,
+      allowNull: true,
       references: {
         model: "content",
         key: "content_id",
+      },
+      onUpdate: "CASCADE",
+      onDelete: "CASCADE",
+    },
+    creator_id: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      references: {
+        model: "creator",
+        key: "creator_id",
+      },
+      onUpdate: "CASCADE",
+      onDelete: "CASCADE",
+    },
+    wishlist_id: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      references: {
+        model: "wishlist",
+        key: "wishlist_id",
+      },
+      onUpdate: "CASCADE",
+      onDelete: "CASCADE",
+    },
+    playlist_id: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      references: {
+        model: "playlist",
+        key: "playlist_id",
+      },
+      onUpdate: "CASCADE",
+      onDelete: "CASCADE",
+    },
+    teaser_id: {
+      type: DataTypes.BIGINT,
+      allowNull: true,
+      references: {
+        model: "content_teasers",
+        key: "id",
       },
       onUpdate: "CASCADE",
       onDelete: "CASCADE",
