@@ -39,7 +39,7 @@ exports.fileUpload = (type = "single") => {
       return upload.fields([
         { name: "video", maxCount: 1 },
         { name: "thumbnail", maxCount: 1 },
-        { name: "teaser", maxCount: 1 },
+        { name: "teaser", maxCount: 5 },
       ]);
     default:
       return upload.none();
@@ -51,6 +51,6 @@ exports.uploadSingle = upload.single("profile_image");
 exports.uploadContent = upload.fields([
   { name: "video", maxCount: 1 },
   { name: "thumbnail", maxCount: 1 },
-  { name: "teaser", maxCount: 1 },
+  { name: "teaser", maxCount: 5 },
 ]);
 exports.upload = upload;

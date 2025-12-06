@@ -19,6 +19,7 @@ const s3 = new S3Client({
 async function initMultipart({ bucket, key, contentType, metadata }) {
   if (!bucket || !key || !contentType)
     throw new Error("bucket, key, contentType required");
+  console.log("Initializing multipart upload for key:", key);
   const out = await s3.send(
     new CreateMultipartUploadCommand({
       Bucket: bucket,
@@ -43,6 +44,9 @@ async function uploadPartRange({
   start,
   end,
 }) {
+  console.log(
+    `Uploading part ${partNumber} (bytes ${start}-${end}) for key: ${key}`
+  );
   // stream only the requested byte range
   const stream = fs.createReadStream(localPath, {
     start,
@@ -64,6 +68,7 @@ async function uploadPartRange({
 }
 
 async function completeMultipart({ bucket, key, uploadId, parts }) {
+  console.log(`Completing multipart upload for key: ${key}`);
   const sorted = parts
     .filter((p) => p && p.PartNumber && p.ETag)
     .sort((a, b) => a.PartNumber - b.PartNumber);

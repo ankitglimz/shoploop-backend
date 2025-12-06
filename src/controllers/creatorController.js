@@ -279,17 +279,22 @@ exports.deleteContent = async (req, res) => {
  */
 exports.uploadContent = async (req, res) => {
   try {
-    // Clean up request body
     console.log("Uploading Start");
+
+    // Clone and clean body
     const body = { ...req.body };
+
     // Convert empty strings to null for optional fields
     if (body.playlist_id === "") {
       body.playlist_id = null;
     }
 
+    // If playlist_id is provided, verify that playlist exists
     if (body.playlist_id != null) {
-      const result = await creatorRepository.getPlaylistById(body.playlist_id);
-      if (!result) {
+      const playlistCheck = await creatorRepository.getPlaylistById(
+        body.playlist_id
+      );
+      if (!playlistCheck) {
         return res.status(404).json({
           status: false,
           code: 404,
@@ -297,7 +302,8 @@ exports.uploadContent = async (req, res) => {
         });
       }
     }
-    // Check if required files are present
+
+    // Check if required files are present (video + thumbnail are mandatory)
     if (!req.files?.video?.[0] || !req.files?.thumbnail?.[0]) {
       return res.status(400).json({
         status: false,
@@ -307,8 +313,8 @@ exports.uploadContent = async (req, res) => {
     }
 
     const uuid = req.headers["uuid"];
-    const creator = await creatorRepository.getCreatorDetail(uuid);
 
+    const creator = await creatorRepository.getCreatorDetail(uuid);
     if (!creator) {
       return res.status(404).json({
         status: false,
@@ -319,18 +325,23 @@ exports.uploadContent = async (req, res) => {
 
     // Prepare content data
     const contentData = {
-      ...req.body,
+      ...body,
       creator_id: creator.creator_id,
-      uuid: uuid,
+      uuid,
     };
 
-    // Upload content with smart upload (hashing + multipart)
+    // Extract files from multer
+    const videoFile = req.files.video[0];
+    const thumbnailFile = req.files.thumbnail[0];
+    const teaserFiles = req.files.teaser || []; // 👈 multiple teasers as array
+
+    // Call repository (now accepts teaserFiles array)
     const result = await creatorRepository.uploadContent(
       uuid,
       contentData,
-      req.files.video[0],
-      req.files.thumbnail[0],
-      req.files.teaser?.[0] || null
+      videoFile,
+      thumbnailFile,
+      teaserFiles
     );
 
     // Handle repository response

@@ -36,9 +36,33 @@ function pickExtension(mimetype, originalName) {
   return ".jpg";
 }
 
-async function cleanupTempFiles(...files) {
-  for (const f of files.filter(Boolean)) {
-    if (f.path) await fsPromises.unlink(f.path).catch(() => {});
+async function cleanupTempFiles(videoFile, thumbnailFile, teaserFiles) {
+  const files = [];
+
+  if (videoFile && videoFile.path) {
+    files.push(videoFile.path);
+  }
+  if (thumbnailFile && thumbnailFile.path) {
+    files.push(thumbnailFile.path);
+  }
+
+  if (Array.isArray(teaserFiles)) {
+    teaserFiles.forEach((file) => {
+      if (file && file.path) {
+        files.push(file.path);
+      }
+    });
+  } else if (teaserFiles && teaserFiles.path) {
+    // in case something passes a single file instead of array
+    files.push(teaserFiles.path);
+  }
+
+  for (const filePath of files) {
+    try {
+      await fs.unlink(filePath);
+    } catch (e) {
+      logger.logError("Failed to delete temp file:", filePath, e.message);
+    }
   }
 }
 
@@ -348,17 +372,34 @@ class creatorRepository {
     }
   }
 
+  /**
+   * Upload content (video + thumbnail + multiple teasers) for a creator.
+   *
+   * @param {string} uuid - user/creator UUID
+   * @param {object} contentData - form data (title, desc, is_playlist, etc.)
+   * @param {object} videoFile - multer file object for video
+   * @param {object} thumbnailFile - multer file object for thumbnail
+   * @param {Array<object>} teaserFiles - array of multer file objects for teasers
+   * @param {object} options - extra options (reserved)
+   */
   async uploadContent(
     uuid,
     contentData,
     videoFile,
     thumbnailFile,
-    teaserFile,
+    teaserFiles = [],
     options = {}
   ) {
     const t = await sequelize.transaction();
+    console.log("Uploading content for UUID:", uuid);
+    // so we can always treat teasers as an array
+    if (!Array.isArray(teaserFiles)) {
+      teaserFiles = teaserFiles ? [teaserFiles] : [];
+    }
+
     try {
       const timestamp = Date.now();
+
       const videoExt = pickExtension(
         videoFile.mimetype,
         videoFile.originalname
@@ -368,23 +409,19 @@ class creatorRepository {
         thumbnailFile.originalname
       );
 
-      // Generate S3 keys based on the new structure
-      let videoKey,
-        thumbnailKey,
-        teaserKey = null;
+      let videoKey = null;
+      let thumbnailKey = null;
+      const teaserKeys = []; // store all S3 keys for teasers
 
-      videoKey = `content/${uuid}/${timestamp}${videoExt}`;
-      thumbnailKey = `thumbnail/${uuid}/${timestamp}${thumbnailExt}`;
-      if (teaserFile) {
-        const teaserExt = pickExtension(
-          teaserFile.mimetype,
-          teaserFile.originalname
-        );
-        teaserKey = `teaser/${uuid}/${timestamp}${teaserExt}`;
-      }
-      // Get the user_id from the creator
+      const isPlaylist =
+        contentData.is_playlist === true ||
+        contentData.is_playlist === "true" ||
+        contentData.is_playlist === 1 ||
+        contentData.is_playlist === "1";
+
+      // 1) Get user
       const user = await Users.findOne({
-        where: { uuid: uuid },
+        where: { uuid },
         raw: true,
       });
 
@@ -392,135 +429,82 @@ class creatorRepository {
         throw new Error("User not found");
       }
 
+      // 2) Create main Content row
       const content = await Content.create(
         {
           creator_id: contentData.creator_id,
           user_id: user.user_id,
-          uuid: uuid,
+          uuid,
           title: contentData.title,
           description: contentData.description,
           age_restriction: contentData.age_restriction || false,
-          is_playlist: contentData.is_playlist,
+          is_playlist: isPlaylist,
           is_paid: contentData.is_paid,
         },
         { transaction: t }
       );
-      if (contentData.is_playlist === "true") {
+
+      let playlistId = null;
+
+      // 3) Playlist logic (create or attach)
+      if (isPlaylist) {
         if (contentData.playlist_id) {
-          const updatePlaylist = await Playlist.update(
+          // Attach to existing playlist
+          playlistId = contentData.playlist_id;
+
+          await Playlist.update(
             { bundle_price: contentData.bundle_price },
             {
               where: {
-                uuid: uuid,
-                playlist_id: contentData.playlist_id,
+                uuid,
+                playlist_id: playlistId,
                 is_deleted: 0,
               },
+              transaction: t,
             }
           );
-          const addToPlaylistDetails = await PlaylistDetails.create(
+
+          await PlaylistDetails.create(
             {
-              playlist_id: contentData.playlist_id,
+              playlist_id: playlistId,
               creator_id: contentData.creator_id,
               content_id: content.content_id,
-              uuid: uuid,
+              uuid,
               price: contentData.price,
             },
             { transaction: t }
           );
 
-          videoKey = `content/${uuid}/Playlist/${contentData.playlist_id}/${timestamp}${videoExt}`;
-          thumbnailKey = `thumbnail/${uuid}/Playlist/${contentData.playlist_id}/${timestamp}${thumbnailExt}`;
-          if (teaserFile) {
-            const teaserExt = pickExtension(
-              teaserFile.mimetype,
-              teaserFile.originalname
-            );
-            teaserKey = `teaser/${uuid}/Playlist/${contentData.playlist_id}/${timestamp}${teaserExt}`;
-          }
-
-          // await upload({
-          //   bucket: process.env.AWS_S3_BUCKET,
-          //   key: videoKey,
-          //   body: videoFile.buffer,
-          //   contentType: videoFile.mimetype,
-          //   contentId: content.content_id,
-          //   uuid: uuid,
-          // });
-          await uploadLocalFileMultipart({
-            bucket: process.env.AWS_S3_BUCKET,
-            key: videoKey,
-            localPath: videoFile.path, // ⬅️ from multer.diskStorage
-            contentType: videoFile.mimetype,
-            metadata: {
-              "content-id": String(content.content_id),
-              "owner-id": uuid,
+          // If you want each content in playlist to also have its own PriceList:
+          await PriceList.create(
+            {
+              content_id: content.content_id,
+              creator_id: contentData.creator_id,
+              uuid,
+              price: contentData.price,
             },
-            partSize: 5 * 1024 * 1024,
-            concurrency: 1, // or 2 on bigger instances
-          });
-
-          // await upload({
-          //   bucket: process.env.AWS_S3_BUCKET,
-          //   key: thumbnailKey,
-          //   body: thumbnailFile.buffer,
-          //   contentType: thumbnailFile.mimetype,
-          //   contentId: content.content_id,
-          //   uuid: uuid,
-          // });
-
-          await uploadLocalFileMultipart({
-            bucket: process.env.AWS_S3_BUCKET,
-            key: thumbnailKey,
-            localPath: thumbnailFile.path,
-            contentType: thumbnailFile.mimetype,
-            metadata: {
-              "content-id": String(content.content_id),
-              "owner-id": uuid,
-            },
-            partSize: 5 * 1024 * 1024,
-            concurrency: 1,
-          });
-
-          if (teaserFile && teaserKey) {
-            // await upload({
-            //   bucket: process.env.AWS_S3_BUCKET,
-            //   key: teaserKey,
-            //   body: teaserFile.buffer,
-            //   contentType: teaserFile.mimetype,
-            //   contentId: content.content_id,
-            //   uuid: uuid,
-            // });
-
-            await uploadLocalFileMultipart({
-              bucket: process.env.AWS_S3_BUCKET,
-              key: teaserKey,
-              localPath: teaserFile.path,
-              contentType: teaserFile.mimetype,
-              metadata: {
-                "content-id": String(content.content_id),
-                "owner-id": uuid,
-              },
-              partSize: 5 * 1024 * 1024,
-              concurrency: 1,
-            });
-          }
+            { transaction: t }
+          );
         } else {
+          // Create new playlist and attach this content as first item
           const addToPlaylist = await Playlist.create(
             {
               creator_id: contentData.creator_id,
-              uuid: uuid,
+              uuid,
               playlist_title: contentData.playlist_title,
               bundle_price: contentData.bundle_price,
             },
             { transaction: t }
           );
 
-          const addToPlaylistDetails = await PlaylistDetails.create(
+          playlistId = addToPlaylist.playlist_id;
+
+          await PlaylistDetails.create(
             {
-              playlist_id: addToPlaylist.playlist_id,
+              playlist_id: playlistId,
               creator_id: contentData.creator_id,
               content_id: content.content_id,
-              uuid: uuid,
+              uuid,
               price: contentData.price,
             },
             { transaction: t }
@@ -530,160 +514,46 @@ class creatorRepository {
             {
               content_id: content.content_id,
               creator_id: contentData.creator_id,
-              uuid: uuid,
+              uuid,
               price: contentData.price,
             },
             { transaction: t }
           );
-
-          videoKey = `content/${uuid}/Playlist/${addToPlaylist.playlist_id}/${timestamp}${videoExt}`;
-          thumbnailKey = `thumbnail/${uuid}/Playlist/${addToPlaylist.playlist_id}/${timestamp}${thumbnailExt}`;
-          if (teaserFile) {
-            const teaserExt = pickExtension(
-              teaserFile.mimetype,
-              teaserFile.originalname
-            );
-            teaserKey = `teaser/${uuid}/Playlist/${addToPlaylist.playlist_id}/${timestamp}${teaserExt}`;
-          }
-
-          // await upload({
-          //   bucket: process.env.AWS_S3_BUCKET,
-          //   key: videoKey,
-          //   body: videoFile.buffer,
-          //   contentType: videoFile.mimetype,
-          //   contentId: content.content_id,
-          //   uuid: uuid,
-          // });
-
-          // await upload({
-          //   bucket: process.env.AWS_S3_BUCKET,
-          //   key: thumbnailKey,
-          //   body: thumbnailFile.buffer,
-          //   contentType: thumbnailFile.mimetype,
-          //   contentId: content.content_id,
-          //   uuid: uuid,
-          // });
-
-          await uploadLocalFileMultipart({
-            bucket: process.env.AWS_S3_BUCKET,
-            key: videoKey,
-            localPath: videoFile.path, // ⬅️ from multer.diskStorage
-            contentType: videoFile.mimetype,
-            metadata: {
-              "content-id": String(content.content_id),
-              "owner-id": uuid,
-            },
-            partSize: 5 * 1024 * 1024,
-            concurrency: 1, // or 2 on bigger instances
-          });
-
-          await uploadLocalFileMultipart({
-            bucket: process.env.AWS_S3_BUCKET,
-            key: thumbnailKey,
-            localPath: thumbnailFile.path,
-            contentType: thumbnailFile.mimetype,
-            metadata: {
-              "content-id": String(content.content_id),
-              "owner-id": uuid,
-            },
-            partSize: 5 * 1024 * 1024,
-            concurrency: 1,
-          });
-
-          if (teaserFile && teaserKey) {
-            // await upload({
-            //   bucket: process.env.AWS_S3_BUCKET,
-            //   key: teaserKey,
-            //   body: teaserFile.buffer,
-            //   contentType: teaserFile.mimetype,
-            //   contentId: content.content_id,
-            //   uuid: uuid,
-            // });
-
-            await uploadLocalFileMultipart({
-              bucket: process.env.AWS_S3_BUCKET,
-              key: teaserKey,
-              localPath: teaserFile.path,
-              contentType: teaserFile.mimetype,
-              metadata: {
-                "content-id": String(content.content_id),
-                "owner-id": uuid,
-              },
-              partSize: 5 * 1024 * 1024,
-              concurrency: 1,
-            });
-          }
-
-          await t.commit();
-
-          await Content.update(
-            {
-              playlist_id: addToPlaylist.playlist_id,
-              // video: publicS3Url(videoKey),
-              thumbnail: {
-                url: publicS3UrlThumbnail(thumbnailKey),
-                key: thumbnailKey, // optional extra fields
-                // width: 1280, height: 720,  // if you have them
-              },
-              // teaser: teaserKey
-              //   ? publicS3Url(teaserKey)
-              //   : publicS3UrlThumbnail(thumbnailKey),
-            },
-            {
-              where: {
-                content_id: content.content_id,
-              },
-            }
-          );
-
-          const updateContent = await this.getContentById(content.content_id);
-
-          return {
-            ok: true,
-            data: updateContent.data,
-          };
         }
+      } else {
+        // Non-playlist content: still create a price entry
+        await PriceList.create(
+          {
+            content_id: content.content_id,
+            creator_id: contentData.creator_id,
+            uuid,
+            price: contentData.price,
+          },
+          { transaction: t }
+        );
       }
 
-      await PriceList.create(
-        {
-          content_id: content.content_id,
-          creator_id: contentData.creator_id,
-          uuid: uuid,
-          price: contentData.price,
-        },
-        { transaction: t }
-      );
+      // 4) Compute S3 keys
+      if (playlistId) {
+        videoKey = `content/${uuid}/Playlist/${playlistId}/${timestamp}${videoExt}`;
+        thumbnailKey = `thumbnail/${uuid}/Playlist/${playlistId}/${timestamp}${thumbnailExt}`;
+      } else {
+        videoKey = `content/${uuid}/${timestamp}${videoExt}`;
+        thumbnailKey = `thumbnail/${uuid}/${timestamp}${thumbnailExt}`;
+      }
 
-      // await upload({
-      //   bucket: process.env.AWS_S3_BUCKET,
-      //   key: videoKey,
-      //   body: videoFile.buffer,
-      //   contentType: videoFile.mimetype,
-      //   contentId: content.content_id,
-      //   uuid: uuid,
-      // });
-
-      // await upload({
-      //   bucket: process.env.AWS_S3_BUCKET,
-      //   key: thumbnailKey,
-      //   body: thumbnailFile.buffer,
-      //   contentType: thumbnailFile.mimetype,
-      //   contentId: content.content_id,
-      //   uuid: uuid,
-      // });
-
+      // 5) Upload video + thumbnail to S3
       await uploadLocalFileMultipart({
         bucket: process.env.AWS_S3_BUCKET,
         key: videoKey,
-        localPath: videoFile.path, // ⬅️ from multer.diskStorage
+        localPath: videoFile.path,
         contentType: videoFile.mimetype,
         metadata: {
           "content-id": String(content.content_id),
           "owner-id": uuid,
         },
         partSize: 5 * 1024 * 1024,
-        concurrency: 1, // or 2 on bigger instances
+        concurrency: 1,
       });
 
       await uploadLocalFileMultipart({
@@ -699,93 +569,90 @@ class creatorRepository {
         concurrency: 1,
       });
 
-      if (teaserFile && teaserKey) {
-        // await upload({
-        //   bucket: process.env.AWS_S3_BUCKET,
-        //   key: teaserKey,
-        //   body: teaserFile.buffer,
-        //   contentType: teaserFile.mimetype,
-        //   contentId: content.content_id,
-        //   uuid: uuid,
-        // });
+      // 6) Upload multiple teaser files (if any)
+      const teaserObjects = []; // what we will store in DB (JSON)
 
-        await uploadLocalFileMultipart({
-          bucket: process.env.AWS_S3_BUCKET,
-          key: teaserKey,
-          localPath: teaserFile.path,
-          contentType: teaserFile.mimetype,
-          metadata: {
-            "content-id": String(content.content_id),
-            "owner-id": uuid,
-          },
-          partSize: 5 * 1024 * 1024,
-          concurrency: 1,
-        });
+      if (teaserFiles.length > 0) {
+        for (let i = 0; i < teaserFiles.length; i++) {
+          const teaserFile = teaserFiles[i];
+          if (!teaserFile) continue;
+
+          const teaserExt = pickExtension(
+            teaserFile.mimetype,
+            teaserFile.originalname
+          );
+
+          const teaserKey = playlistId
+            ? `teaser/${uuid}/Playlist/${playlistId}/${timestamp}_${i}${teaserExt}`
+            : `teaser/${uuid}/${timestamp}_${i}${teaserExt}`;
+
+          teaserKeys.push(teaserKey);
+
+          await uploadLocalFileMultipart({
+            bucket: process.env.AWS_S3_BUCKET,
+            key: teaserKey,
+            localPath: teaserFile.path,
+            contentType: teaserFile.mimetype,
+            metadata: {
+              "content-id": String(content.content_id),
+              "owner-id": uuid,
+            },
+            partSize: 5 * 1024 * 1024,
+            concurrency: 1,
+          });
+
+          teaserObjects.push({
+            url: publicS3Url(teaserKey), // or your own publicS3Url(teaserKey)
+            key: teaserKey,
+          });
+        }
       }
 
+      // 7) Update Content with playlist_id, thumbnail, teaser(s)
+      const updatePayload = {
+        thumbnail: {
+          url: publicS3UrlThumbnail(thumbnailKey),
+          key: thumbnailKey,
+        },
+      };
+
+      // Only set teaser field if you want to store all teasers in DB
+      if (teaserObjects.length > 0) {
+        // Make sure Content.teaser column type is JSON/JSONB in DB
+        updatePayload.teaser = teaserObjects;
+        console.log("Teaser objects to store in DB:", teaserObjects);
+        console.log(
+          "Teaser S3 keys:",
+          updatePayload.teaser.map((t) => t.key)
+        );
+      }
+
+      if (playlistId) {
+        updatePayload.playlist_id = playlistId;
+      }
+
+      await Content.update(updatePayload, {
+        where: { content_id: content.content_id },
+        transaction: t,
+      });
+
+      // 8) Commit DB transaction
       await t.commit();
-      if (contentData.playlist_id) {
-        await Content.update(
-          {
-            playlist_id: contentData.playlist_id,
-            // video: publicS3Url(videoKey),
-            thumbnail: {
-              url: publicS3UrlThumbnail(thumbnailKey),
-              key: thumbnailKey, // optional extra fields
-              // width: 1280, height: 720,  // if you have them
-            },
-            // teaser: teaserKey
-            //   ? publicS3Url(teaserKey)
-            //   : publicS3UrlThumbnail(thumbnailKey),
-          },
-          {
-            where: {
-              content_id: content.content_id,
-            },
-          }
-        );
-        const updateContent = await this.getContentById(content.content_id);
-        return {
-          ok: true,
-          data: updateContent.data,
-        };
-      }
-      console.log(content.content_id);
-      console.log("Video: ", publicS3Url(videoKey));
-      try {
-        const updateResult = await Content.update(
-          {
-            // video: publicS3Url(videoKey),
-            thumbnail: {
-              url: publicS3UrlThumbnail(thumbnailKey),
-              key: thumbnailKey, // optional extra fields
-              // width: 1280, height: 720,  // if you have them
-            },
-            // teaser: teaserKey
-            //   ? publicS3Url(teaserKey)
-            //   : publicS3UrlThumbnail(thumbnailKey),
-          },
-          {
-            where: {
-              content_id: content.content_id,
-            },
-          }
-        );
-        console.log(updateResult);
-      } catch (error) {
-        console.log("Error:", error);
-      }
 
+      // 9) Fetch updated content and cleanup temp files
       const updateContent = await this.getContentById(content.content_id);
-      await cleanupTempFiles(videoFile, thumbnailFile, teaserFile);
+
+      await cleanupTempFiles(videoFile, thumbnailFile, teaserFiles);
+
       return {
         ok: true,
         data: updateContent.data,
       };
     } catch (error) {
       await t.rollback();
-      await cleanupTempFiles(videoFile, thumbnailFile, teaserFile);
-      console.error("Error uploading content:", error);
+      await cleanupTempFiles(videoFile, thumbnailFile, teaserFiles);
+      logger.logError("Error uploading content:", error);
+
       return {
         ok: false,
         code: 500,

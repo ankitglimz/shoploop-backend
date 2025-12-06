@@ -39,7 +39,7 @@ function pickExtension(mimetype, originalName) {
 
 async function cleanupTempFiles(...files) {
   for (const f of files.filter(Boolean)) {
-    if (f.path) await fsPromises.unlink(f.path).catch(() => { });
+    if (f.path) await fsPromises.unlink(f.path).catch(() => {});
   }
 }
 
@@ -1213,6 +1213,9 @@ class userRepository {
                 'teaser', c.teaser,
                 'thumbnail', c.thumbnail,
                 'video', c.video,
+                'views_count', c.views_count,
+                'likes_count', c.likes_count,
+                'comment_count', c.comment_count,
                 'playlist_id', c.playlist_id,
                 'subscription_on', us.subscription_on,
                 'subscription_till', us.subscription_till,
