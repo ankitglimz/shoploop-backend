@@ -1,5 +1,6 @@
 require("dotenv").config();
-const { ContentTeaser } = require("../models/content/contentTeaser");
+const ContentTeaser = require("../models/content/contentTeaser");
+const sequelize = require("../models/index");
 const logger = require("../utils/logger");
 
 exports.handleTeaserComplete = async (req, res) => {
@@ -56,6 +57,7 @@ exports.handleTeaserComplete = async (req, res) => {
     });
   } catch (err) {
     logger.logError("Error in handleTeaserComplete:", err);
+    console.log("Error in handleTeaserComplete:", err);
     return res.status(500).json({
       status: false,
       code: 500,
