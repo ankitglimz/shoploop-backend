@@ -34,26 +34,21 @@ exports.handleTeaserComplete = async (req, res) => {
     }
 
     // 3) Upsert teaser in DB (one row per content + index)
-    const [teaser] = await ContentTeaser.upsert(
-      {
-        content_id,
-        index_in_set: teaser_index,
-        url,
-        s3_key,
-        // duration_sec: duration_sec || null,
-        is_active: true,
-      },
-      {
-        returning: true,
-        conflictFields: ["content_id", "index_in_set"],
-      }
-    );
+    const row = await ContentTeaser.create({
+      content_id,
+      index_in_set: teaser_index,
+      url,
+      s3_key,
+      is_active: true,
+      // If you added a `teaser` JSON column in this table, you can store full JSON too:
+      // teaser,
+    });
 
     return res.status(200).json({
       status: true,
       code: 200,
       message: "Teaser saved",
-      data: teaser,
+      data: row,
     });
   } catch (err) {
     logger.logError("Error in handleTeaserComplete:", err);
