@@ -61,6 +61,7 @@ async function cleanupTempFiles(videoFile, thumbnailFile, teaserFiles) {
     try {
       await fs.unlink(filePath);
     } catch (e) {
+      console.log("Failed to delete temp file:", filePath, e.message);
       logger.logError("Failed to delete temp file:", filePath, e.message);
     }
   }

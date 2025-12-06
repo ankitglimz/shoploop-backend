@@ -17,7 +17,7 @@ exports.handleTeaserComplete = async (req, res) => {
 
     // 2) Validate payload
     const { content_id, teaser_index, url, s3_key } = req.body;
-
+    console.log("Teaser complete payload:", req.body);
     if (
       (!content_id && content_id !== 0) || // allow 0 but not undefined/null
       teaser_index === undefined ||
