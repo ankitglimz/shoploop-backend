@@ -6,6 +6,7 @@ exports.handleTeaserComplete = async (req, res) => {
   try {
     // 1) Check shared secret
     const apiKey = req.headers["x-internal-key"];
+    console.log("Received API Key:", apiKey);
     if (!apiKey || apiKey !== process.env.LAMBDA_INTERNAL_KEY) {
       return res.status(401).json({
         status: false,
@@ -15,7 +16,7 @@ exports.handleTeaserComplete = async (req, res) => {
     }
 
     // 2) Validate payload
-    const { content_id, teaser_index, url, s3_key, duration_sec } = req.body;
+    const { content_id, teaser_index, url, s3_key } = req.body;
 
     if (
       (!content_id && content_id !== 0) || // allow 0 but not undefined/null
@@ -38,7 +39,7 @@ exports.handleTeaserComplete = async (req, res) => {
         index_in_set: teaser_index,
         url,
         s3_key,
-        duration_sec: duration_sec || null,
+        // duration_sec: duration_sec || null,
         is_active: true,
       },
       {

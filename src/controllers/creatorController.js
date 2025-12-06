@@ -362,6 +362,7 @@ exports.uploadContent = async (req, res) => {
     });
   } catch (error) {
     logger.logError("Error in uploadContent:", error);
+    console.log("Error in uploadContent:", error);
     return res.status(500).json({
       status: false,
       code: 500,

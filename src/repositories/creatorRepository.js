@@ -644,9 +644,9 @@ class creatorRepository {
 
       // 9) Fetch updated content and cleanup temp files
       const updateContent = await this.getContentById(content.content_id);
-
-      await cleanupTempFiles(videoFile, thumbnailFile, teaserFiles);
-
+      console.log("Uploaded content:", updateContent);
+      const r = await cleanupTempFiles(videoFile, thumbnailFile, teaserFiles);
+      console.log("Cleanup result:", r);
       return {
         ok: true,
         data: updateContent.data,
@@ -654,6 +654,7 @@ class creatorRepository {
     } catch (error) {
       await t.rollback();
       await cleanupTempFiles(videoFile, thumbnailFile, teaserFiles);
+      console.log("Error during content upload:", error);
       logger.logError("Error uploading content:", error);
 
       return {
