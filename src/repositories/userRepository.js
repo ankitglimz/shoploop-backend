@@ -39,7 +39,7 @@ function pickExtension(mimetype, originalName) {
 
 async function cleanupTempFiles(...files) {
   for (const f of files.filter(Boolean)) {
-    if (f.path) await fsPromises.unlink(f.path).catch(() => {});
+    if (f.path) await fsPromises.unlink(f.path).catch(() => { });
   }
 }
 
@@ -636,7 +636,7 @@ class userRepository {
     const transaction = await sequelize.transaction();
     try {
       // Check if user has already liked the content
-      const { user_id } = await this.findUserByUUID(uuid);
+      const { user_id, username } = await this.findUserByUUID(uuid); // Get username for notification
       const existingLike = await Like.findOne({
         where: {
           user_id,
@@ -676,6 +676,66 @@ class userRepository {
           transaction,
         });
 
+        // --- Notification Logic ---
+        // 1. Get Content Details (to find creator)
+        const content = await Content.findByPk(content_id, { transaction });
+        if (content) {
+          // 2. Get Creator's User UUID
+          // Assuming content.user_id is the creator's user_id (based on typical schema)
+          // Or if content has creator_id, we need to join with creator table.
+          // Let's check how content is related. In getUserWishlists, it joins creator on cr.user_id = c.user_id.
+          // So content.user_id should be the creator's user_id.
+
+          const creatorUser = await Users.findByPk(content.user_id, { transaction });
+
+          if (creatorUser && creatorUser.uuid !== uuid) { // Don't notify self-likes
+            // Send Notification (Fire and forget, don't block transaction)
+            // We need to require the notification logic here or use a helper
+            // Since we can't create new files, we'll inline a simple helper call or use the existing notificationController logic if accessible, 
+            // but controllers shouldn't be called from repos.
+            // Best approach: Use the utils/pushService directly here.
+
+            const { ensureEndpointArn, publishToEndpoint } = require("../utils/pushService");
+            const DeviceToken = require("../models/user/deviceToken");
+            const NotificationPreference = require("../models/notifications/notificationPreference");
+
+            // Async function to handle sending without awaiting
+            (async () => {
+              try {
+                const creatorUuid = creatorUser.uuid;
+
+                // Check Preferences
+                const pref = await NotificationPreference.findOne({ where: { user_uuid: creatorUuid } });
+                if (pref && !pref.push_enabled) return;
+
+                // Get Tokens
+                const tokens = await DeviceToken.findAll({ where: { user_uuid: creatorUuid, is_deleted: 0 } });
+                if (!tokens.length) return;
+
+                const title = "New Like!";
+                const body = `${username || "Someone"} liked your video: ${content.title}`;
+                const data = { type: "like", content_id: String(content_id) };
+
+                for (const t of tokens) {
+                  if (!t.endpoint_arn) {
+                    const ensured = await ensureEndpointArn({ platform: t.platform, token: t.token });
+                    if (ensured.ok) {
+                      await t.update({ endpoint_arn: ensured.endpointArn });
+                      t.endpoint_arn = ensured.endpointArn;
+                    } else {
+                      continue;
+                    }
+                  }
+                  await publishToEndpoint(t.endpoint_arn, t.platform, { title, body, data });
+                }
+              } catch (err) {
+                console.error("Failed to send like notification:", err);
+              }
+            })();
+          }
+        }
+        // --------------------------
+
         await transaction.commit();
         return { liked: true, message: "Content liked successfully" };
       }
@@ -690,7 +750,7 @@ class userRepository {
   async addComment(uuid, content_id, commentText) {
     const transaction = await sequelize.transaction();
     try {
-      const { user_id } = await this.findUserByUUID(uuid);
+      const { user_id, username } = await this.findUserByUUID(uuid);
 
       // Create the comment
       const comment = await Comment.create(
@@ -709,6 +769,50 @@ class userRepository {
         where: { content_id },
         transaction,
       });
+
+      // --- Notification Logic ---
+      const content = await Content.findByPk(content_id, { transaction });
+      if (content) {
+        const creatorUser = await Users.findByPk(content.user_id, { transaction });
+
+        if (creatorUser && creatorUser.uuid !== uuid) {
+          const { ensureEndpointArn, publishToEndpoint } = require("../utils/pushService");
+          const DeviceToken = require("../models/user/deviceToken");
+          const NotificationPreference = require("../models/notifications/notificationPreference");
+
+          (async () => {
+            try {
+              const creatorUuid = creatorUser.uuid;
+
+              const pref = await NotificationPreference.findOne({ where: { user_uuid: creatorUuid } });
+              if (pref && !pref.push_enabled) return;
+
+              const tokens = await DeviceToken.findAll({ where: { user_uuid: creatorUuid, is_deleted: 0 } });
+              if (!tokens.length) return;
+
+              const title = "New Comment!";
+              const body = `${username || "Someone"} commented on: ${content.title}`;
+              const data = { type: "comment", content_id: String(content_id), comment_id: String(comment.comment_id) };
+
+              for (const t of tokens) {
+                if (!t.endpoint_arn) {
+                  const ensured = await ensureEndpointArn({ platform: t.platform, token: t.token });
+                  if (ensured.ok) {
+                    await t.update({ endpoint_arn: ensured.endpointArn });
+                    t.endpoint_arn = ensured.endpointArn;
+                  } else {
+                    continue;
+                  }
+                }
+                await publishToEndpoint(t.endpoint_arn, t.platform, { title, body, data });
+              }
+            } catch (err) {
+              console.error("Failed to send comment notification:", err);
+            }
+          })();
+        }
+      }
+      // --------------------------
 
       await transaction.commit();
       return comment;
@@ -1149,17 +1253,32 @@ class userRepository {
     }
   }
 
-  async addShare(content_id, uuid) {
+  async addShare(id, uuid, type = "content") {
     try {
       const { user_id } = await this.findUserByUUID(uuid);
-      const result = await Share.create({
+      const shareData = {
         user_id,
         uuid,
-        content_id,
-      });
+      };
+
+      if (type === "content") {
+        shareData.content_id = id;
+      } else if (type === "creator") {
+        shareData.creator_id = id;
+      } else if (type === "wishlist") {
+        shareData.wishlist_id = id;
+      } else if (type === "playlist") {
+        shareData.playlist_id = id;
+      } else if (type === "reel") {
+        shareData.teaser_id = id;
+      } else {
+        throw new Error("Invalid share type");
+      }
+
+      const result = await Share.create(shareData);
       return {
         ok: true,
-        message: "Content share recorded successfully.",
+        message: `${type} share recorded successfully.`,
         data: result,
       };
     } catch (error) {
@@ -1167,7 +1286,7 @@ class userRepository {
       return {
         ok: false,
         code: 500,
-        message: "Failed to record content share",
+        message: "Failed to record share",
         error: error.message,
       };
     }

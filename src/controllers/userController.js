@@ -1081,7 +1081,11 @@ exports.addShare = async (req, res) => {
         message: "Content ID is required",
       });
     }
-    const newShareCount = await userRepository.addShare(content_id, uuid);
+    const newShareCount = await userRepository.addShare(
+      content_id,
+      uuid,
+      "content"
+    );
     return res.status(200).json({
       status: true,
       code: 200,
@@ -1094,6 +1098,60 @@ exports.addShare = async (req, res) => {
       status: false,
       code: 500,
       message: "Failed to increment share count",
+    });
+  }
+};
+
+exports.getShareLink = async (req, res) => {
+  try {
+    const uuid = req.headers["uuid"];
+    const { id, type } = req.body; // type: 'content', 'creator', 'wishlist'
+
+    if (!id || !type) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: "ID and Type are required",
+      });
+    }
+
+    // Record the share
+    await userRepository.addShare(id, uuid, type);
+
+    // Generate Link
+    // You might want to move the base URL to an environment variable
+    const baseUrl = "https://glimznow.com";
+    let link = "";
+    if (type === "content") {
+      link = `${baseUrl}/video/${id}`; // Assuming frontend route is /video/:id based on context, or /content/:id
+    } else if (type === "creator") {
+      link = `${baseUrl}/creator/${id}`;
+    } else if (type === "wishlist") {
+      link = `${baseUrl}/wishlist/${id}`;
+    } else if (type === "playlist") {
+      link = `${baseUrl}/playlist/${id}`;
+    } else if (type === "reel") {
+      link = `${baseUrl}/reel/${id}`;
+    } else {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: "Invalid type. Must be 'content', 'creator', 'wishlist', 'playlist', or 'reel'.",
+      });
+    }
+
+    return res.status(200).json({
+      status: true,
+      code: 200,
+      link: link,
+      message: "Share link generated successfully",
+    });
+  } catch (error) {
+    logger.logError("Error in getShareLink:", error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: "Failed to generate share link",
     });
   }
 };

@@ -329,6 +329,7 @@ router.post(
 router.get("/user/save-count/:contentId", userController.getContentSaveCount);
 
 router.post("/user/share-count", auth.authMiddleware, userController.addShare);
+router.post("/user/share-link", auth.authMiddleware, userController.getShareLink);
 
 router.get("/user/share-count/:contentId", userController.getShareCount);
 
