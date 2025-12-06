@@ -73,6 +73,9 @@ const Content = sequelize.define(
     genre: {
       type: DataTypes.JSONB,
     },
+    tags: {
+      type: DataTypes.JSONB,
+    },
     is_paid: {
       type: DataTypes.BOOLEAN,
       allowNull: false,

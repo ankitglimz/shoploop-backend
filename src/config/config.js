@@ -1,5 +1,5 @@
-require("dotenv").config();
-// require("dotenv").config({ path: "../.env" });
+// require("dotenv").config();
+require("dotenv").config({ path: "../.env" });
 
 // Determine the environment (default is 'development')
 const env = process.env.NODE_ENV;

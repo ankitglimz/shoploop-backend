@@ -72,6 +72,9 @@ module.exports = {
       genre: {
         type: Sequelize.JSONB,
       },
+      tags: {
+        type: Sequelize.JSONB,
+      },
       is_paid: {
         type: Sequelize.BOOLEAN,
         allowNull: false,

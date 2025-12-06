@@ -436,6 +436,8 @@ class creatorRepository {
           user_id: user.user_id,
           uuid,
           title: contentData.title,
+          genre: contentData.genre || null,
+          tag: contentData.tag || null,
           description: contentData.description,
           age_restriction: contentData.age_restriction || false,
           is_playlist: isPlaylist,
@@ -596,6 +598,7 @@ class creatorRepository {
             metadata: {
               "content-id": String(content.content_id),
               "owner-id": uuid,
+              teaserIndex: String(i),
             },
             partSize: 5 * 1024 * 1024,
             concurrency: 1,

@@ -11,6 +11,7 @@ const notificationController = require("../controllers/notificationController");
 const searchController = require("../controllers/searchController");
 const homepageController = require("../controllers/homepageController");
 const creatorDashboardController = require("../controllers/creatorDashboardController");
+const reelsController = require("../controllers/reelsController");
 
 // Search Route
 router.get("/search", searchController.search);
@@ -348,6 +349,20 @@ router.get(
   "/creator/dashboard",
   auth.authMiddleware,
   creatorDashboardController.getDashboardData
+);
+
+router.get("/reels", auth.authMiddleware, reelsController.getReelsFeed);
+
+// POST /viewer/reels/impression
+router.post(
+  "/reels/impression",
+  auth.authMiddleware,
+  reelsController.logReelImpression
+);
+
+router.post(
+  "/media/teaser-complete",
+  mediaCallbackController.handleTeaserComplete
 );
 
 module.exports = router;
