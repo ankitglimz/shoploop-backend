@@ -15,7 +15,7 @@ async function getReelsForUser(uuid, { limit = 10 }) {
   // Fetch teaser rows with joined content + creator + impression data
   const rows = await sequelize.query(
     `
-    SELECT
+   SELECT
   -- Reels / teaser fields
   ct.id            AS teaser_id,
   ct.content_id    AS content_id,
@@ -40,8 +40,8 @@ async function getReelsForUser(uuid, { limit = 10 }) {
   cr.profile_image AS creator_profile_image,
 
   -- Aggregates from wishlist and comments
-  COALESCE(w.save_count, 0)        AS save_count,
-  p.price                          AS price,
+  COALESCE(w.save_count, 0)         AS save_count,
+  p.price                           AS price,
   COALESCE(cm.comments, '[]'::json) AS comments,
 
   -- User-specific teaser impression
@@ -91,20 +91,27 @@ LEFT JOIN (
   ON cm.content_id = c.content_id
 
 WHERE
-  ct.is_active   = true
-  AND c.is_deleted  = 0
+  ct.is_active  = TRUE
+  AND c.is_deleted = 0
   AND c.status = 'processed'
-  -- avoid very fresh repeats for this user
-  AND (
-    uti.last_shown IS NULL
-    OR uti.last_shown < now() - interval '2 hours'
-  )
 
 ORDER BY
-  COALESCE(uti.impressions, 0)                          ASC, -- unseen first
-  COALESCE(uti.last_shown, '1970-01-01'::timestamptz)   ASC, -- longest ago
-  random()
+  -- Bucket by recency of last_shown:
+  -- 0 = never seen
+  -- 1 = seen but cooled down (> 2 hours ago)
+  -- 2 = seen within last 2 hours (fallback when everything else is exhausted)
+  CASE
+    WHEN uti.last_shown IS NULL THEN 0
+    WHEN uti.last_shown < NOW() - INTERVAL '2 hours' THEN 1
+    ELSE 2
+  END ASC,
+
+  -- Within buckets, keep your old logic
+  COALESCE(uti.impressions, 0)                        ASC,
+  COALESCE(uti.last_shown, '1970-01-01'::timestamptz) ASC,
+  RANDOM()
 LIMIT :limit;
+;
 
     `,
     {
