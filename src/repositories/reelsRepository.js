@@ -16,41 +16,97 @@ async function getReelsForUser(uuid, { limit = 10 }) {
   const rows = await sequelize.query(
     `
     SELECT
-      ct.id            AS teaser_id,
-      ct.content_id    AS content_id,
-      ct.url           AS teaser_url,
-      ct.duration_sec  AS teaser_duration,
-      c.title          AS title,
-      c.thumbnail      AS thumbnail,
-      c.views_count    AS views_count,
-      c.likes_count    AS likes_count,
-      c.comment_count  AS comment_count,
-      cr.creator_id    AS creator_id,
-      cr.username      AS creator_username,
-      cr.profile_image AS creator_profile_image,
-      uti.impressions  AS user_impressions,
-      uti.last_shown   AS user_last_shown
-    FROM content_teasers ct
-    JOIN content c
-      ON c.content_id = ct.content_id
-    JOIN creators cr
-      ON cr.creator_id = c.creator_id
-    LEFT JOIN user_teaser_impressions uti
-      ON uti.teaser_id = ct.id
-     AND uti.user_uuid = :userUuid
-    WHERE ct.is_active = true
-      AND c.is_deleted = 0
-      AND c.is_published = 1
-      -- avoid very fresh repeats: you can tune this window
-      AND (
-        uti.last_shown IS NULL
-        OR uti.last_shown < now() - interval '2 hours'
+  -- Reels / teaser fields
+  ct.id            AS teaser_id,
+  ct.content_id    AS content_id,
+  ct.url           AS teaser_url,
+  ct.duration_sec  AS teaser_duration,
+
+  -- Content fields
+  c.title          AS title,
+  c.description    AS description,
+  c.thumbnail      AS thumbnail,
+  c.teaser         AS teaser_json,
+  c.video          AS video_json,
+  c.age_restriction,
+  c.is_paid,
+  c.views_count    AS views_count,
+  c.likes_count    AS likes_count,
+  c.comment_count  AS comment_count,
+  c.share_count    AS share_count,
+
+  -- Creator fields
+  cr.creator_id    AS creator_id,
+  cr.username      AS creator_username,
+  cr.profile_image AS creator_profile_image,
+
+  -- Aggregates from wishlist and comments
+  COALESCE(w.save_count, 0)        AS save_count,
+  p.price                          AS price,
+  COALESCE(cm.comments, '[]'::json) AS comments,
+
+  -- User-specific teaser impression
+  uti.impressions  AS user_impressions,
+  uti.last_shown   AS user_last_shown
+
+FROM content_teasers ct
+JOIN content c
+  ON c.content_id = ct.content_id
+JOIN creator cr
+  ON cr.creator_id = c.creator_id
+
+-- user-specific impressions
+LEFT JOIN user_teaser_impressions uti
+  ON uti.teaser_id = ct.id
+ AND uti.user_uuid = :userUuid
+
+-- price (if any)
+LEFT JOIN price_lists p
+  ON p.content_id = c.content_id
+
+-- wishlist save_count
+LEFT JOIN (
+  SELECT 
+    content_id, 
+    COUNT(*) AS save_count
+  FROM wishlist_details
+  WHERE wishlist_details.is_deleted = 0
+  GROUP BY content_id
+) w 
+  ON w.content_id = c.content_id
+
+-- aggregated comments JSON
+LEFT JOIN (
+  SELECT
+    cmt.content_id,
+    JSON_AGG(
+      JSON_BUILD_OBJECT(
+        'comment', cmt.comment
       )
-    ORDER BY
-      COALESCE(uti.impressions, 0) ASC,                        -- unseen first
-      COALESCE(uti.last_shown, '1970-01-01'::timestamptz) ASC, -- longest ago
-      random()
-    LIMIT :limit;
+      ORDER BY cmt.created_at DESC
+    ) AS comments
+  FROM comments cmt
+  WHERE cmt.is_deleted = 0
+  GROUP BY cmt.content_id
+) cm
+  ON cm.content_id = c.content_id
+
+WHERE
+  ct.is_active   = true
+  AND c.is_deleted  = 0
+  AND c.status = 'processed'
+  -- avoid very fresh repeats for this user
+  AND (
+    uti.last_shown IS NULL
+    OR uti.last_shown < now() - interval '2 hours'
+  )
+
+ORDER BY
+  COALESCE(uti.impressions, 0)                          ASC, -- unseen first
+  COALESCE(uti.last_shown, '1970-01-01'::timestamptz)   ASC, -- longest ago
+  random()
+LIMIT :limit;
+
     `,
     {
       type: sequelize.QueryTypes.SELECT,

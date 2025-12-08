@@ -910,7 +910,6 @@ exports.trackUserActivity = async (req, res) => {
   }
 };
 
-
 exports.getContinueWatching = async (req, res) => {
   const uuid = req.headers.uuid;
   try {
@@ -1106,6 +1105,7 @@ exports.getShareLink = async (req, res) => {
   try {
     const uuid = req.headers["uuid"];
     const { id, type } = req.body; // type: 'content', 'creator', 'wishlist'
+    console.log("id and type in getShareLink:", id, type);
 
     if (!id || !type) {
       return res.status(400).json({
@@ -1136,7 +1136,8 @@ exports.getShareLink = async (req, res) => {
       return res.status(400).json({
         status: false,
         code: 400,
-        message: "Invalid type. Must be 'content', 'creator', 'wishlist', 'playlist', or 'reel'.",
+        message:
+          "Invalid type. Must be 'content', 'creator', 'wishlist', 'playlist', or 'reel'.",
       });
     }
 

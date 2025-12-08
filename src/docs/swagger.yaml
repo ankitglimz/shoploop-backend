@@ -2539,3 +2539,246 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+
+  /api/reels:
+  get:
+    tags:
+      - Reels
+    summary: Fetch personalized reels feed for the authenticated user
+    description: >
+      Returns a reels feed generated for the authenticated user based on teaser data,
+      impressions, and content metadata.
+    security:
+      - AuthTokenHeader: []
+        UUIDHeader: []   # remove if you are not using JWT
+    parameters:
+      - in: query
+        name: limit
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 10
+        description: Number of reel items to return
+    responses:
+      "200":
+        description: Reels fetched successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: boolean
+                  example: true
+                code:
+                  type: integer
+                  example: 200
+                message:
+                  type: string
+                  example: Reels fetched successfully
+                items:
+                  type: array
+                  description: List of reels
+                  items:
+                    type: object
+                    properties:
+                      teaser_id:
+                        type: integer
+                        example: 452
+                      content_id:
+                        type: integer
+                        example: 1203
+                      teaser_url:
+                        type: string
+                        format: uri
+                        example: https://glimz-output.s3.ap-south-1.amazonaws.com/teaser/uuid/480p.mp4
+                      teaser_duration:
+                        type: number
+                        nullable: true
+                        example: 12.5
+                      title:
+                        type: string
+                        example: "Best Investment Tips for 2025"
+                      description:
+                        type: string
+                        example: "A simple guide to start investing"
+                      thumbnail:
+                        type: string
+                        example: "https://cdn.glimznow.com/thumbnails/uuid.jpg"
+                      views_count:
+                        type: integer
+                        example: 34000
+                      likes_count:
+                        type: integer
+                        example: 1200
+                      comment_count:
+                        type: integer
+                        example: 42
+                      share_count:
+                        type: integer
+                        example: 91
+                      save_count:
+                        type: integer
+                        example: 14
+                      price:
+                        type: number
+                        example: 20
+                      comments:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            comment:
+                              type: string
+                              example: "Amazing video!"
+                      creator_id:
+                        type: integer
+                        example: 88
+                      creator_username:
+                        type: string
+                        example: "raghavsarda"
+                      creator_profile_image:
+                        type: string
+                        format: uri
+                        example: "https://cdn.glimznow.com/profiles/creator.jpg"
+                      user_impressions:
+                        type: integer
+                        example: 1
+                      user_last_shown:
+                        type: string
+                        format: date-time
+                        example: "2025-12-06T10:15:00.000Z"
+                nextCursor:
+                  type: string
+                  nullable: true
+                  example: null
+                hasMore:
+                  type: boolean
+                  example: true
+      "401":
+        description: Unauthorized — UUID missing
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: boolean
+                  example: false
+                code:
+                  type: integer
+                  example: 401
+                message:
+                  type: string
+                  example: Unauthorized
+      "500":
+        description: Internal server error
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: boolean
+                  example: false
+                code:
+                  type: integer
+                  example: 500
+                message:
+                  type: string
+                  example: Internal server error
+
+  /api/reels/impression:
+  post:
+    tags:
+      - Reels
+    summary: Log a reel (teaser) impression for the authenticated user
+    description: >
+      Records that the authenticated user has viewed a specific teaser of a content item.
+      This is used to personalize the reels feed and avoid frequent repetition.
+    security:
+      - AuthTokenHeader: []
+        UUIDHeader: []    # remove/change if you use a different auth mechanism
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - teaser_id
+              - content_id
+            properties:
+              teaser_id:
+                type: integer
+                example: 452
+              content_id:
+                type: integer
+                example: 1203
+    responses:
+      "200":
+        description: Impression logged successfully
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: boolean
+                  example: true
+                code:
+                  type: integer
+                  example: 200
+                message:
+                  type: string
+                  example: Impression logged
+      "400":
+        description: Bad request (missing teaser_id or content_id)
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: boolean
+                  example: false
+                code:
+                  type: integer
+                  example: 400
+                message:
+                  type: string
+                  example: teaser_id and content_id are required
+      "401":
+        description: Unauthorized (uuid missing or invalid)
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: boolean
+                  example: false
+                code:
+                  type: integer
+                  example: 401
+                message:
+                  type: string
+                  example: Unauthorized
+      "500":
+        description: Internal server error
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: boolean
+                  example: false
+                code:
+                  type: integer
+                  example: 500
+                message:
+                  type: string
+                  example: Internal server error
