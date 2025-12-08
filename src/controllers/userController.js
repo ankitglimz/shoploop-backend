@@ -162,6 +162,7 @@ exports.login = async (req, res) => {
     }
   } catch (error) {
     logger.logError(error);
+    console.log(error);
     return res.json({
       status: false,
       code: 500,
