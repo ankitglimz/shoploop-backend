@@ -20,7 +20,6 @@ async function getReelsForUser(uuid, { limit = 10 }) {
   ct.id            AS teaser_id,
   ct.content_id    AS content_id,
   ct.url           AS teaser_url,
-  ct.duration_sec  AS teaser_duration,
 
   -- Content fields
   c.title          AS title,
@@ -58,7 +57,7 @@ JOIN creator cr
 -- user-specific impressions
 LEFT JOIN user_teaser_impressions uti
   ON uti.teaser_id = ct.id
- AND uti.user_uuid = :userUuid
+ AND uti.user_uuid = :uuid
 
 -- price (if any)
 LEFT JOIN price_lists p
@@ -110,7 +109,7 @@ LIMIT :limit;
     `,
     {
       type: sequelize.QueryTypes.SELECT,
-      replacements: { userUuid, limit },
+      replacements: { uuid, limit },
     }
   );
 
@@ -118,8 +117,11 @@ LIMIT :limit;
   const items = rows.map((r) => ({
     teaser_id: r.teaser_id,
     content_id: r.content_id,
-    video_url: r.teaser_url,
-    duration_sec: r.teaser_duration,
+    creator_id: r.creator_id,
+    creator_username: r.creator_username,
+    video_url: r.video_json,
+    teaser_url: r.teaser_json,
+
     title: r.title,
     thumbnail: r.thumbnail,
     stats: {
@@ -132,6 +134,9 @@ LIMIT :limit;
       username: r.creator_username,
       profile_image: r.creator_profile_image,
     },
+    comments: r.comments,
+    is_paid: r.is_paid,
+    price: r.price ? Number(r.price) : null,
     user_state: {
       // you can wire these from user_likes table if you have one
       liked: false,

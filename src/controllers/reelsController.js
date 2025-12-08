@@ -26,6 +26,7 @@ exports.getReelsFeed = async (req, res) => {
       hasMore: result.hasMore,
     });
   } catch (error) {
+    console.log("Error in getReelsFeed:", error);
     logger.logError("Error in getReelsFeed:", error);
     return res.status(500).json({
       status: false,

@@ -157,3 +157,7 @@ notNull Violation: users.role cannot be null - Type: SequelizeValidationError - 
 2025-12-06T12:33:19.269Z - ERROR: undefined - Type: Error - Location: Unknown location
 2025-12-06T12:43:16.435Z - ERROR: undefined - Type: Error - Location: Unknown location
 2025-12-06T12:49:27.027Z - ERROR: undefined - Type: Error - Location: Unknown location
+2025-12-08T07:37:33.434Z - ERROR: undefined - Type: Error - Location: Unknown location
+2025-12-08T07:38:11.231Z - ERROR: undefined - Type: Error - Location: Unknown location
+2025-12-08T07:38:56.528Z - ERROR: undefined - Type: Error - Location: Unknown location
+2025-12-08T07:45:18.617Z - ERROR: undefined - Type: Error - Location: Unknown location

@@ -144,10 +144,12 @@ exports.login = async (req, res) => {
           .get(url)
           .then((response) => {
             if (response.data.return === false) {
+              console.log("API Response:", response.data);
               console.error("API Error:", response.data.message);
             }
           })
           .catch((err) => {
+            console.log("Error:", err.message);
             console.error("SMS Error:", err.message);
           });
       }
