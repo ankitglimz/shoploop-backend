@@ -123,6 +123,7 @@ LIMIT :limit;
     teaser_url: r.teaser_json,
 
     title: r.title,
+    description: r.description,
     thumbnail: r.thumbnail,
     stats: {
       views: Number(r.views_count || 0),
