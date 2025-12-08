@@ -127,7 +127,7 @@ LIMIT :limit;
     creator_id: r.creator_id,
     creator_username: r.creator_username,
     video_url: r.video_json,
-    teaser_url: r.teaser_json,
+    teaser_url: r.teaser_url,
 
     title: r.title,
     description: r.description,
