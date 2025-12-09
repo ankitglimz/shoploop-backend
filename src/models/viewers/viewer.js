@@ -38,11 +38,11 @@ const Viewers = sequelize.define(
     },
     first_name: {
       type: DataTypes.STRING,
-      allowNull: false,
+      allowNull: true,
     },
     last_name: {
       type: DataTypes.STRING,
-      allowNull: false,
+      allowNull: true,
     },
     mobile_no: {
       type: DataTypes.STRING,
@@ -61,7 +61,7 @@ const Viewers = sequelize.define(
     email: {
       type: DataTypes.STRING,
       unique: true,
-      allowNull: false,
+      allowNull: true,
     },
     profile_image: {
       type: DataTypes.TEXT,
