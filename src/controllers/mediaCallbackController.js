@@ -1,5 +1,6 @@
 require("dotenv").config();
 const ContentTeaser = require("../models/content/contentTeaser");
+const Content = require("../models/content/content");
 const sequelize = require("../models/index");
 const logger = require("../utils/logger");
 
