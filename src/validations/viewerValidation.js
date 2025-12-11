@@ -38,7 +38,7 @@ exports.viewerSchema = Joi.object({
   email: Joi.string()
     .trim()
     .lowercase()
-    .email({ tlds: { allow: false } })
+    .email({ tlds: { allow: ["com", "in"] } })
     .optional()
     .messages({
       "string.email": "Provide a valid email address",

@@ -31,6 +31,10 @@ const ContentTeaser = sequelize.define(
       allowNull: false,
       defaultValue: true,
     },
+    share_link: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+    },
   },
   {
     tableName: "content_teasers",

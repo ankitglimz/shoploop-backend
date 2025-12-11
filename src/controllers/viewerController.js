@@ -29,13 +29,15 @@ exports.createViewer = async (req, res) => {
         message: "User already registered!!",
       });
     }
-    const existingEmail = await viewerRepository.getEmail(email);
-    if (existingEmail) {
-      return res.status(409).json({
-        status: false,
-        code: 409,
-        message: "Email already in use!!",
-      });
+    if (email) {
+      const existingEmail = await viewerRepository.getEmail(email);
+      if (existingEmail) {
+        return res.status(409).json({
+          status: false,
+          code: 409,
+          message: "Email already in use!!",
+        });
+      }
     }
     const existingUsername = await viewerRepository.getUsername(username);
     if (existingUsername) {
@@ -49,9 +51,9 @@ exports.createViewer = async (req, res) => {
 
     const viewer = await viewerRepository.createViewer(
       uuid,
-      first_name,
-      last_name,
-      email,
+      first_name || null,
+      last_name || null,
+      email || null,
       username,
       req.file
     );

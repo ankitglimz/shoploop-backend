@@ -39,6 +39,11 @@ module.exports = {
         defaultValue: true,
       },
 
+      share_link: {
+        type: Sequelize.TEXT,
+        allowNull: true,
+      },
+
       created_at: {
         type: Sequelize.DATE,
         allowNull: false,

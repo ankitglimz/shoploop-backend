@@ -32,7 +32,23 @@ exports.handleTeaserComplete = async (req, res) => {
         message: "content_id, teaser_index, url and s3_key are required",
       });
     }
+    const result = await Content.findOne({ where: { content_id } });
+    if (!result) {
+      return res.status(404).json({
+        status: false,
+        code: 404,
+        message: "Content not found",
+      });
+    }
+    console.log(result);
+    const slug = result.title
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9\s-]/g, "") // remove special chars
+      .replace(/\s+/g, "-"); // replace spaces with -
 
+    const share_link = `https://www.glimznow.com/video/${slug}`;
+    console.log("Generated share link:", share_link);
     // 3) Upsert teaser in DB (one row per content + index)
     const row = await ContentTeaser.create({
       content_id,
@@ -40,6 +56,7 @@ exports.handleTeaserComplete = async (req, res) => {
       url,
       s3_key,
       is_active: true,
+      share_link: share_link,
       // If you added a `teaser` JSON column in this table, you can store full JSON too:
       // teaser,
     });
