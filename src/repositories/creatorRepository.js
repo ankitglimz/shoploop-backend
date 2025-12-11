@@ -590,7 +590,7 @@ class creatorRepository {
             : `teaser/${uuid}/${timestamp}_${i}${teaserExt}`;
 
           teaserKeys.push(teaserKey);
-
+          console.log("Value of i:  ", String(i));
           await uploadLocalFileMultipart({
             bucket: process.env.AWS_S3_BUCKET,
             key: teaserKey,
@@ -599,7 +599,7 @@ class creatorRepository {
             metadata: {
               "content-id": String(content.content_id),
               "owner-id": uuid,
-              teaserIndex: String(i),
+              "teaser-index": String(i),
             },
             partSize: 5 * 1024 * 1024,
             concurrency: 1,

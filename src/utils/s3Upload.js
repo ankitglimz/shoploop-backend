@@ -29,6 +29,7 @@ async function initMultipart({ bucket, key, contentType, metadata }) {
       Metadata: {
         "content-id": String(metadata?.["content-id"] || ""),
         "owner-id": String(metadata?.["owner-id"] || ""),
+        "teaser-index": String(metadata?.["teaser-index"] || ""),
       },
     })
   );
