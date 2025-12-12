@@ -5,6 +5,7 @@ const userRepository = require("../repositories/userRepository");
 const uniqueGenerator = require("../utils/uniqueGenerator");
 const authUserRepository = require("../repositories/authRepository");
 const creatorRepository = require("../repositories/creatorRepository");
+const Content = require("../models/content/content");
 const moment = require("moment-timezone");
 const axios = require("axios");
 const logger = require("../utils/logger");
@@ -1104,58 +1105,47 @@ exports.addShare = async (req, res) => {
   }
 };
 
-exports.getShareLink = async (req, res) => {
+exports.getContentShareLink = async (req, res) => {
   try {
     const uuid = req.headers["uuid"];
-    const { id, type } = req.body; // type: 'content', 'creator', 'wishlist'
-    console.log("id and type in getShareLink:", id, type);
+    const { contentId, teaser_index } = req.body; // type: 'content', 'creator', 'wishlist'
+    console.log("contentId and teaserIndex in getShareLink:", id, teaser_index);
 
     if (!id || !type) {
       return res.status(400).json({
         status: false,
         code: 400,
-        message: "ID and Type are required",
+        message: "ID and teaserIndex are required",
       });
     }
-
+    const content = await Content.findOne({
+      where: { content_id: contentId },
+    });
+    const slug = content.title
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9\s-]/g, "") // remove special chars
+      .replace(/\s+/g, "-"); // replace spaces with -
     // Record the share
-    await userRepository.addShare(id, uuid, type);
+    // await userRepository.addShare(id, uuid, type);
 
     // Generate Link
     // You might want to move the base URL to an environment variable
-    const baseUrl = "https://glimznow.com";
-    let link = "";
-    if (type === "content") {
-      link = `${baseUrl}/video/${id}`; // Assuming frontend route is /video/:id based on context, or /content/:id
-    } else if (type === "creator") {
-      link = `${baseUrl}/creator/${id}`;
-    } else if (type === "wishlist") {
-      link = `${baseUrl}/wishlist/${id}`;
-    } else if (type === "playlist") {
-      link = `${baseUrl}/playlist/${id}`;
-    } else if (type === "reel") {
-      link = `${baseUrl}/reel/${id}`;
-    } else {
-      return res.status(400).json({
-        status: false,
-        code: 400,
-        message:
-          "Invalid type. Must be 'content', 'creator', 'wishlist', 'playlist', or 'reel'.",
-      });
-    }
+    const baseUrl = "https://www.glimznow.com";
+    let link = `${baseUrl}/video/${slug}?t=${teaser_index}`;
 
     return res.status(200).json({
       status: true,
       code: 200,
       link: link,
-      message: "Share link generated successfully",
+      message: "Share link fetched successfully",
     });
   } catch (error) {
     logger.logError("Error in getShareLink:", error);
     return res.status(500).json({
       status: false,
       code: 500,
-      message: "Failed to generate share link",
+      message: "Failed to fetch share link",
     });
   }
 };

@@ -13,6 +13,8 @@ const homepageController = require("../controllers/homepageController");
 const creatorDashboardController = require("../controllers/creatorDashboardController");
 const reelsController = require("../controllers/reelsController");
 const mediaCallbackController = require("../controllers/mediaCallbackController");
+const blockController = require("../controllers/blockController");
+const reportController = require("../controllers/reportController");
 
 // Search Route
 router.get("/search", searchController.search);
@@ -329,7 +331,11 @@ router.post(
 router.get("/user/save-count/:contentId", userController.getContentSaveCount);
 
 router.post("/user/share-count", auth.authMiddleware, userController.addShare);
-router.post("/user/share-link", auth.authMiddleware, userController.getShareLink);
+router.post(
+  "/user/share-link",
+  auth.authMiddleware,
+  userController.getContentShareLink
+);
 
 router.get("/user/share-count/:contentId", userController.getShareCount);
 
@@ -365,6 +371,27 @@ router.post(
 router.post(
   "/media/teaser-complete",
   mediaCallbackController.handleTeaserComplete
+);
+
+// Blocks
+router.post("/blocks", auth.authMiddleware, blockController.block);
+router.delete("/blocks", auth.authMiddleware, blockController.unblock);
+router.get("/blocks", auth.authMiddleware, blockController.listMyBlocks);
+
+// Reports
+router.post("/reports", auth.authMiddleware, reportController.createReport);
+router.get("/reports/me", auth.authMiddleware, reportController.listMyReports);
+
+// Admin (protect with admin middleware)
+router.get(
+  "/admin/reports",
+  auth.authMiddleware,
+  reportController.adminListReports
+);
+router.patch(
+  "/admin/reports/:id",
+  auth.authMiddleware,
+  reportController.adminUpdateReport
 );
 
 module.exports = router;

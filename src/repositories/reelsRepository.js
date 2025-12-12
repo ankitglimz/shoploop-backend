@@ -20,6 +20,7 @@ async function getReelsForUser(uuid, { limit = 10 }) {
   ct.id            AS teaser_id,
   ct.content_id    AS content_id,
   ct.url           AS teaser_url,
+  ct.index_in_set   AS teaser_index,
 
   -- Content fields
   c.title          AS title,
