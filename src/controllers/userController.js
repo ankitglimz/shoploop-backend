@@ -8,6 +8,8 @@ const creatorRepository = require("../repositories/creatorRepository");
 const moment = require("moment-timezone");
 const axios = require("axios");
 const logger = require("../utils/logger");
+const DeviceToken = require("../models/user/deviceToken");
+const { ensureEndpointArn } = require("../utils/pushService");
 
 exports.checkAuthentication = async (req, res) => {
   const auth_token = req.headers.auth_token;
@@ -475,6 +477,45 @@ exports.otpVerified = async (req, res) => {
       await userRepository.updateUserAuth(user_id, auth_token);
     } else {
       await userRepository.createUserAuth(user_id, uuid, auth_token);
+    }
+
+    // Register Device Token if provided
+    const { token, platform, app_version } = req.body;
+    if (token && platform) {
+      try {
+        const ensured = await ensureEndpointArn({ platform, token });
+        if (ensured.ok) {
+          const [row, created] = await DeviceToken.findOrCreate({
+            where: { token },
+            defaults: {
+              user_uuid: uuid,
+              platform,
+              token,
+              endpoint_arn: ensured.endpointArn,
+              app_version,
+              last_seen_at: new Date(),
+            },
+          });
+
+          if (!created) {
+            await row.update({
+              user_uuid: uuid,
+              platform,
+              endpoint_arn: ensured.endpointArn,
+              app_version,
+              last_seen_at: new Date(),
+              is_deleted: 0,
+            });
+          }
+        } else {
+          console.error("Failed to ensure endpoint ARN:", ensured.code);
+        }
+      } catch (tokenError) {
+        console.error(
+          "Error registering device token during login:",
+          tokenError
+        );
+      }
     }
 
     return res.json({
