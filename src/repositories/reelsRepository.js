@@ -21,6 +21,7 @@ async function getReelsForUser(uuid, { limit = 10 }) {
   ct.content_id    AS content_id,
   ct.url           AS teaser_url,
   ct.index_in_set   AS teaser_index,
+  ct.share_link   AS share_link,
 
   -- Content fields
   c.title          AS title,
@@ -129,6 +130,7 @@ LIMIT :limit;
     creator_username: r.creator_username,
     video_url: r.video_json,
     teaser_url: r.teaser_url,
+    share_link: r.share_link,
 
     title: r.title,
     description: r.description,
