@@ -29,6 +29,8 @@ function validateReportInput(body) {
 
 async function createReport(req, res) {
   try {
+    const reporter_uuid = req.headers["uuid"];
+    req.body.reporter_uuid = reporter_uuid;
     const err = validateReportInput(req.body);
     if (err) return res.status(400).json({ status: false, message: err });
 
@@ -47,7 +49,7 @@ async function createReport(req, res) {
 // User: list own reports
 async function listMyReports(req, res) {
   try {
-    const reporter_uuid = req.query.reporter_uuid || req.body.reporter_uuid; // or from auth middleware
+    const reporter_uuid = req.headers["uuid"]; // or from auth middleware
     if (!reporter_uuid)
       return res
         .status(400)

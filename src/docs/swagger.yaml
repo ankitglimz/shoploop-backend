@@ -791,6 +791,336 @@ components:
           type: string
           nullable: true
           example: Failed to fetch creator dashboard data.
+    
+    BlockType:
+      type: string
+      enum: [USER, CREATOR, CONTENT]
+
+    Block:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "2b5b5a7c-4a52-4b09-b5f5-6e4d9e3a9b21"
+        blocker_uuid:
+          type: string
+          format: uuid
+          example: "f3c1f2c7-6e92-4b3f-a8a4-6f3e2b819a12"
+        blocked_uuid:
+          type: string
+          format: uuid
+          nullable: true
+          example: "91c6fd76-1a76-4c1d-8c7a-0fdc2a8d5a5e"
+        block_type:
+          $ref: "#/components/schemas/BlockType"
+        blocked_content_id:
+          type: integer
+          format: int64
+          nullable: true
+          example: 12345
+        reason:
+          type: string
+          nullable: true
+          example: "Harassment / spam"
+        created_at:
+          type: string
+          format: date-time
+          example: "2025-12-13T11:30:00.000Z"
+
+    BlockCreateRequest:
+      type: object
+      required: [block_type]
+      properties:
+        blocked_uuid:
+          type: string
+          format: uuid
+          nullable: true
+          description: Required when block_type is USER or CREATOR
+        block_type:
+          $ref: "#/components/schemas/BlockType"
+        blocked_content_id:
+          type: integer
+          format: int64
+          nullable: true
+          description: Required when block_type is CONTENT
+        reason:
+          type: string
+          nullable: true
+      description: |
+        Validation rules:
+        - blocker_uuid required
+        - block_type required
+        - if block_type=CONTENT => blocked_content_id required
+        - else (USER/CREATOR) => blocked_uuid required
+
+    BlockCreateResponse:
+      type: object
+      properties:
+        status:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Blocked successfully"
+        data:
+          $ref: "#/components/schemas/Block"
+
+    UnblockResponse:
+      type: object
+      properties:
+        status:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Unblocked successfully"
+        data:
+          type: object
+          properties:
+            deletedCount:
+              type: integer
+              example: 1
+
+    ListBlocksResponse:
+      type: object
+      properties:
+        status:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Block"
+        meta:
+          type: object
+          properties:
+            limit:
+              type: integer
+              example: 50
+            offset:
+              type: integer
+              example: 0
+            count:
+              type: integer
+              example: 2
+
+    ErrorResponse:
+      type: object
+      properties:
+        status:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: "blocker_uuid is required"
+
+    ReportType:
+      type: string
+      enum: [CONTENT, COMMENT, USER, CREATOR]
+
+    ReportCategory:
+      type: string
+      enum: [ABUSE, SPAM, COPYRIGHT, NSFW, MISLEADING]
+
+    ReportStatus:
+      type: string
+      enum: [PENDING, REVIEWED, ACTION_TAKEN, REJECTED]
+
+    Report:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "0f0c2d3d-2f0e-4a8f-9d6c-8b4d5a9c1f20"
+        reporter_uuid:
+          type: string
+          format: uuid
+          example: "f3c1f2c7-6e92-4b3f-a8a4-6f3e2b819a12"
+        reported_uuid:
+          type: string
+          format: uuid
+          nullable: true
+          example: "91c6fd76-1a76-4c1d-8c7a-0fdc2a8d5a5e"
+        content_id:
+          type: integer
+          format: int64
+          nullable: true
+          example: 12345
+        comment_id:
+          type: integer
+          format: int64
+          nullable: true
+          example: 9876
+        report_type:
+          $ref: "#/components/schemas/ReportType"
+        category:
+          $ref: "#/components/schemas/ReportCategory"
+        description:
+          type: string
+          nullable: true
+          example: "This content is abusive."
+        evidence:
+          type: object
+          nullable: true
+          additionalProperties: true
+          example:
+            screenshot_url: "https://cdn.example.com/evidence/1.png"
+            note: "Timestamp 00:12 shows abusive language"
+        status:
+          $ref: "#/components/schemas/ReportStatus"
+        admin_notes:
+          type: string
+          nullable: true
+          example: "Reviewed, warning issued."
+        created_at:
+          type: string
+          format: date-time
+          example: "2025-12-13T11:30:00.000Z"
+        resolved_at:
+          type: string
+          format: date-time
+          nullable: true
+          example: "2025-12-13T12:30:00.000Z"
+
+    CreateReportRequest:
+      type: object
+      required: [report_type, category]
+      properties:
+        # reporter_uuid:
+        #   type: string
+        #   format: uuid
+        reported_uuid:
+          type: string
+          format: uuid
+          nullable: true
+          description: Required when report_type is USER or CREATOR
+        content_id:
+          type: integer
+          format: int64
+          nullable: true
+          description: Required when report_type is CONTENT
+        comment_id:
+          type: integer
+          format: int64
+          nullable: true
+          description: Required when report_type is COMMENT
+        report_type:
+          $ref: "#/components/schemas/ReportType"
+        category:
+          $ref: "#/components/schemas/ReportCategory"
+        description:
+          type: string
+          nullable: true
+        evidence:
+          type: object
+          nullable: true
+          additionalProperties: true
+      description: |
+        Validation rules:
+        - reporter_uuid required
+        - report_type required
+        - category required
+        - if report_type=CONTENT => content_id required
+        - if report_type=COMMENT => comment_id required
+        - if report_type=USER/CREATOR => reported_uuid required
+
+    CreateReportResponse:
+      type: object
+      properties:
+        status:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Report submitted"
+        data:
+          $ref: "#/components/schemas/Report"
+
+    ListMyReportsResponse:
+      type: object
+      properties:
+        status:
+          type: boolean
+          example: true
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/Report"
+        count:
+          type: integer
+          example: 10
+        meta:
+          type: object
+          properties:
+            limit:
+              type: integer
+              example: 50
+            offset:
+              type: integer
+              example: 0
+
+    AdminListReportsResponse:
+      type: object
+      properties:
+        status:
+          type: boolean
+          example: true
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/Report"
+        count:
+          type: integer
+          example: 250
+        meta:
+          type: object
+          properties:
+            limit:
+              type: integer
+              example: 50
+            offset:
+              type: integer
+              example: 0
+
+    AdminUpdateReportRequest:
+      type: object
+      properties:
+        status:
+          $ref: "#/components/schemas/ReportStatus"
+        admin_notes:
+          type: string
+          nullable: true
+        resolved_at:
+          type: string
+          format: date-time
+          nullable: true
+      description: |
+        At least one of `status` or `admin_notes` is required.
+        If status is one of REVIEWED/ACTION_TAKEN/REJECTED, server may set resolved_at automatically.
+
+    AdminUpdateReportResponse:
+      type: object
+      properties:
+        status:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Report updated"
+        data:
+          $ref: "#/components/schemas/Report"
+
+    ErrorResponse:
+      type: object
+      properties:
+        status:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: "reporter_uuid is required"
 
 paths:
   /api/check-auth:
@@ -2782,3 +3112,405 @@ paths:
                   message:
                     type: string
                     example: Internal server error
+
+  /api/blocks:
+    post:
+      tags: [Blocks]
+      summary: Block a user/creator/content
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: [] 
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BlockCreateRequest"
+            examples:
+              blockUser:
+                summary: Block a user
+                value:
+                  # blocker_uuid: "f3c1f2c7-6e92-4b3f-a8a4-6f3e2b819a12"
+                  blocked_uuid: "91c6fd76-1a76-4c1d-8c7a-0fdc2a8d5a5e"
+                  block_type: "USER"
+                  reason: "Spam"
+              blockContent:
+                summary: Block a content
+                value:
+                  # blocker_uuid: "f3c1f2c7-6e92-4b3f-a8a4-6f3e2b819a12"
+                  block_type: "CONTENT"
+                  blocked_content_id: 12345
+                  reason: "Not interested"
+      responses:
+        "200":
+          description: Block created or already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BlockCreateResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    delete:
+      tags: [Blocks]
+      summary: Unblock a user/creator/content
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: [] 
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BlockCreateRequest"
+            examples:
+              unblockUser:
+                summary: Unblock a user
+                value:
+                  # blocker_uuid: "f3c1f2c7-6e92-4b3f-a8a4-6f3e2b819a12"
+                  blocked_uuid: "91c6fd76-1a76-4c1d-8c7a-0fdc2a8d5a5e"
+                  block_type: "USER"
+      responses:
+        "200":
+          description: Unblocked (or not found)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UnblockResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    get:
+      tags: [Blocks]
+      summary: List blocks created by a user
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: [] 
+      parameters:
+        # - in: query
+        #   name: blocker_uuid
+        #   required: true
+        #   schema:
+        #     type: string
+        #     format: uuid
+        #   description: UUID of the user who blocked others (ideally from auth; required by current controller)
+        - in: query
+          name: limit
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - in: query
+          name: offset
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        "200":
+          description: List of blocks
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListBlocksResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/reports:
+    post:
+      tags: [Reports]
+      summary: Create a report
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReportRequest"
+            examples:
+              reportContent:
+                summary: Report a content
+                value:
+                  # reporter_uuid: "f3c1f2c7-6e92-4b3f-a8a4-6f3e2b819a12"
+                  report_type: "CONTENT"
+                  category: "ABUSE"
+                  content_id: 12345
+                  description: "Abusive language in the video."
+                  evidence:
+                    timestamp: "00:12"
+              reportComment:
+                summary: Report a comment
+                value:
+                  # reporter_uuid: "f3c1f2c7-6e92-4b3f-a8a4-6f3e2b819a12"
+                  report_type: "COMMENT"
+                  category: "SPAM"
+                  comment_id: 9876
+                  description: "Spam link in comment."
+              reportUser:
+                summary: Report a user/creator
+                value:
+                  # reporter_uuid: "f3c1f2c7-6e92-4b3f-a8a4-6f3e2b819a12"
+                  report_type: "USER"
+                  category: "MISLEADING"
+                  reported_uuid: "91c6fd76-1a76-4c1d-8c7a-0fdc2a8d5a5e"
+                  description: "Impersonation."
+      responses:
+        "201":
+          description: Report created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateReportResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/reports/me:
+    get:
+      tags: [Reports]
+      summary: List reports created by the current reporter (requires reporter_uuid by current controller)
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      parameters:
+        # - in: query
+        #   name: reporter_uuid
+        #   required: true
+        #   schema:
+        #     type: string
+        #     format: uuid
+        #   description: UUID of the reporter (ideally should come from auth middleware; required by current controller)
+        - in: query
+          name: limit
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - in: query
+          name: offset
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        "200":
+          description: List of my reports
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListMyReportsResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/admin/reports:
+    get:
+      tags: [Admin Reports]
+      summary: Admin list reports with filters
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      parameters:
+        - in: query
+          name: status
+          required: false
+          schema:
+            $ref: "#/components/schemas/ReportStatus"
+        - in: query
+          name: report_type
+          required: false
+          schema:
+            $ref: "#/components/schemas/ReportType"
+        - in: query
+          name: category
+          required: false
+          schema:
+            $ref: "#/components/schemas/ReportCategory"
+        - in: query
+          name: reporter_uuid
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - in: query
+          name: reported_uuid
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - in: query
+          name: content_id
+          required: false
+          schema:
+            type: integer
+            format: int64
+        - in: query
+          name: comment_id
+          required: false
+          schema:
+            type: integer
+            format: int64
+        - in: query
+          name: limit
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - in: query
+          name: offset
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        "200":
+          description: Admin reports list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminListReportsResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden (should be protected by admin middleware)
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/admin/reports/{id}:
+    patch:
+      tags: [Admin Reports]
+      summary: Admin update report status/notes
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Report ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminUpdateReportRequest"
+            examples:
+              markReviewed:
+                summary: Mark report as reviewed
+                value:
+                  status: "REVIEWED"
+                  admin_notes: "Checked. Warning issued."
+              reject:
+                summary: Reject report
+                value:
+                  status: "REJECTED"
+                  admin_notes: "No violation found."
+              notesOnly:
+                summary: Update admin notes only
+                value:
+                  admin_notes: "Need more evidence."
+      responses:
+        "200":
+          description: Report updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUpdateReportResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden (should be protected by admin middleware)
+        "404":
+          description: Report not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"

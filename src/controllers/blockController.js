@@ -20,6 +20,8 @@ function validateBlockInput(body) {
 
 async function block(req, res) {
   try {
+    const blocker_uuid = req.headers["uuid"];
+    req.body.blocker_uuid = blocker_uuid;
     const err = validateBlockInput(req.body);
     if (err) return res.status(400).json({ status: false, message: err });
 
@@ -37,6 +39,8 @@ async function block(req, res) {
 
 async function unblock(req, res) {
   try {
+    const blocker_uuid = req.headers["uuid"];
+    req.body.blocker_uuid = blocker_uuid;
     const err = validateBlockInput(req.body);
     if (err) return res.status(400).json({ status: false, message: err });
 
@@ -54,7 +58,9 @@ async function unblock(req, res) {
 
 async function listMyBlocks(req, res) {
   try {
-    const blocker_uuid = req.query.blocker_uuid || req.body.blocker_uuid; // or from auth middleware
+    const blocker_uuid = req.headers["uuid"];
+    // req.body.blocker_uuid = blocker_uuid;
+    // const blocker_uuid = req.query.blocker_uuid || req.body.blocker_uuid; // or from auth middleware
     if (!blocker_uuid)
       return res
         .status(400)
