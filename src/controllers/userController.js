@@ -1117,7 +1117,7 @@ exports.getContentSaveCount = async (req, res) => {
 exports.addShare = async (req, res) => {
   try {
     const uuid = req.headers["uuid"];
-    const { content_id } = req.body;
+    const { content_id, type } = req.body;
     if (!content_id) {
       return res.status(400).json({
         status: false,
@@ -1125,11 +1125,7 @@ exports.addShare = async (req, res) => {
         message: "Content ID is required",
       });
     }
-    const newShareCount = await userRepository.addShare(
-      content_id,
-      uuid,
-      "content"
-    );
+    const newShareCount = await userRepository.addShare(content_id, uuid, type);
     return res.status(200).json({
       status: true,
       code: 200,
