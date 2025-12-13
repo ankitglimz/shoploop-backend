@@ -246,11 +246,7 @@ router.delete(
 );
 
 // Get content by ID
-router.get(
-  "/creator/content/:contentId",
-  auth.authMiddleware,
-  creatorController.getContentById
-);
+router.get("/creator/content/:contentId", creatorController.getContentById);
 
 router.delete(
   "/creator/content/:contentId",
