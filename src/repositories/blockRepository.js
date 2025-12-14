@@ -77,14 +77,29 @@ class BlockRepository {
     return rows;
   }
 
-  async isBlocked({ blocker_uuid, blocked_id, block_type = "USER" }) {
+  async isBlocked({ blocker_uuid, blocked_id }) {
     const result = await Creators.findOne({
       where: { creator_id: blocked_id },
     });
+    console.log("isBlocked - found creator:", result);
     const blocked_uuid = result ? result.uuid : null;
+    if (blocked_uuid === null) {
+      return {
+        message: "No such creator/user found",
+        isBlocked: false,
+      };
+    }
     const row = await Block.findOne({
-      where: { blocker_uuid, blocked_uuid, block_type },
+      where: { blocker_uuid, blocked_uuid },
     });
+    console.log(
+      "isBlocked - blocker_uuid:",
+      blocker_uuid,
+      "blocked_uuid:",
+      blocked_uuid,
+      "found:",
+      !!row
+    );
     return !!row;
   }
 }

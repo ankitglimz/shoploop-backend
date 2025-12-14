@@ -373,6 +373,11 @@ router.post(
 router.post("/blocks", auth.authMiddleware, blockController.block);
 router.delete("/blocks", auth.authMiddleware, blockController.unblock);
 router.get("/blocks", auth.authMiddleware, blockController.listMyBlocks);
+router.get(
+  "/block/is-blocked/:creator_id",
+  auth.authMiddleware,
+  blockController.isBlocked
+);
 
 // Reports
 router.post("/reports", auth.authMiddleware, reportController.createReport);

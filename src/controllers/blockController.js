@@ -84,8 +84,35 @@ async function listMyBlocks(req, res) {
   }
 }
 
+async function isBlocked(req, res) {
+  try {
+    const blocker_uuid = req.headers["uuid"];
+    const blocked_id = req.params.creator_id;
+    // const block_type = req.query.block_type || "USER";
+    if (!blocker_uuid) {
+      return res
+        .status(400)
+        .json({ status: false, message: "blocker_uuid is required" });
+    }
+    if (!blocked_id) {
+      return res
+        .status(400)
+        .json({ status: false, message: "blocked_id is required" });
+    }
+    const blocked = await blockRepository.isBlocked({
+      blocker_uuid,
+      blocked_id,
+      // block_type,
+    });
+    return res.json({ status: true, blocked });
+  } catch (e) {
+    return res.status(500).json({ status: false, message: e.message });
+  }
+}
+
 module.exports = {
   block,
   unblock,
   listMyBlocks,
+  isBlocked,
 };

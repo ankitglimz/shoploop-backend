@@ -3513,3 +3513,62 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  
+  /api/block/is-blocked/{creator_id}:
+    get:
+      tags:
+        - Blocks
+      summary: Check if a creator is blocked by the current user
+      description: |
+        Checks whether the requester (blocker_uuid taken from request header `uuid`) has blocked the given creator/user.
+        **Note:** Your controller reads `blocker_uuid` from `req.headers["uuid"]`.
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      parameters:
+        - in: path
+          name: creator_id
+          required: true
+          schema:
+            type: string
+          description: Creator ID to check block status for
+          example: "12345"
+      responses:
+        "200":
+          description: Block status returned
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: boolean
+                    example: true
+                  blocked:
+                    type: boolean
+                    example: false
+        "400":
+          description: Missing required parameters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                missingUuid:
+                  summary: Missing blocker uuid header
+                  value:
+                    status: false
+                    message: "blocker_uuid is required"
+                missingCreatorId:
+                  summary: Missing creator_id path param
+                  value:
+                    status: false
+                    message: "blocked_id is required"
+        "401":
+          description: Unauthorized
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
