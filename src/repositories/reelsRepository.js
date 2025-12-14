@@ -15,19 +15,28 @@ async function getReelsForUser(uuid, { limit = 10 }) {
   // Fetch teaser rows with joined content + creator + impression data
   const rows = await sequelize.query(
     `
-    WITH content_last_seen AS (
+    WITH RECURSIVE
+params AS (
+  SELECT
+    :uuid::uuid AS user_uuid,
+    10::int   AS gap,
+    :limit::int AS lim
+),
+
+content_last_seen AS (
   SELECT
     ct.content_id,
     MAX(uti.last_shown) AS content_last_shown,
     SUM(COALESCE(uti.impressions, 0)) AS content_impressions
   FROM content_teasers ct
+  CROSS JOIN params p
   LEFT JOIN user_teaser_impressions uti
     ON uti.teaser_id = ct.id
-   AND uti.user_uuid = :uuid
+   AND uti.user_uuid = p.user_uuid
   GROUP BY ct.content_id
 ),
 
-base AS (
+candidates AS (
   SELECT
     ct.id             AS teaser_id,
     ct.content_id     AS content_id,
@@ -35,90 +44,201 @@ base AS (
     ct.index_in_set   AS teaser_index,
     ct.share_link     AS share_link,
 
-    c.title, c.description, c.thumbnail, c.teaser AS teaser_json, c.video AS video_json,
-    c.age_restriction, c.is_paid,
-    c.views_count, c.likes_count, c.comment_count, c.share_count,
+    c.title,
+    c.description,
+    c.thumbnail,
+    c.teaser          AS teaser_json,
+    c.video           AS video_json,
+    c.age_restriction,
+    c.is_paid,
+    c.views_count,
+    c.likes_count,
+    c.comment_count,
+    c.share_count,
 
-    cr.creator_id, cr.username AS creator_username, cr.profile_image AS creator_profile_image,
+    cr.creator_id,
+    cr.username       AS creator_username,
+    cr.profile_image  AS creator_profile_image,
 
     COALESCE(w.save_count, 0)         AS save_count,
-    p.price                           AS price,
+    pl.price                          AS price,
     COALESCE(cm.comments, '[]'::json) AS comments,
 
-    uti.impressions  AS user_impressions,
-    uti.last_shown   AS user_last_shown,
+    uti.impressions   AS user_impressions,
+    uti.last_shown    AS user_last_shown,
 
     cls.content_last_shown,
     cls.content_impressions
 
   FROM content_teasers ct
-  JOIN content c ON c.content_id = ct.content_id
-  JOIN creator cr ON cr.creator_id = c.creator_id
+  JOIN content c
+    ON c.content_id = ct.content_id
+  JOIN creator cr
+    ON cr.creator_id = c.creator_id
+
+  CROSS JOIN params p
 
   LEFT JOIN user_teaser_impressions uti
     ON uti.teaser_id = ct.id
-   AND uti.user_uuid = :uuid
+   AND uti.user_uuid = p.user_uuid
 
   LEFT JOIN content_last_seen cls
     ON cls.content_id = ct.content_id
 
-  LEFT JOIN price_lists p ON p.content_id = c.content_id
+  LEFT JOIN price_lists pl
+    ON pl.content_id = c.content_id
 
   LEFT JOIN (
     SELECT content_id, COUNT(*) AS save_count
     FROM wishlist_details
     WHERE is_deleted = 0
     GROUP BY content_id
-  ) w ON w.content_id = c.content_id
+  ) w
+    ON w.content_id = c.content_id
 
   LEFT JOIN (
     SELECT
       cmt.content_id,
-      JSON_AGG(JSON_BUILD_OBJECT('comment', cmt.comment) ORDER BY cmt.created_at DESC) AS comments
+      JSON_AGG(
+        JSON_BUILD_OBJECT('comment', cmt.comment)
+        ORDER BY cmt.created_at DESC
+      ) AS comments
     FROM comments cmt
     WHERE cmt.is_deleted = 0
     GROUP BY cmt.content_id
-  ) cm ON cm.content_id = c.content_id
+  ) cm
+    ON cm.content_id = c.content_id
 
   WHERE
     ct.is_active = TRUE
     AND c.is_deleted = 0
     AND c.status = 'processed'
 
-    -- block filter
+    -- 🚫 blocked filter
     AND NOT EXISTS (
       SELECT 1
       FROM blocks b
-      WHERE b.blocker_uuid = :uuid
+      WHERE b.blocker_uuid = p.user_uuid
         AND (
           (b.block_type IN ('USER','CREATOR') AND b.blocked_uuid = cr.uuid)
           OR (b.block_type = 'CONTENT' AND b.blocked_content_id = c.content_id)
         )
     )
 
-    -- reported filter
+    -- 🚫 reported filter
     AND NOT EXISTS (
       SELECT 1
       FROM reports r
-      WHERE r.reporter_uuid = :uuid
+      WHERE r.reporter_uuid = p.user_uuid
         AND r.report_type = 'CONTENT'
         AND r.content_id = c.content_id
     )
+),
 
-    -- ✅ spacing rule: if content was shown recently, skip for now
-    AND (
-      cls.content_last_shown IS NULL
-      OR cls.content_last_shown < NOW() - INTERVAL '2 hours'
+seed AS (
+  SELECT
+    c.*,
+    ARRAY[c.content_id] AS last_contents,
+    ARRAY[c.teaser_id]  AS picked_teasers,
+    1                   AS pos
+  FROM candidates c
+  ORDER BY
+    COALESCE(c.content_impressions, 0) ASC,
+    COALESCE(c.content_last_shown, '1970-01-01'::timestamptz) ASC,
+    COALESCE(c.user_impressions, 0) ASC,
+    COALESCE(c.user_last_shown, '1970-01-01'::timestamptz) ASC,
+    c.teaser_index ASC,
+    RANDOM()
+  LIMIT 1
+),
+
+feed AS (
+  SELECT * FROM seed
+
+  UNION ALL
+
+  SELECT
+    nxt.*,
+
+    CASE
+      WHEN array_length(f.last_contents, 1) < (SELECT gap FROM params)
+        THEN f.last_contents || nxt.content_id
+      ELSE
+        f.last_contents[2:array_length(f.last_contents, 1)] || nxt.content_id
+    END AS last_contents,
+
+    f.picked_teasers || nxt.teaser_id AS picked_teasers,
+    f.pos + 1 AS pos
+
+  FROM feed f
+  JOIN LATERAL (
+
+    -- 1️⃣ Strict spacing (preferred)
+    (
+      SELECT c.*
+      FROM candidates c
+      WHERE NOT (c.teaser_id = ANY(f.picked_teasers))
+        AND NOT (c.content_id = ANY(f.last_contents))
+      ORDER BY
+        COALESCE(c.content_impressions, 0) ASC,
+        COALESCE(c.content_last_shown, '1970-01-01'::timestamptz) ASC,
+        COALESCE(c.user_impressions, 0) ASC,
+        COALESCE(c.user_last_shown, '1970-01-01'::timestamptz) ASC,
+        c.teaser_index ASC,
+        RANDOM()
+      LIMIT 1
     )
+
+    UNION ALL
+
+    -- 2️⃣ Avoid immediate repeat
+    (
+      SELECT c.*
+      FROM candidates c
+      WHERE NOT (c.teaser_id = ANY(f.picked_teasers))
+        AND c.content_id <> f.content_id
+      ORDER BY
+        COALESCE(c.content_impressions, 0) ASC,
+        COALESCE(c.content_last_shown, '1970-01-01'::timestamptz) ASC,
+        COALESCE(c.user_impressions, 0) ASC,
+        COALESCE(c.user_last_shown, '1970-01-01'::timestamptz) ASC,
+        c.teaser_index ASC,
+        RANDOM()
+      LIMIT 1
+    )
+
+    UNION ALL
+
+    -- 3️⃣ Last fallback
+    (
+      SELECT c.*
+      FROM candidates c
+      WHERE NOT (c.teaser_id = ANY(f.picked_teasers))
+      ORDER BY
+        COALESCE(c.content_impressions, 0) ASC,
+        COALESCE(c.content_last_shown, '1970-01-01'::timestamptz) ASC,
+        COALESCE(c.user_impressions, 0) ASC,
+        COALESCE(c.user_last_shown, '1970-01-01'::timestamptz) ASC,
+        c.teaser_index ASC,
+        RANDOM()
+      LIMIT 1
+    )
+
+    LIMIT 1
+  ) nxt ON TRUE
+  WHERE f.pos < (SELECT lim FROM params)
 )
 
-SELECT *
-FROM base
-ORDER BY
-  COALESCE(content_impressions, 0) ASC,
-  COALESCE(content_last_shown, '1970-01-01'::timestamptz) ASC,
-  RANDOM()
-LIMIT :limit;
+SELECT
+  teaser_id, content_id, teaser_url, teaser_index, share_link,
+  title, description, thumbnail, teaser_json, video_json,
+  age_restriction, is_paid, views_count, likes_count, comment_count, share_count,
+  creator_id, creator_username, creator_profile_image,
+  save_count, price, comments,
+  user_impressions, user_last_shown
+FROM feed
+ORDER BY pos;
+;
     `,
     {
       type: sequelize.QueryTypes.SELECT,
