@@ -20,7 +20,8 @@ params AS (
   SELECT
     :uuid::uuid AS user_uuid,
     10::int   AS gap,
-    :limit::int AS lim
+    10::int AS lim,
+    COALESCE(30::int, 5) AS bucket_size
 ),
 
 content_last_seen AS (
@@ -114,7 +115,7 @@ candidates AS (
     AND c.is_deleted = 0
     AND c.status = 'processed'
 
-    -- 🚫 blocked filter
+    -- 🚫 blocked filter (creator/user + content)
     AND NOT EXISTS (
       SELECT 1
       FROM blocks b
@@ -125,7 +126,7 @@ candidates AS (
         )
     )
 
-    -- 🚫 reported filter
+    -- 🚫 reported filter (content)
     AND NOT EXISTS (
       SELECT 1
       FROM reports r
@@ -229,6 +230,7 @@ feed AS (
   WHERE f.pos < (SELECT lim FROM params)
 )
 
+-- ✅ FINAL OUTPUT: "Light shuffle" while keeping spacing mostly intact
 SELECT
   teaser_id, content_id, teaser_url, teaser_index, share_link,
   title, description, thumbnail, teaser_json, video_json,
@@ -236,8 +238,15 @@ SELECT
   creator_id, creator_username, creator_profile_image,
   save_count, price, comments,
   user_impressions, user_last_shown
-FROM feed
-ORDER BY pos;
+FROM (
+  SELECT
+    f.*,
+    FLOOR((f.pos - 1) / (SELECT bucket_size FROM params))::int AS shuffle_bucket
+  FROM feed f
+) x
+ORDER BY
+  x.shuffle_bucket ASC,
+  RANDOM();
 ;
     `,
     {
