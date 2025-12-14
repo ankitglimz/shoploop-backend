@@ -677,6 +677,15 @@ class creatorRepository {
         },
       });
 
+      const creator = await Creators.findOne({
+        where: { creator_id: content.creator_id },
+        attributes: ["first_name", "last_name", "username", "profile_image"],
+      });
+
+      // content.username = creator.username;
+      // content.creator_name = `${creator.first_name} ${creator.last_name}`;
+      // content.creator_profile_image = creator.profile_image;
+
       if (!content) {
         return {
           ok: false,
@@ -685,9 +694,22 @@ class creatorRepository {
         };
       }
 
+      if (!creator) {
+        return res
+          .status(404)
+          .json({ status: false, message: "Creator not found" });
+      }
+
+      const result = {
+        ...content.toJSON(),
+        username: creator.username,
+        creator_name: `${creator.first_name} ${creator.last_name}`,
+        creator_profile_image: creator.profile_image,
+      };
+
       return {
         ok: true,
-        data: content,
+        data: result,
       };
     } catch (error) {
       console.error("Error getting content:", error);
