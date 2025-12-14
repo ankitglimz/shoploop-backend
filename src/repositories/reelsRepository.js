@@ -15,58 +15,55 @@ async function getReelsForUser(uuid, { limit = 10 }) {
   // Fetch teaser rows with joined content + creator + impression data
   const rows = await sequelize.query(
     `
-    WITH base AS (
+    WITH content_last_seen AS (
   SELECT
-    -- Reels / teaser fields
+    ct.content_id,
+    MAX(uti.last_shown) AS content_last_shown,
+    SUM(COALESCE(uti.impressions, 0)) AS content_impressions
+  FROM content_teasers ct
+  LEFT JOIN user_teaser_impressions uti
+    ON uti.teaser_id = ct.id
+   AND uti.user_uuid = :uuid
+  GROUP BY ct.content_id
+),
+
+base AS (
+  SELECT
     ct.id             AS teaser_id,
     ct.content_id     AS content_id,
     ct.url            AS teaser_url,
     ct.index_in_set   AS teaser_index,
     ct.share_link     AS share_link,
 
-    -- Content fields
-    c.title           AS title,
-    c.description     AS description,
-    c.thumbnail       AS thumbnail,
-    c.teaser          AS teaser_json,
-    c.video           AS video_json,
-    c.age_restriction,
-    c.is_paid,
-    c.views_count     AS views_count,
-    c.likes_count     AS likes_count,
-    c.comment_count   AS comment_count,
-    c.share_count     AS share_count,
+    c.title, c.description, c.thumbnail, c.teaser AS teaser_json, c.video AS video_json,
+    c.age_restriction, c.is_paid,
+    c.views_count, c.likes_count, c.comment_count, c.share_count,
 
-    -- Creator fields
-    cr.creator_id     AS creator_id,
-    cr.username       AS creator_username,
-    cr.profile_image  AS creator_profile_image,
+    cr.creator_id, cr.username AS creator_username, cr.profile_image AS creator_profile_image,
 
-    -- Aggregates from wishlist and comments
     COALESCE(w.save_count, 0)         AS save_count,
     p.price                           AS price,
     COALESCE(cm.comments, '[]'::json) AS comments,
 
-    -- User-specific teaser impression
     uti.impressions  AS user_impressions,
-    uti.last_shown   AS user_last_shown
+    uti.last_shown   AS user_last_shown,
+
+    cls.content_last_shown,
+    cls.content_impressions
 
   FROM content_teasers ct
-  JOIN content c
-    ON c.content_id = ct.content_id
-  JOIN creator cr
-    ON cr.creator_id = c.creator_id
+  JOIN content c ON c.content_id = ct.content_id
+  JOIN creator cr ON cr.creator_id = c.creator_id
 
-  -- user-specific impressions
   LEFT JOIN user_teaser_impressions uti
     ON uti.teaser_id = ct.id
    AND uti.user_uuid = :uuid
 
-  -- price (if any)
-  LEFT JOIN price_lists p
-    ON p.content_id = c.content_id
+  LEFT JOIN content_last_seen cls
+    ON cls.content_id = ct.content_id
 
-  -- wishlist save_count
+  LEFT JOIN price_lists p ON p.content_id = c.content_id
+
   LEFT JOIN (
     SELECT content_id, COUNT(*) AS save_count
     FROM wishlist_details
@@ -74,14 +71,10 @@ async function getReelsForUser(uuid, { limit = 10 }) {
     GROUP BY content_id
   ) w ON w.content_id = c.content_id
 
-  -- aggregated comments JSON
   LEFT JOIN (
     SELECT
       cmt.content_id,
-      JSON_AGG(
-        JSON_BUILD_OBJECT('comment', cmt.comment)
-        ORDER BY cmt.created_at DESC
-      ) AS comments
+      JSON_AGG(JSON_BUILD_OBJECT('comment', cmt.comment) ORDER BY cmt.created_at DESC) AS comments
     FROM comments cmt
     WHERE cmt.is_deleted = 0
     GROUP BY cmt.content_id
@@ -92,21 +85,18 @@ async function getReelsForUser(uuid, { limit = 10 }) {
     AND c.is_deleted = 0
     AND c.status = 'processed'
 
-    -- ✅ (A) Don't show blocked creator/content for this user
+    -- block filter
     AND NOT EXISTS (
       SELECT 1
       FROM blocks b
       WHERE b.blocker_uuid = :uuid
         AND (
-          -- creator/user block (replace cr.user_uuid with your actual FK to users.uuid)
-          (b.block_type IN ('USER', 'CREATOR') AND b.blocked_uuid = cr.uuid)
-          OR
-          -- content block
-          (b.block_type = 'CONTENT' AND b.blocked_content_id = c.content_id)
+          (b.block_type IN ('USER','CREATOR') AND b.blocked_uuid = cr.uuid)
+          OR (b.block_type = 'CONTENT' AND b.blocked_content_id = c.content_id)
         )
     )
 
-    -- ✅ (B) Don't show content reported by this user
+    -- reported filter
     AND NOT EXISTS (
       SELECT 1
       FROM reports r
@@ -114,46 +104,21 @@ async function getReelsForUser(uuid, { limit = 10 }) {
         AND r.report_type = 'CONTENT'
         AND r.content_id = c.content_id
     )
-),
-ranked AS (
-  SELECT
-    base.*,
 
-    -- ✅ Pick only ONE teaser per content for this response
-    ROW_NUMBER() OVER (
-      PARTITION BY base.content_id
-      ORDER BY
-        -- Prefer teaser not shown / cooled down
-        CASE
-          WHEN base.user_last_shown IS NULL THEN 0
-          WHEN base.user_last_shown < NOW() - INTERVAL '2 hours' THEN 1
-          ELSE 2
-        END ASC,
-        COALESCE(base.user_impressions, 0) ASC,
-        COALESCE(base.user_last_shown, '1970-01-01'::timestamptz) ASC,
-        -- Tie-break within same content
-        base.teaser_index ASC,
-        RANDOM()
-    ) AS rn
-  FROM base
+    -- ✅ spacing rule: if content was shown recently, skip for now
+    AND (
+      cls.content_last_shown IS NULL
+      OR cls.content_last_shown < NOW() - INTERVAL '2 hours'
+    )
 )
 
 SELECT *
-FROM ranked
-WHERE rn = 1
-
+FROM base
 ORDER BY
-  CASE
-    WHEN user_last_shown IS NULL THEN 0
-    WHEN user_last_shown < NOW() - INTERVAL '2 hours' THEN 1
-    ELSE 2
-  END ASC,
-  COALESCE(user_impressions, 0)                        ASC,
-  COALESCE(user_last_shown, '1970-01-01'::timestamptz) ASC,
+  COALESCE(content_impressions, 0) ASC,
+  COALESCE(content_last_shown, '1970-01-01'::timestamptz) ASC,
   RANDOM()
-
 LIMIT :limit;
-
     `,
     {
       type: sequelize.QueryTypes.SELECT,
