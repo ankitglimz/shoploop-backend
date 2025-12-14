@@ -20,7 +20,7 @@ params AS (
   SELECT
     :uuid::uuid AS user_uuid,
     10::int   AS gap,
-    10::int AS lim,
+    :limit::int AS lim,
     COALESCE(30::int, 5) AS bucket_size
 ),
 
