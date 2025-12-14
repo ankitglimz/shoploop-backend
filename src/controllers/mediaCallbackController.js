@@ -48,7 +48,7 @@ exports.handleTeaserComplete = async (req, res) => {
       .replace(/[^a-z0-9\s-]/g, "") // remove special chars
       .replace(/\s+/g, "-"); // replace spaces with -
 
-    const share_link = `https://www.glimznow.com/video/${slug}?t=${teaser_index}`;
+    const share_link = `https://www.glimznow.com/video/${slug}?t=${teaser_index}&c=${content_id}  `;
     console.log("Generated share link:", share_link);
     // 3) Upsert teaser in DB (one row per content + index)
     const row = await ContentTeaser.create({
