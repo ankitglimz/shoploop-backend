@@ -832,9 +832,9 @@ components:
       type: object
       required: [block_type]
       properties:
-        blocked_uuid:
-          type: string
-          format: uuid
+        blocked_id:
+          type: integer
+          format: int64
           nullable: true
           description: Required when block_type is USER or CREATOR
         block_type:
@@ -849,10 +849,9 @@ components:
           nullable: true
       description: |
         Validation rules:
-        - blocker_uuid required
         - block_type required
         - if block_type=CONTENT => blocked_content_id required
-        - else (USER/CREATOR) => blocked_uuid required
+        - else (USER/CREATOR) => blocked_id required
 
     BlockCreateResponse:
       type: object
@@ -3131,7 +3130,7 @@ paths:
                 summary: Block a user
                 value:
                   # blocker_uuid: "f3c1f2c7-6e92-4b3f-a8a4-6f3e2b819a12"
-                  blocked_uuid: "91c6fd76-1a76-4c1d-8c7a-0fdc2a8d5a5e"
+                  blocked_id: "123"
                   block_type: "USER"
                   reason: "Spam"
               blockContent:
@@ -3180,7 +3179,7 @@ paths:
                 summary: Unblock a user
                 value:
                   # blocker_uuid: "f3c1f2c7-6e92-4b3f-a8a4-6f3e2b819a12"
-                  blocked_uuid: "91c6fd76-1a76-4c1d-8c7a-0fdc2a8d5a5e"
+                  blocked_id: "123"
                   block_type: "USER"
       responses:
         "200":

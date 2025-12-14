@@ -1,17 +1,18 @@
 // src/repositories/blockRepository.js
 const { Op } = require("sequelize");
 const Block = require("../models/block/block"); // adjust path
+const Creators = require("../models/creator/creators");
 
 function normalizeBlockPayload({
   blocker_uuid,
-  blocked_uuid,
+  blocked_id,
   block_type,
   blocked_content_id,
   reason,
 }) {
   return {
     blocker_uuid,
-    blocked_uuid: blocked_uuid || null,
+    blocked_id: blocked_id || null,
     block_type,
     blocked_content_id: blocked_content_id ? Number(blocked_content_id) : null,
     reason: reason || null,
@@ -20,12 +21,14 @@ function normalizeBlockPayload({
 class BlockRepository {
   async upsertBlock(payload) {
     const data = normalizeBlockPayload(payload);
-
+    const result = await Creators.findOne({
+      where: { creator_id: data.blocked_id },
+    });
     // Idempotent create using findOrCreate (relies on UNIQUE index)
     const [row, created] = await Block.findOrCreate({
       where: {
         blocker_uuid: data.blocker_uuid,
-        blocked_uuid: data.blocked_uuid,
+        blocked_uuid: result.uuid,
         block_type: data.block_type,
         blocked_content_id: data.blocked_content_id,
       },
@@ -43,10 +46,14 @@ class BlockRepository {
 
   async removeBlock({
     blocker_uuid,
-    blocked_uuid,
+    blocked_id,
     block_type,
     blocked_content_id,
   }) {
+    const result = await Creators.findOne({
+      where: { creator_id: blocked_id },
+    });
+    const blocked_uuid = result ? result.uuid : null;
     const where = {
       blocker_uuid,
       blocked_uuid: blocked_uuid || null,
@@ -70,7 +77,11 @@ class BlockRepository {
     return rows;
   }
 
-  async isBlocked({ blocker_uuid, blocked_uuid, block_type = "USER" }) {
+  async isBlocked({ blocker_uuid, blocked_id, block_type = "USER" }) {
+    const result = await Creators.findOne({
+      where: { creator_id: blocked_id },
+    });
+    const blocked_uuid = result ? result.uuid : null;
     const row = await Block.findOne({
       where: { blocker_uuid, blocked_uuid, block_type },
     });

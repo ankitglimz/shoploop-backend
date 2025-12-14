@@ -2,7 +2,7 @@
 const blockRepository = require("../repositories/blockRepository");
 
 function validateBlockInput(body) {
-  const { blocker_uuid, blocked_uuid, block_type, blocked_content_id } = body;
+  const { blocker_uuid, blocked_id, block_type, blocked_content_id } = body;
 
   if (!blocker_uuid) return "blocker_uuid is required";
   if (!block_type) return "block_type is required";
@@ -11,8 +11,8 @@ function validateBlockInput(body) {
     if (!blocked_content_id)
       return "blocked_content_id is required when block_type=CONTENT";
   } else {
-    if (!blocked_uuid)
-      return "blocked_uuid is required when block_type is USER/CREATOR";
+    if (!blocked_id)
+      return "blocked_id is required when block_type is USER/CREATOR";
   }
 
   return null;
@@ -59,7 +59,7 @@ async function unblock(req, res) {
 async function listMyBlocks(req, res) {
   try {
     const blocker_uuid = req.headers["uuid"];
-    // req.body.blocker_uuid = blocker_uuid;
+    req.body.blocker_uuid = blocker_uuid;
     // const blocker_uuid = req.query.blocker_uuid || req.body.blocker_uuid; // or from auth middleware
     if (!blocker_uuid)
       return res
