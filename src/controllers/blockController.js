@@ -59,7 +59,6 @@ async function unblock(req, res) {
 async function listMyBlocks(req, res) {
   try {
     const blocker_uuid = req.headers["uuid"];
-    req.body.blocker_uuid = blocker_uuid;
     // const blocker_uuid = req.query.blocker_uuid || req.body.blocker_uuid; // or from auth middleware
     if (!blocker_uuid)
       return res
