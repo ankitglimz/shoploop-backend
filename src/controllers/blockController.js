@@ -59,25 +59,22 @@ async function unblock(req, res) {
 async function listMyBlocks(req, res) {
   try {
     const blocker_uuid = req.headers["uuid"];
-    req.body.blocker_uuid = blocker_uuid;
+    // req.body.blocker_uuid = blocker_uuid;
     // const blocker_uuid = req.query.blocker_uuid || req.body.blocker_uuid; // or from auth middleware
     if (!blocker_uuid)
       return res
         .status(400)
         .json({ status: false, message: "blocker_uuid is required" });
 
-    const limit = Math.min(Number(req.query.limit || 50), 200);
-    const offset = Number(req.query.offset || 0);
-
-    const rows = await blockRepository.listBlocksByUser(blocker_uuid, {
-      limit,
-      offset,
-    });
+    // const limit = Math.min(Number(req.query.limit || 50), 200);
+    // const offset = Number(req.query.offset || 0);
+    console.log("listMyBlocks - blocker_uuid:", blocker_uuid);
+    const rows = await blockRepository.listBlocksByUser(blocker_uuid);
 
     return res.json({
       status: true,
       data: rows,
-      meta: { limit, offset, count: rows.length },
+      // meta: { limit, offset, count: rows.length },
     });
   } catch (e) {
     return res.status(500).json({ status: false, message: e.message });

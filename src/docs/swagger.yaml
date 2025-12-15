@@ -3209,7 +3209,7 @@ paths:
       security:
         - AuthTokenHeader: []
           UUIDHeader: [] 
-      parameters:
+      # parameters:
         # - in: query
         #   name: blocker_uuid
         #   required: true
@@ -3217,21 +3217,21 @@ paths:
         #     type: string
         #     format: uuid
         #   description: UUID of the user who blocked others (ideally from auth; required by current controller)
-        - in: query
-          name: limit
-          required: false
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 200
-            default: 50
-        - in: query
-          name: offset
-          required: false
-          schema:
-            type: integer
-            minimum: 0
-            default: 0
+        # - in: query
+        #   name: limit
+        #   required: false
+        #   schema:
+        #     type: integer
+        #     minimum: 1
+        #     maximum: 200
+        #     default: 50
+        # - in: query
+        #   name: offset
+        #   required: false
+        #   schema:
+        #     type: integer
+        #     minimum: 0
+        #     default: 0
       responses:
         "200":
           description: List of blocks

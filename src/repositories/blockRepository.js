@@ -1,5 +1,6 @@
 // src/repositories/blockRepository.js
-const { Op } = require("sequelize");
+const sequelize = require("../models/index");
+const { Sequelize, QueryTypes, Op } = require("sequelize");
 const Block = require("../models/block/block"); // adjust path
 const Creators = require("../models/creator/creators");
 
@@ -67,14 +68,25 @@ class BlockRepository {
     return deletedCount;
   }
 
-  async listBlocksByUser(blocker_uuid, { limit = 50, offset = 0 } = {}) {
-    const rows = await Block.findAll({
-      where: { blocker_uuid },
-      order: [["created_at", "DESC"]],
-      limit,
-      offset,
-    });
-    return rows;
+  async listBlocksByUser(blocker_uuid) {
+    const query = `SELECT b.*, cr.username, cr.creator_id, cr.first_name, cr.last_name, cr.profile_image
+      from blocks b
+      LEFT JOIN creator cr ON cr.uuid = b.blocked_uuid
+      WHERE b.blocker_uuid = :blocker_uuid
+      ORDER BY b.created_at DESC
+    `;
+    try {
+      console.log("listBlocksByUser - blocker_uuid:", blocker_uuid);
+      const results = await sequelize.query(query, {
+        replacements: { blocker_uuid },
+        type: QueryTypes.SELECT,
+      });
+      console.log("listBlocksByUser - results:", results);
+      return results;
+    } catch (error) {
+      console.error("Error in listBlocksByUser:", error);
+      throw error;
+    }
   }
 
   async isBlocked({ blocker_uuid, blocked_id }) {
