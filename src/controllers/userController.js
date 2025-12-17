@@ -485,31 +485,38 @@ exports.otpVerified = async (req, res) => {
     if (token && platform) {
       try {
         const ensured = await ensureEndpointArn({ platform, token });
-        if (ensured.ok) {
-          const [row, created] = await DeviceToken.findOrCreate({
-            where: { token },
-            defaults: {
-              user_uuid: uuid,
-              platform,
-              token,
-              endpoint_arn: ensured.endpointArn,
-              app_version,
-              last_seen_at: new Date(),
-            },
-          });
+        let endpoint_arn = null;
 
-          if (!created) {
-            await row.update({
-              user_uuid: uuid,
-              platform,
-              endpoint_arn: ensured.endpointArn,
-              app_version,
-              last_seen_at: new Date(),
-              is_deleted: 0,
-            });
-          }
+        if (ensured.ok) {
+          endpoint_arn = ensured.endpointArn;
         } else {
           console.error("Failed to ensure endpoint ARN:", ensured.code);
+        }
+
+        const [row, created] = await DeviceToken.findOrCreate({
+          where: { token },
+          defaults: {
+            user_uuid: uuid,
+            platform,
+            token,
+            endpoint_arn: endpoint_arn,
+            app_version,
+            last_seen_at: new Date(),
+          },
+        });
+
+        if (!created) {
+          const updateData = {
+            user_uuid: uuid,
+            platform,
+            app_version,
+            last_seen_at: new Date(),
+            is_deleted: 0,
+          };
+          if (endpoint_arn) {
+            updateData.endpoint_arn = endpoint_arn;
+          }
+          await row.update(updateData);
         }
       } catch (tokenError) {
         console.error(
