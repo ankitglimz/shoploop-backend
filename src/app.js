@@ -18,16 +18,27 @@ const port = process.env.PORT || 3000;
 // OR custom CORS for more security
 app.use(
   cors({
-    origin: [
-      "http://localhost:3000",
-      "https://www.glimznow.com/",
-      "http://api-dev.glimznow.com",
-    ], // allowed origins
-    methods: ["GET", "POST", "PUT", "DELETE"], // allowed methods
-    allowedHeaders: ["Content-Type", "auth_token", "uuid"], // headers you pass
-    credentials: true, // if you need cookies
+    origin: ["https://www.glimznow.com", "http://localhost:3000"],
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "auth_token", "uuid"],
+    credentials: true, // only if you use cookies
   })
 );
+
+// ✅ Handle preflight
+app.options("*", cors());
+// app.use(
+//   cors({
+//     origin: [
+//       "http://localhost:3000",
+//       "https://www.glimznow.com/",
+//       "http://api-dev.glimznow.com",
+//     ], // allowed origins
+//     methods: ["GET", "POST", "PUT", "DELETE"], // allowed methods
+//     allowedHeaders: ["Content-Type", "auth_token", "uuid"], // headers you pass
+//     credentials: true, // if you need cookies
+//   })
+// );
 
 app.post(
   "/api/orders/razorpay/webhook",
