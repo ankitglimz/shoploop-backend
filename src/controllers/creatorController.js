@@ -330,6 +330,8 @@ exports.uploadContent = async (req, res) => {
       uuid,
     };
 
+    console.log(contentData);
+
     // Extract files from multer
     const videoFile = req.files.video[0];
     const thumbnailFile = req.files.thumbnail[0];
