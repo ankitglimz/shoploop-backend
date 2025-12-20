@@ -2,7 +2,6 @@ const { PutObjectCommand } = require("@aws-sdk/client-s3");
 const s3 = require("../config/s3Client");
 const {
   initMultipart,
-  getPresignedPartUrl,
   completeMultipart,
   abortMultipart,
 } = require("../utils/s3Upload");

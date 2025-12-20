@@ -1,5 +1,5 @@
 const multer = require("multer");
-const { s3MulterStorage } = require("./s3MulterStorage");
+const { s3MulterStorage } = require("../middlewares/s3MulterStorage");
 
 const BUCKET = process.env.AWS_S3_BUCKET;
 

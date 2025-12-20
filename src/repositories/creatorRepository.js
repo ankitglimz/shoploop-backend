@@ -9,7 +9,6 @@ const Playlist = require("../models/playlist/playlist");
 const PlaylistDetails = require("../models/playlist/playlist_details");
 const PriceList = require("../models/price/priceList");
 const userRepository = require("../repositories/userRepository");
-const s3MultipartDirect = require("../controllers/s3MultipartDirect");
 const { Sequelize, QueryTypes, Op } = require("sequelize");
 const fs = require("fs");
 const path = require("path");

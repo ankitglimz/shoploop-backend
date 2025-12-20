@@ -7,7 +7,7 @@ const {
   CompleteMultipartUploadCommand,
   AbortMultipartUploadCommand,
 } = require("@aws-sdk/client-s3");
-const { upload } = require("./uploader");
+// const { upload } = require("./uploader");
 
 const s3 = new S3Client({
   region: process.env.AWS_REGION || "ap-south-1",
