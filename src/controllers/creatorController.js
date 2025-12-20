@@ -897,14 +897,23 @@ exports.createDraft = async (req, res) => {
         .status(401)
         .json({ status: false, message: "uuid header missing" });
     }
-
+    const creatorDetail = await Creators.findOne({
+      where: { uuid },
+      raw: true,
+    });
+    if (!creatorDetail) {
+      await t.rollback();
+      return res
+        .status(404)
+        .json({ status: false, message: "Creator not found" });
+    }
     const d = req.body || {};
 
-    if (!d.creator_id) {
+    if (!creatorDetail.creator_id) {
       await t.rollback();
       return res
         .status(400)
-        .json({ status: false, message: "creator_id required" });
+        .json({ status: false, message: "creator_id not found" });
     }
     if (!d.title || !String(d.title).trim()) {
       await t.rollback();
@@ -931,7 +940,7 @@ exports.createDraft = async (req, res) => {
 
     const content = await Content.create(
       {
-        creator_id: d.creator_id,
+        creator_id: creatorDetail.creator_id,
         user_id: user.user_id,
         uuid,
         title: d.title,
