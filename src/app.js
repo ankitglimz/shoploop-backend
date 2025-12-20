@@ -56,7 +56,7 @@ app.get("/api/health-check", (req, res) => {
 });
 
 // app.js
-app.use("/api", require("./routes/upload.routes"));
+app.use("/api", require("./routes/uploadRoute"));
 
 // === Scheduler setup ===
 let isSyncRunning = false;
