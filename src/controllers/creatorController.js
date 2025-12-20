@@ -336,7 +336,7 @@ exports.uploadContent = async (req, res) => {
     const videoFile = req.files.video[0];
     const thumbnailFile = req.files.thumbnail[0];
     const teaserFiles = req.files.teaser || []; // 👈 multiple teasers as array
-
+    console.log("Uploading Content");
     // Call repository (now accepts teaserFiles array)
     const result = await creatorRepository.uploadContent(
       uuid,

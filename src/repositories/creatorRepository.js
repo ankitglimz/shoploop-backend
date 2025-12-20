@@ -12,11 +12,7 @@ const userRepository = require("../repositories/userRepository");
 const { Sequelize, QueryTypes, Op } = require("sequelize");
 const fs = require("fs");
 const path = require("path");
-const {
-  uploadLocalFileMultipart,
-  uploadPartRange,
-  uploadStreamDirectToS3,
-} = require("../utils/s3Upload");
+const { uploadLocalFileMultipart } = require("../utils/s3Upload");
 const fsPromises = require("fs/promises");
 
 const {
@@ -104,7 +100,7 @@ class creatorRepository {
         );
         const key = `profile/${uuid}${ext}`;
 
-        await uploadStreamDirectToS3({
+        await uploadLocalFileMultipart({
           bucket: process.env.AWS_S3_BUCKET,
           key: key,
           localPath: profileFile.path, // ⬅️ from multer.diskStorage
@@ -387,7 +383,6 @@ class creatorRepository {
    * @param {Array<object>} teaserFiles - array of multer file objects for teasers
    * @param {object} options - extra options (reserved)
    */
-
   async uploadContent(
     uuid,
     contentData,
@@ -397,28 +392,14 @@ class creatorRepository {
     options = {}
   ) {
     const t = await sequelize.transaction();
-    const logger = console; // ✅ fixes "logger is not defined"
-
-    // Always treat teasers as array
+    console.log("Uploading content for UUID:", uuid);
+    // so we can always treat teasers as an array
     if (!Array.isArray(teaserFiles)) {
       teaserFiles = teaserFiles ? [teaserFiles] : [];
     }
 
-    // Helpers
-    const alreadyOnS3 = (f) => !!(f && f.key && f.location); // s3MulterStorage output
-    const hasPath = (f) => !!(f && f.path); // diskStorage output
-    const getReadableStream = (f) => {
-      // If you are using diskStorage, multer provides f.path, NOT f.stream
-      if (f?.stream) return f.stream;
-      if (f?.path) return fs.createReadStream(f.path);
-      return null;
-    };
-
     try {
       const timestamp = Date.now();
-
-      if (!videoFile) throw new Error("videoFile missing");
-      if (!thumbnailFile) throw new Error("thumbnailFile missing");
 
       const videoExt = pickExtension(
         videoFile.mimetype,
@@ -429,6 +410,10 @@ class creatorRepository {
         thumbnailFile.originalname
       );
 
+      let videoKey = null;
+      let thumbnailKey = null;
+      const teaserKeys = []; // store all S3 keys for teasers
+
       const isPlaylist =
         contentData.is_playlist === true ||
         contentData.is_playlist === "true" ||
@@ -436,8 +421,14 @@ class creatorRepository {
         contentData.is_playlist === "1";
 
       // 1) Get user
-      const user = await Users.findOne({ where: { uuid }, raw: true });
-      if (!user) throw new Error("User not found");
+      const user = await Users.findOne({
+        where: { uuid },
+        raw: true,
+      });
+
+      if (!user) {
+        throw new Error("User not found");
+      }
 
       // 2) Create main Content row
       const content = await Content.create(
@@ -458,15 +449,20 @@ class creatorRepository {
 
       let playlistId = null;
 
-      // 3) Playlist logic
+      // 3) Playlist logic (create or attach)
       if (isPlaylist) {
         if (contentData.playlist_id) {
+          // Attach to existing playlist
           playlistId = contentData.playlist_id;
 
           await Playlist.update(
             { bundle_price: contentData.bundle_price },
             {
-              where: { uuid, playlist_id: playlistId, is_deleted: 0 },
+              where: {
+                uuid,
+                playlist_id: playlistId,
+                is_deleted: 0,
+              },
               transaction: t,
             }
           );
@@ -482,6 +478,7 @@ class creatorRepository {
             { transaction: t }
           );
 
+          // If you want each content in playlist to also have its own PriceList:
           await PriceList.create(
             {
               content_id: content.content_id,
@@ -492,6 +489,7 @@ class creatorRepository {
             { transaction: t }
           );
         } else {
+          // Create new playlist and attach this content as first item
           const addToPlaylist = await Playlist.create(
             {
               creator_id: contentData.creator_id,
@@ -526,6 +524,7 @@ class creatorRepository {
           );
         }
       } else {
+        // Non-playlist content: still create a price entry
         await PriceList.create(
           {
             content_id: content.content_id,
@@ -537,85 +536,46 @@ class creatorRepository {
         );
       }
 
-      // 4) Prepare keys + final URLs (supports both upload modes)
-      let videoKey, thumbnailKey;
-      let videoUrl, thumbnailUrl;
-
-      const teaserObjects = [];
-      const teaserKeys = [];
-
-      // ✅ MODE A: If multer already uploaded to S3 (s3MulterStorage)
-      if (alreadyOnS3(videoFile) && alreadyOnS3(thumbnailFile)) {
-        videoKey = videoFile.key;
-        thumbnailKey = thumbnailFile.key;
-
-        videoUrl = videoFile.location;
-        thumbnailUrl = thumbnailFile.location;
-
-        for (const tf of teaserFiles) {
-          if (!tf) continue;
-          if (!alreadyOnS3(tf)) continue;
-
-          teaserKeys.push(tf.key);
-          teaserObjects.push({ url: tf.location, key: tf.key });
-        }
+      // 4) Compute S3 keys
+      if (playlistId) {
+        videoKey = `content/${uuid}/Playlist/${playlistId}/${timestamp}${videoExt}`;
+        thumbnailKey = `thumbnail/${uuid}/Playlist/${playlistId}/${timestamp}${thumbnailExt}`;
       } else {
-        // ✅ MODE B: diskStorage / local file path -> upload to S3 yourself
+        videoKey = `content/${uuid}/${timestamp}${videoExt}`;
+        thumbnailKey = `thumbnail/${uuid}/${timestamp}${thumbnailExt}`;
+      }
 
-        // Compute S3 keys
-        if (playlistId) {
-          videoKey = `content/${uuid}/Playlist/${playlistId}/${timestamp}${videoExt}`;
-          thumbnailKey = `thumbnail/${uuid}/Playlist/${playlistId}/${timestamp}${thumbnailExt}`;
-        } else {
-          videoKey = `content/${uuid}/${timestamp}${videoExt}`;
-          thumbnailKey = `thumbnail/${uuid}/${timestamp}${thumbnailExt}`;
-        }
+      // 5) Upload video + thumbnail to S3
+      await uploadLocalFileMultipart({
+        bucket: process.env.AWS_S3_BUCKET,
+        key: videoKey,
+        localPath: videoFile.path,
+        contentType: videoFile.mimetype,
+        metadata: {
+          "content-id": String(content.content_id),
+          "owner-id": uuid,
+        },
+        partSize: 5 * 1024 * 1024,
+        concurrency: 1,
+      });
 
-        const videoStream = getReadableStream(videoFile);
-        const thumbStream = getReadableStream(thumbnailFile);
+      await uploadLocalFileMultipart({
+        bucket: process.env.AWS_S3_BUCKET,
+        key: thumbnailKey,
+        localPath: thumbnailFile.path,
+        contentType: thumbnailFile.mimetype,
+        metadata: {
+          "content-id": String(content.content_id),
+          "owner-id": uuid,
+        },
+        partSize: 5 * 1024 * 1024,
+        concurrency: 1,
+      });
 
-        if (!videoStream)
-          throw new Error(
-            "video stream/path missing (multer file has no stream or path)"
-          );
-        if (!thumbStream)
-          throw new Error(
-            "thumbnail stream/path missing (multer file has no stream or path)"
-          );
+      // 6) Upload multiple teaser files (if any)
+      const teaserObjects = []; // what we will store in DB (JSON)
 
-        // Upload video
-        const videoOut = await uploadStreamDirectToS3({
-          bucket: process.env.AWS_S3_BUCKET,
-          key: videoKey,
-          stream: videoStream,
-          contentType: videoFile.mimetype,
-          metadata: {
-            "content-id": String(content.content_id),
-            "owner-id": uuid,
-          },
-          partSize: 5 * 1024 * 1024,
-          queueSize: 1, // ✅ your function uses queueSize (not concurrency)
-        });
-
-        // Upload thumbnail
-        const thumbOut = await uploadStreamDirectToS3({
-          bucket: process.env.AWS_S3_BUCKET,
-          key: thumbnailKey,
-          stream: thumbStream,
-          contentType: thumbnailFile.mimetype,
-          metadata: {
-            "content-id": String(content.content_id),
-            "owner-id": uuid,
-          },
-          partSize: 5 * 1024 * 1024,
-          queueSize: 1,
-        });
-
-        // Prefer returned location; fallback to your public URL builder
-        videoUrl = videoOut?.location || publicS3Url(videoKey);
-        thumbnailUrl = thumbOut?.location || publicS3UrlThumbnail(thumbnailKey);
-
-        // Upload teasers (if any)
+      if (teaserFiles.length > 0) {
         for (let i = 0; i < teaserFiles.length; i++) {
           const teaserFile = teaserFiles[i];
           if (!teaserFile) continue;
@@ -629,13 +589,12 @@ class creatorRepository {
             ? `teaser/${uuid}/Playlist/${playlistId}/${timestamp}_${i}${teaserExt}`
             : `teaser/${uuid}/${timestamp}_${i}${teaserExt}`;
 
-          const teaserStream = getReadableStream(teaserFile);
-          if (!teaserStream) continue;
-
-          const teaserOut = await uploadStreamDirectToS3({
+          teaserKeys.push(teaserKey);
+          console.log("Value of i:  ", String(i));
+          await uploadLocalFileMultipart({
             bucket: process.env.AWS_S3_BUCKET,
             key: teaserKey,
-            stream: teaserStream,
+            localPath: teaserFile.path,
             contentType: teaserFile.mimetype,
             metadata: {
               "content-id": String(content.content_id),
@@ -643,12 +602,11 @@ class creatorRepository {
               "teaser-index": String(i),
             },
             partSize: 5 * 1024 * 1024,
-            queueSize: 1,
+            concurrency: 1,
           });
 
-          teaserKeys.push(teaserKey);
           teaserObjects.push({
-            url: teaserOut?.location || publicS3Url(teaserKey),
+            url: publicS3Url(teaserKey), // or your own publicS3Url(teaserKey)
             key: teaserKey,
           });
         }
@@ -657,13 +615,20 @@ class creatorRepository {
       // 7) Update Content with playlist_id, thumbnail, teaser(s)
       const updatePayload = {
         thumbnail: {
-          url: thumbnailUrl || publicS3UrlThumbnail(thumbnailKey),
+          url: publicS3UrlThumbnail(thumbnailKey),
           key: thumbnailKey,
         },
       };
 
+      // Only set teaser field if you want to store all teasers in DB
       if (teaserObjects.length > 0) {
+        // Make sure Content.teaser column type is JSON/JSONB in DB
         updatePayload.teaser = teaserObjects;
+        console.log("Teaser objects to store in DB:", teaserObjects);
+        console.log(
+          "Teaser S3 keys:",
+          updatePayload.teaser.map((t) => t.key)
+        );
       }
 
       if (playlistId) {
@@ -678,34 +643,20 @@ class creatorRepository {
       // 8) Commit DB transaction
       await t.commit();
 
-      // 9) Fetch updated content and cleanup temp files only if diskStorage was used
+      // 9) Fetch updated content and cleanup temp files
       const updateContent = await this.getContentById(content.content_id);
-
-      // cleanup only if local temp exists
-      if (
-        hasPath(videoFile) ||
-        hasPath(thumbnailFile) ||
-        teaserFiles.some(hasPath)
-      ) {
-        await cleanupTempFiles(videoFile, thumbnailFile, teaserFiles);
-      }
-
-      return { ok: true, data: updateContent.data };
+      console.log("Uploaded content:", updateContent);
+      const r = await cleanupTempFiles(videoFile, thumbnailFile, teaserFiles);
+      console.log("Cleanup result:", r);
+      return {
+        ok: true,
+        data: updateContent.data,
+      };
     } catch (error) {
       await t.rollback();
-
-      // cleanup only if local temp exists
-      try {
-        const hasAnyLocal =
-          (videoFile && videoFile.path) ||
-          (thumbnailFile && thumbnailFile.path) ||
-          (Array.isArray(teaserFiles) && teaserFiles.some((f) => f?.path));
-
-        if (hasAnyLocal)
-          await cleanupTempFiles(videoFile, thumbnailFile, teaserFiles);
-      } catch (_) {}
-
-      logger.error("Error uploading content:", error);
+      await cleanupTempFiles(videoFile, thumbnailFile, teaserFiles);
+      console.log("Error during content upload:", error);
+      logger.logError("Error uploading content:", error);
 
       return {
         ok: false,

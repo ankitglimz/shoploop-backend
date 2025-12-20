@@ -215,6 +215,14 @@ router.get(
 
 router.post(
   "/creator/content/upload",
+  (req, res, next) => {
+    console.log("✅ HIT /creator/content/upload", {
+      method: req.method,
+      url: req.originalUrl,
+      ct: req.headers["content-type"],
+    });
+    next();
+  },
   auth.authMiddleware,
   fileUpload("content"),
   creatorController.uploadContent

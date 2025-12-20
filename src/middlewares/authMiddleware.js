@@ -29,6 +29,7 @@ exports.authMiddleware = async (req, res, next) => {
     uuid
   );
   if (check_token) {
+    console.log("Authenticated");
     next();
   } else {
     return res.json({

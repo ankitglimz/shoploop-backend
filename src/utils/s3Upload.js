@@ -7,7 +7,6 @@ const {
   CompleteMultipartUploadCommand,
   AbortMultipartUploadCommand,
 } = require("@aws-sdk/client-s3");
-// const { upload } = require("./uploader");
 
 const s3 = new S3Client({
   region: process.env.AWS_REGION || "ap-south-1",
@@ -109,8 +108,8 @@ async function uploadLocalFileMultipart({
   localPath,
   contentType,
   metadata, // { "content-id": ..., "owner-id": ... }
-  partSize = 64 * 1024 * 1024, // 64MB
-  concurrency = 10, // keep 1–2 on small EC2
+  partSize = 5 * 1024 * 1024, // 5MB
+  concurrency = 2, // keep 1–2 on small EC2
 }) {
   if (!bucket || !key || !localPath || !contentType) {
     throw new Error("bucket, key, localPath, contentType required");
@@ -174,127 +173,6 @@ async function uploadLocalFileMultipart({
   return completeMultipart({ bucket, key, uploadId, parts: results });
 }
 
-async function uploadStreamDirectToS3({
-  bucket,
-  key,
-  stream, // Readable stream
-  contentType,
-  metadata,
-  acl = "public-read",
-  partSize = 10 * 1024 * 1024, // 10MB (must be >= 5MB for multipart parts)
-  queueSize = 2, // concurrency
-}) {
-  console.log("[S3-UPLOAD] called", {
-    bucket,
-    key,
-    contentType,
-    acl,
-    partSize,
-    queueSize,
-    metadata: {
-      "content-id": metadata?.["content-id"],
-      "owner-id": metadata?.["owner-id"],
-      "teaser-index": metadata?.["teaser-index"],
-    },
-    streamType: stream ? typeof stream : null,
-    hasPipe: !!stream?.pipe,
-    hasOn: !!stream?.on,
-  });
-
-  if (!bucket || !key || !stream || !contentType) {
-    console.error("[S3-UPLOAD] missing required params", {
-      bucket: !!bucket,
-      key: !!key,
-      stream: !!stream,
-      contentType: !!contentType,
-    });
-    throw new Error("bucket, key, stream, contentType required");
-  }
-
-  // Helpful stream lifecycle logs
-  stream.on?.("error", (e) =>
-    console.error("[S3-UPLOAD] input stream error:", e)
-  );
-  stream.on?.("end", () => console.log("[S3-UPLOAD] input stream ended"));
-  stream.on?.("close", () => console.log("[S3-UPLOAD] input stream closed"));
-
-  console.log("[S3-UPLOAD] creating PassThrough and piping stream...");
-
-  const body = new PassThrough();
-  body.on("error", (e) => console.error("[S3-UPLOAD] PassThrough error:", e));
-  body.on("finish", () => console.log("[S3-UPLOAD] PassThrough finished"));
-  body.on("close", () => console.log("[S3-UPLOAD] PassThrough closed"));
-
-  stream.pipe(body);
-
-  console.log("[S3-UPLOAD] initializing @aws-sdk/lib-storage Upload...");
-
-  const uploader = new Upload({
-    client: s3,
-    params: {
-      Bucket: bucket,
-      Key: key,
-      Body: body,
-      ContentType: contentType,
-      ...(acl ? { ACL: acl } : {}),
-      Metadata: {
-        "content-id": String(metadata?.["content-id"] || ""),
-        "owner-id": String(metadata?.["owner-id"] || ""),
-        "teaser-index": String(metadata?.["teaser-index"] || ""),
-      },
-    },
-    queueSize,
-    partSize,
-    leavePartsOnError: false,
-  });
-
-  // Progress logs (throttled)
-  let lastLogAt = 0;
-  uploader.on("httpUploadProgress", (p) => {
-    const now = Date.now();
-    // log at most once per 1.5s
-    if (now - lastLogAt < 1500) return;
-    lastLogAt = now;
-
-    console.log("[S3-UPLOAD] progress", {
-      loaded: p.loaded,
-      total: p.total,
-      part: p.part,
-      key,
-    });
-  });
-
-  try {
-    console.log("[S3-UPLOAD] starting upload .done() ...", { key });
-
-    const out = await uploader.done();
-
-    console.log("[S3-UPLOAD] upload success ✅", {
-      key,
-      location: out?.Location,
-      etag: out?.ETag,
-    });
-
-    return {
-      bucket,
-      key,
-      location: out?.Location,
-      etag: out?.ETag?.replaceAll?.('"', "") || out?.ETag,
-    };
-  } catch (err) {
-    console.error("[S3-UPLOAD] upload failed ❌", {
-      key,
-      name: err?.name,
-      message: err?.message,
-      code: err?.Code || err?.code,
-      statusCode: err?.$metadata?.httpStatusCode,
-      requestId: err?.$metadata?.requestId,
-      extendedRequestId: err?.$metadata?.extendedRequestId,
-    });
-    throw err;
-  }
-}
-
 module.exports = {
   // low-level helpers (kept exported if you still need them)
   initMultipart,
@@ -303,5 +181,4 @@ module.exports = {
   abortMultipart,
   // high-level
   uploadLocalFileMultipart,
-  uploadStreamDirectToS3,
 };
