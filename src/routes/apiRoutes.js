@@ -403,4 +403,16 @@ router.patch(
   reportController.adminUpdateReport
 );
 
+router.post(
+  "/creator/content/publish",
+  auth.authMiddleware,
+  creatorController.publish
+);
+
+router.post(
+  "/creator/content/create-draft",
+  auth.authMiddleware,
+  creatorController.createDraft
+);
+
 module.exports = router;

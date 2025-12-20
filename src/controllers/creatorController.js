@@ -6,6 +6,12 @@ const moment = require("moment-timezone");
 const axios = require("axios");
 const logger = require("../utils/logger");
 const userRepository = require("../repositories/userRepository");
+const Content = require("../models/content/content");
+const Playlist = require("../models/playlist/playlist");
+const PlaylistDetails = require("../models/playlist/playlist_details");
+const PriceList = require("../models/price/priceList");
+const sequelize = require("../models/index"); // adjust
+const Users = require("../models/user/users");
 // const {
 //   contentUploadSchema,
 //   playlistSchema,
@@ -813,6 +819,245 @@ exports.getEarnings = async (req, res) => {
       message: "Internal server error",
       error: error.message,
     });
+  }
+};
+
+exports.publish = async (req, res) => {
+  try {
+    const {
+      title,
+      description,
+      category,
+      tags,
+      adult,
+      is_paid,
+      price,
+      is_playlist,
+      playlist_id,
+
+      content_video_key,
+      teaser_video_keys,
+      thumbnail_key,
+    } = req.body;
+
+    if (!title || !category) {
+      return res
+        .status(400)
+        .json({ status: false, message: "title & category required" });
+    }
+    if (!content_video_key) {
+      return res
+        .status(400)
+        .json({ status: false, message: "content_video_key required" });
+    }
+    if (!Array.isArray(teaser_video_keys) || teaser_video_keys.length === 0) {
+      return res
+        .status(400)
+        .json({ status: false, message: "teaser_video_keys[] required" });
+    }
+
+    const creatorId = req.user?.creator_id || req.user?.id;
+
+    // Save to DB (example schema)
+    const row = await Content.create({
+      creator_id: creatorId,
+      title,
+      description: description || "",
+      category,
+      tags: JSON.stringify(tags || []),
+      adult: !!adult,
+      is_paid: !!is_paid,
+      price: Number(price || 0),
+      is_playlist: !!is_playlist,
+      playlist_id: playlist_id || null,
+
+      content_video_key,
+      teaser_video_keys: JSON.stringify(teaser_video_keys),
+      thumbnail_key: thumbnail_key || null,
+
+      status: "uploaded", // later you can mark "processing" after MediaConvert
+    });
+
+    return res.json({
+      status: true,
+      data: { content_id: row.content_id || row.id },
+    });
+  } catch (e) {
+    return res.status(500).json({ status: false, message: e.message });
+  }
+};
+
+exports.createDraft = async (req, res) => {
+  const t = await sequelize.transaction();
+  try {
+    const uuid = getUuidFromHeader(req);
+    if (!uuid) {
+      await t.rollback();
+      return res
+        .status(401)
+        .json({ status: false, message: "uuid header missing" });
+    }
+
+    const d = req.body || {};
+
+    if (!d.creator_id) {
+      await t.rollback();
+      return res
+        .status(400)
+        .json({ status: false, message: "creator_id required" });
+    }
+    if (!d.title || !String(d.title).trim()) {
+      await t.rollback();
+      return res.status(400).json({ status: false, message: "title required" });
+    }
+
+    const isPaid = parseBool(d.is_paid);
+    const price = Number(d.price || 0);
+    if (isPaid && price <= 0) {
+      await t.rollback();
+      return res.status(400).json({
+        status: false,
+        message: "valid price required for paid content",
+      });
+    }
+
+    const isPlaylist = parseBool(d.is_playlist);
+
+    const user = await Users.findOne({ where: { uuid }, raw: true });
+    if (!user) {
+      await t.rollback();
+      return res.status(404).json({ status: false, message: "User not found" });
+    }
+
+    const content = await Content.create(
+      {
+        creator_id: d.creator_id,
+        user_id: user.user_id,
+        uuid,
+        title: d.title,
+        genre: d.genre || d.category || null,
+        tag: d.tag || null,
+        description: d.description || "",
+        age_restriction: parseBool(d.age_restriction) || false,
+        is_playlist: isPlaylist,
+        is_paid: isPaid,
+        // status: "draft", // if you have column
+      },
+      { transaction: t }
+    );
+
+    let playlistId = null;
+
+    if (isPlaylist) {
+      if (d.playlist_id) {
+        playlistId = d.playlist_id;
+
+        if (d.bundle_price !== undefined) {
+          await Playlist.update(
+            { bundle_price: d.bundle_price },
+            {
+              where: { uuid, playlist_id: playlistId, is_deleted: 0 },
+              transaction: t,
+            }
+          );
+        }
+
+        await PlaylistDetails.create(
+          {
+            playlist_id: playlistId,
+            creator_id: d.creator_id,
+            content_id: content.content_id,
+            uuid,
+            price,
+          },
+          { transaction: t }
+        );
+
+        await PriceList.create(
+          {
+            content_id: content.content_id,
+            creator_id: d.creator_id,
+            uuid,
+            price,
+          },
+          { transaction: t }
+        );
+      } else {
+        if (!d.playlist_title || !String(d.playlist_title).trim()) {
+          await t.rollback();
+          return res.status(400).json({
+            status: false,
+            message: "playlist_title required when creating new playlist",
+          });
+        }
+
+        const pl = await Playlist.create(
+          {
+            creator_id: d.creator_id,
+            uuid,
+            playlist_title: d.playlist_title,
+            bundle_price: d.bundle_price || 0,
+          },
+          { transaction: t }
+        );
+        playlistId = pl.playlist_id;
+
+        await PlaylistDetails.create(
+          {
+            playlist_id: playlistId,
+            creator_id: d.creator_id,
+            content_id: content.content_id,
+            uuid,
+            price,
+          },
+          { transaction: t }
+        );
+
+        await PriceList.create(
+          {
+            content_id: content.content_id,
+            creator_id: d.creator_id,
+            uuid,
+            price,
+          },
+          { transaction: t }
+        );
+      }
+    } else {
+      await PriceList.create(
+        {
+          content_id: content.content_id,
+          creator_id: d.creator_id,
+          uuid,
+          price,
+        },
+        { transaction: t }
+      );
+    }
+
+    if (playlistId) {
+      await Content.update(
+        { playlist_id: playlistId },
+        { where: { content_id: content.content_id }, transaction: t }
+      );
+    }
+
+    await t.commit();
+
+    // IMPORTANT: timestamp should be returned and reused for all init calls
+    const timestamp = Date.now();
+
+    return res.json({
+      status: true,
+      data: {
+        content_id: content.content_id,
+        playlist_id: playlistId,
+        timestamp,
+      },
+    });
+  } catch (e) {
+    await t.rollback();
+    return res.status(500).json({ status: false, message: e.message });
   }
 };
 module.exports = exports;
