@@ -979,7 +979,7 @@ exports.createDraft = async (req, res) => {
         await PlaylistDetails.create(
           {
             playlist_id: playlistId,
-            creator_id: d.creator_id,
+            creator_id: creatorDetail.creator_id,
             content_id: content.content_id,
             uuid,
             price,
@@ -990,7 +990,7 @@ exports.createDraft = async (req, res) => {
         await PriceList.create(
           {
             content_id: content.content_id,
-            creator_id: d.creator_id,
+            creator_id: creatorDetail.creator_id,
             uuid,
             price,
           },
@@ -1007,7 +1007,7 @@ exports.createDraft = async (req, res) => {
 
         const pl = await Playlist.create(
           {
-            creator_id: d.creator_id,
+            creator_id: creatorDetail.creator_id,
             uuid,
             playlist_title: d.playlist_title,
             bundle_price: d.bundle_price || 0,
@@ -1019,7 +1019,7 @@ exports.createDraft = async (req, res) => {
         await PlaylistDetails.create(
           {
             playlist_id: playlistId,
-            creator_id: d.creator_id,
+            creator_id: creatorDetail.creator_id,
             content_id: content.content_id,
             uuid,
             price,
@@ -1030,7 +1030,7 @@ exports.createDraft = async (req, res) => {
         await PriceList.create(
           {
             content_id: content.content_id,
-            creator_id: d.creator_id,
+            creator_id: creatorDetail.creator_id,
             uuid,
             price,
           },
@@ -1041,7 +1041,7 @@ exports.createDraft = async (req, res) => {
       await PriceList.create(
         {
           content_id: content.content_id,
-          creator_id: d.creator_id,
+          creator_id: creatorDetail.creator_id,
           uuid,
           price,
         },
