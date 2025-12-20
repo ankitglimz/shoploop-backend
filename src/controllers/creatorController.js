@@ -6,6 +6,7 @@ const moment = require("moment-timezone");
 const axios = require("axios");
 const logger = require("../utils/logger");
 const userRepository = require("../repositories/userRepository");
+const Creators = require("../models/creator/creators");
 const Content = require("../models/content/content");
 const Playlist = require("../models/playlist/playlist");
 const PlaylistDetails = require("../models/playlist/playlist_details");
@@ -897,7 +898,7 @@ exports.createDraft = async (req, res) => {
         .status(401)
         .json({ status: false, message: "uuid header missing" });
     }
-    const creatorDetail = await Creators.findOne({
+    const creatorDetail = await Creator.findOne({
       where: { uuid },
       raw: true,
     });
