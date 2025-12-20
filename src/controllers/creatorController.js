@@ -890,7 +890,7 @@ exports.publish = async (req, res) => {
 exports.createDraft = async (req, res) => {
   const t = await sequelize.transaction();
   try {
-    const uuid = getUuidFromHeader(req);
+    const uuid = req.headers["uuid"];
     if (!uuid) {
       await t.rollback();
       return res

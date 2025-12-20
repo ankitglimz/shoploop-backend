@@ -28,7 +28,7 @@ exports.init = async (req, res) => {
       content_id,
     } = req.body;
 
-    const uuid = getUuidFromHeader(req);
+    const uuid = req.headers["uuid"];
     if (!uuid) {
       return res.status(401).json({
         status: false,
