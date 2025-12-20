@@ -20,6 +20,10 @@ const Users = require("../models/user/users");
 //   reorderPlaylistSchema,
 // } = creatorValidation;
 
+function parseBool(v) {
+  return v === true || v === "true" || v === 1 || v === "1";
+}
+
 exports.createCreator = async (req, res) => {
   const data = req.body;
   const { error } = creatorValidation.creatorSchema.validate(data);
