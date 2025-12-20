@@ -898,7 +898,7 @@ exports.createDraft = async (req, res) => {
         .status(401)
         .json({ status: false, message: "uuid header missing" });
     }
-    const creatorDetail = await Creator.findOne({
+    const creatorDetail = await Creators.findOne({
       where: { uuid },
       raw: true,
     });
