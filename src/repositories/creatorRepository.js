@@ -555,8 +555,8 @@ class creatorRepository {
           "content-id": String(content.content_id),
           "owner-id": uuid,
         },
-        partSize: 5 * 1024 * 1024,
-        concurrency: 1,
+        partSize: 64 * 1024 * 1024,
+        concurrency: 6,
       });
 
       await uploadLocalFileMultipart({
