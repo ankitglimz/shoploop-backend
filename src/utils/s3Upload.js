@@ -108,8 +108,8 @@ async function uploadLocalFileMultipart({
   localPath,
   contentType,
   metadata, // { "content-id": ..., "owner-id": ... }
-  partSize = 5 * 1024 * 1024, // 5MB
-  concurrency = 2, // keep 1–2 on small EC2
+  partSize = 64 * 1024 * 1024, // 64MB
+  concurrency = 10, // keep 1–2 on small EC2
 }) {
   if (!bucket || !key || !localPath || !contentType) {
     throw new Error("bucket, key, localPath, contentType required");
