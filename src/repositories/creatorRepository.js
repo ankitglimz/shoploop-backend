@@ -9,10 +9,15 @@ const Playlist = require("../models/playlist/playlist");
 const PlaylistDetails = require("../models/playlist/playlist_details");
 const PriceList = require("../models/price/priceList");
 const userRepository = require("../repositories/userRepository");
+const s3MultipartDirect = require("../controllers/s3MultipartDirect");
 const { Sequelize, QueryTypes, Op } = require("sequelize");
 const fs = require("fs");
 const path = require("path");
-const { uploadLocalFileMultipart } = require("../utils/s3Upload");
+const {
+  uploadLocalFileMultipart,
+  uploadPartRange,
+  uploadStreamDirectToS3,
+} = require("../utils/s3Upload");
 const fsPromises = require("fs/promises");
 
 const {
@@ -100,7 +105,7 @@ class creatorRepository {
         );
         const key = `profile/${uuid}${ext}`;
 
-        await uploadLocalFileMultipart({
+        await uploadStreamDirectToS3({
           bucket: process.env.AWS_S3_BUCKET,
           key: key,
           localPath: profileFile.path, // ⬅️ from multer.diskStorage
@@ -546,10 +551,10 @@ class creatorRepository {
       }
 
       // 5) Upload video + thumbnail to S3
-      await uploadLocalFileMultipart({
+      await uploadStreamDirectToS3({
         bucket: process.env.AWS_S3_BUCKET,
         key: videoKey,
-        localPath: videoFile.path,
+        stream: videoFile.stream,
         contentType: videoFile.mimetype,
         metadata: {
           "content-id": String(content.content_id),
@@ -559,10 +564,10 @@ class creatorRepository {
         concurrency: 1,
       });
 
-      await uploadLocalFileMultipart({
+      await uploadStreamDirectToS3({
         bucket: process.env.AWS_S3_BUCKET,
         key: thumbnailKey,
-        localPath: thumbnailFile.path,
+        stream: thumbnailFile.stream,
         contentType: thumbnailFile.mimetype,
         metadata: {
           "content-id": String(content.content_id),
@@ -591,10 +596,10 @@ class creatorRepository {
 
           teaserKeys.push(teaserKey);
           console.log("Value of i:  ", String(i));
-          await uploadLocalFileMultipart({
+          await uploadStreamDirectToS3({
             bucket: process.env.AWS_S3_BUCKET,
             key: teaserKey,
-            localPath: teaserFile.path,
+            stream: teaserFile.stream,
             contentType: teaserFile.mimetype,
             metadata: {
               "content-id": String(content.content_id),

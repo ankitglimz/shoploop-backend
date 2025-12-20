@@ -7,6 +7,7 @@ const {
   CompleteMultipartUploadCommand,
   AbortMultipartUploadCommand,
 } = require("@aws-sdk/client-s3");
+const { upload } = require("./uploader");
 
 const s3 = new S3Client({
   region: process.env.AWS_REGION || "ap-south-1",
@@ -173,6 +174,56 @@ async function uploadLocalFileMultipart({
   return completeMultipart({ bucket, key, uploadId, parts: results });
 }
 
+async function uploadStreamDirectToS3({
+  bucket,
+  key,
+  stream, // Readable stream
+  contentType,
+  metadata,
+  acl = "public-read",
+  partSize = 10 * 1024 * 1024, // 10MB (must be >= 5MB for multipart parts)
+  queueSize = 2, // concurrency (keep low on small EC2)
+}) {
+  if (!bucket || !key || !stream || !contentType) {
+    throw new Error("bucket, key, stream, contentType required");
+  }
+
+  // PassThrough keeps stream flowing even if underlying source is req
+  const body = new PassThrough();
+  stream.pipe(body);
+
+  const uploader = new Upload({
+    client: s3,
+    params: {
+      Bucket: bucket,
+      Key: key,
+      Body: body,
+      ContentType: contentType,
+      ACL: acl,
+      Metadata: {
+        "content-id": String(metadata?.["content-id"] || ""),
+        "owner-id": String(metadata?.["owner-id"] || ""),
+        "teaser-index": String(metadata?.["teaser-index"] || ""),
+      },
+    },
+    queueSize,
+    partSize,
+    leavePartsOnError: false, // auto-abort multipart if failure
+  });
+
+  // Optional: progress callback
+  // uploader.on("httpUploadProgress", (p) => console.log("progress:", p));
+
+  const out = await uploader.done();
+
+  return {
+    bucket,
+    key,
+    location: out?.Location,
+    etag: out?.ETag?.replaceAll?.('"', "") || out?.ETag,
+  };
+}
+
 module.exports = {
   // low-level helpers (kept exported if you still need them)
   initMultipart,
@@ -181,4 +232,5 @@ module.exports = {
   abortMultipart,
   // high-level
   uploadLocalFileMultipart,
+  uploadStreamDirectToS3,
 };
