@@ -59,6 +59,18 @@ class userRepository {
     }
   }
 
+  async createGoogleUser({ uuid, firebase_uid, google_sub, email }) {
+    const result = await Users.create({
+      uuid,
+      mobile_no: null,
+      firebase_uid: firebase_uid || null,
+      google_sub: google_sub || null,
+      email: email || null,
+      otp_verified: 1,
+    });
+    return result;
+  }
+
   async getUserDetail(uuid) {
     const userRecord = await Users.findOne({
       where: {
@@ -188,6 +200,63 @@ class userRepository {
     } catch (err) {
       return { ok: false, error: sanitizeError(err) };
     }
+  }
+
+  async findUserByFirebaseUid(firebase_uid) {
+    if (!firebase_uid) return null;
+    return await Users.findOne({ where: { firebase_uid } });
+  }
+
+  async findUserByGoogleSub(google_sub) {
+    if (!google_sub) return null;
+    return await Users.findOne({ where: { google_sub } });
+  }
+
+  async findUserByEmail(email) {
+    if (!email) return null;
+    return await Users.findOne({ where: { email } });
+  }
+
+  async findOtherUserWithGoogleSub(google_sub, exceptUuid) {
+    if (!google_sub) return null;
+    return await Users.findOne({
+      where: {
+        google_sub,
+        uuid: { [Op.ne]: exceptUuid },
+      },
+    });
+  }
+
+  async findOtherUserWithFirebaseUid(firebase_uid, exceptUuid) {
+    if (!firebase_uid) return null;
+    return await Users.findOne({
+      where: {
+        firebase_uid,
+        uuid: { [Op.ne]: exceptUuid },
+      },
+    });
+  }
+
+  async updateUserGoogleFields(uuid, { firebase_uid, google_sub, email }) {
+    const data = {};
+    if (firebase_uid !== undefined) data.firebase_uid = firebase_uid;
+    if (google_sub !== undefined) data.google_sub = google_sub;
+    if (email !== undefined) data.email = email;
+
+    await Users.update(data, { where: { uuid } });
+    return true;
+  }
+
+  async markUserVerifiedAndLogin(uuid) {
+    await Users.update(
+      {
+        otp_verified: 1,
+        updated_at: new Date(),
+        login_count: sequelize.literal("login_count + 1"),
+      },
+      { where: { uuid } }
+    );
+    return true;
   }
 
   // Find a user by Auth Token
@@ -321,6 +390,10 @@ class userRepository {
     });
 
     return userRecord ? userRecord.toJSON() : null;
+  }
+
+  async getUserModelByUuid(uuid) {
+    return await Users.findOne({ where: { uuid } });
   }
 
   async createWishlist(uuid, wishlist_name, content_id) {

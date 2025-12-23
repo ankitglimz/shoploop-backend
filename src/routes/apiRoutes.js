@@ -8,6 +8,7 @@ const orderController = require("../controllers/orderController");
 const auth = require("../middlewares/authMiddleware");
 const { fileUpload, uploadSingle, uploadContent } = require("../config/multer");
 const notificationController = require("../controllers/notificationController");
+const googleAuthController = require("../controllers/googleAuthController");
 const searchController = require("../controllers/searchController");
 const homepageController = require("../controllers/homepageController");
 const creatorDashboardController = require("../controllers/creatorDashboardController");
@@ -37,6 +38,11 @@ router.get("/check-auth", userController.checkAuthentication); //Checked
 router.post("/user/login", userController.login); //Checked
 router.post("/user/otp-verified", userController.otpVerified); //Checked
 router.post("/user/resend-otp", userController.resendOTP); //Checked
+
+// Google Auth
+router.post("/auth/google/signin", googleAuthController.signin);
+router.post("/auth/google/link", auth.authMiddleware, googleAuthController.link);
+router.post("/auth/google/unlink", auth.authMiddleware, googleAuthController.unlink);
 
 router.post(
   "/notifications/register-token",
