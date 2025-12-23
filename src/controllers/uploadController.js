@@ -8,7 +8,7 @@ const {
   listParts,
 } = require("../utils/s3Multipart");
 
-function getUuidFromHeader(req) {
+function getUuidFromHeader(req, res) {
   // Express lowercases header keys
   const uuid = req.headers["uuid"];
   if (!uuid || typeof uuid !== "string") return null;
