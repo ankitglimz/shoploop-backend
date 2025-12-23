@@ -16,11 +16,21 @@ const Users = sequelize.define(
     },
     mobile_no: {
       type: DataTypes.STRING,
-      allowNull: false,
+      allowNull: true,
       unique: true,
       validate: {
         notEmpty: true,
       },
+    },
+    firebase_uid: {
+      type: DataTypes.STRING,
+      allowNull: true,
+      unique: true,
+    },
+    google_sub: {
+      type: DataTypes.STRING,
+      allowNull: true,
+      unique: true,
     },
     email: {
       type: DataTypes.STRING,
