@@ -8,7 +8,7 @@ const {
   ListPartsCommand,
 } = require("@aws-sdk/client-s3");
 const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
-const { s3Client } = require("../config/s3Client"); // ✅ use s3Client consistently
+const s3Client = require("../config/s3Client"); // ✅ use s3Client consistently
 
 const BUCKET = process.env.AWS_S3_BUCKET;
 const PRESIGN_EXPIRES = Number(process.env.S3_PRESIGN_EXPIRES || 900); // 15 min
