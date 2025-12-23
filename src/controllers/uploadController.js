@@ -16,6 +16,7 @@ function getUuidFromHeader(req, res) {
 }
 
 exports.init = async (req, res) => {
+  console.log("Upload Init Request Body:", req.body);
   try {
     const {
       filename,
