@@ -23,12 +23,12 @@ const Users = sequelize.define(
       },
     },
     firebase_uid: {
-      type: DataTypes.STRING,
+      type: DataTypes.TEXT,
       allowNull: true,
       unique: true,
     },
     google_sub: {
-      type: DataTypes.STRING,
+      type: DataTypes.TEXT,
       allowNull: true,
       unique: true,
     },
