@@ -68,6 +68,57 @@ components:
       required: [mobile_no]
       properties:
         mobile_no: { type: string }
+    GoogleSigninRequest:
+      type: object
+      required: [id_token, firebase_uid, platform, device_token]
+      properties:
+        id_token:
+          type: string
+          description: Google ID token from client sign-in
+        firebase_uid:
+          type: string
+          description: Firebase UID for the user
+        platform:
+          type: string
+          enum: [android, ios]
+        device_token:
+          type: string
+          description: Push device token
+        app_version:
+          type: string
+          nullable: true
+    GoogleLinkRequest:
+      type: object
+      required: [id_token, firebase_uid]
+      properties:
+        id_token:
+          type: string
+          description: Google ID token from client sign-in
+        firebase_uid:
+          type: string
+          description: Firebase UID for the user
+    GoogleSigninResponse:
+      type: object
+      properties:
+        status: { type: boolean }
+        code: { type: integer }
+        message: { type: string }
+        auth_token: { type: string }
+        uuid: { type: string }
+        user:
+          type: object
+          nullable: true
+          additionalProperties: true
+    GoogleLinkResponse:
+      type: object
+      properties:
+        status: { type: boolean }
+        code: { type: integer }
+        message: { type: string }
+        user:
+          type: object
+          nullable: true
+          additionalProperties: true
     WishlistCreateRequest:
       type: object
       required: [wishlist_name]
@@ -1201,6 +1252,52 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiResponse" }
+  /api/auth/google/signin:
+    post:
+      summary: Sign in using Google ID token
+      tags: [Authentication]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GoogleSigninRequest" }
+      responses:
+        "200":
+          description: Google sign-in result
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GoogleSigninResponse" }
+  /api/auth/google/link:
+    post:
+      summary: Link Google account to the current authenticated user
+      tags: [Authentication]
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GoogleLinkRequest" }
+      responses:
+        "200":
+          description: Google account link result
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GoogleLinkResponse" }
+  /api/auth/google/unlink:
+    post:
+      summary: Unlink Google account from the current authenticated user
+      tags: [Authentication]
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      responses:
+        "200":
+          description: Google account unlink result
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GoogleLinkResponse" }
   /api/user/createWishlist:
     post:
       summary: Create a wishlist (optionally with an initial content item)
