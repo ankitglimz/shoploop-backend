@@ -1,3 +1,4 @@
 node_modules/
 .env
 Glimz-Backend.pem
+*.p8
