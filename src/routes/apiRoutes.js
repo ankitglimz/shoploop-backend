@@ -16,6 +16,14 @@ const reelsController = require("../controllers/reelsController");
 const mediaCallbackController = require("../controllers/mediaCallbackController");
 const blockController = require("../controllers/blockController");
 const reportController = require("../controllers/reportController");
+const applePaymentController = require("../controllers/applePaymentController");
+
+// Apple Payment Route
+router.post(
+  "/payment/apple/verify",
+  auth.authMiddleware,
+  applePaymentController.verifyPurchase
+);
 
 // Search Route
 router.get("/search", searchController.search);

@@ -2,34 +2,35 @@
 
 module.exports = {
   up: async (queryInterface, Sequelize) => {
-    // Add columns (nullable)
-    await queryInterface.addColumn("user", "firebase_uid", {
-      type: Sequelize.STRING,
-      allowNull: true,
-    });
+    try {
+      await queryInterface.addColumn("user", "firebase_uid", { type: Sequelize.STRING, allowNull: true });
+    } catch (e) { /**/ }
 
-    await queryInterface.addColumn("user", "google_sub", {
-      type: Sequelize.STRING,
-      allowNull: true,
-    });
+    try {
+      await queryInterface.addColumn("user", "google_sub", { type: Sequelize.STRING, allowNull: true });
+    } catch (e) { /**/ }
 
-    // Make mobile_no nullable for Google-only accounts
-    await queryInterface.changeColumn("user", "mobile_no", {
-      type: Sequelize.STRING,
-      allowNull: true,
-      unique: true,
-    });
+    try {
+      await queryInterface.changeColumn("user", "mobile_no", {
+        type: Sequelize.STRING,
+        allowNull: true,
+        unique: true,
+      });
+    } catch (e) { /**/ }
 
-    // Index/uniqueness (use indexes to avoid DB-specific partial unique constraints)
-    await queryInterface.addIndex("user", ["firebase_uid"], {
-      name: "idx_user_firebase_uid",
-      unique: true,
-    });
+    try {
+      await queryInterface.addIndex("user", ["firebase_uid"], {
+        name: "idx_user_firebase_uid",
+        unique: true,
+      });
+    } catch (e) { /**/ }
 
-    await queryInterface.addIndex("user", ["google_sub"], {
-      name: "idx_user_google_sub",
-      unique: true,
-    });
+    try {
+      await queryInterface.addIndex("user", ["google_sub"], {
+        name: "idx_user_google_sub",
+        unique: true,
+      });
+    } catch (e) { /**/ }
   },
 
   down: async (queryInterface, Sequelize) => {
