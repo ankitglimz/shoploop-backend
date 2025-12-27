@@ -6,7 +6,7 @@ exports.creatorSchema = Joi.object({
     .pattern(/^[A-Za-z]+$/) // only letters
     .min(2)
     .max(50)
-    .required()
+    .optional()
     .messages({
       "string.empty": "First Name cannot be empty",
       "string.min": "First Name must be at least 2 letters",
@@ -19,7 +19,7 @@ exports.creatorSchema = Joi.object({
     .pattern(/^[A-Za-z]+$/) // only letters
     .min(2)
     .max(50)
-    .required()
+    .optional()
     .messages({
       "string.empty": "First Name cannot be empty",
       "string.min": "First Name must be at least 2 letters",
@@ -43,7 +43,7 @@ exports.creatorSchema = Joi.object({
     .trim()
     .lowercase()
     .email({ tlds: { allow: false } })
-    .required()
+    .optional()
     .messages({
       "string.email": "Provide a valid email address",
       "string.empty": "Email cannot be empty",

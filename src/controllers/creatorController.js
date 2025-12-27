@@ -54,13 +54,15 @@ exports.createCreator = async (req, res) => {
         message: "User already registered!!",
       });
     }
-    const existingEmail = await creatorRepository.getEmail(email);
-    if (existingEmail) {
-      return res.status(409).json({
-        status: false,
-        code: 409,
-        message: "Email already in use!!",
-      });
+    if (email !== undefined) {
+      const existingEmail = await creatorRepository.getEmail(email);
+      if (existingEmail) {
+        return res.status(409).json({
+          status: false,
+          code: 409,
+          message: "Email already in use!!",
+        });
+      }
     }
     const existingUsername = await creatorRepository.getUsername(username);
     if (existingUsername) {
@@ -75,9 +77,9 @@ exports.createCreator = async (req, res) => {
 
     const creator = await creatorRepository.createCreator(
       uuid,
-      first_name,
-      last_name,
-      email,
+      first_name || null,
+      last_name || null,
+      email || null,
       username,
       channel_name,
       channel_link,
