@@ -14,6 +14,11 @@ const Orders = sequelize.define(
       allowNull: true,
       unique: true,
     },
+    apple_original_transaction_id: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      unique: true,
+    },
     user_id: {
       type: DataTypes.INTEGER,
       allowNull: false,
