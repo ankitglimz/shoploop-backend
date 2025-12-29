@@ -120,6 +120,11 @@ const Content = sequelize.define(
       type: DataTypes.INTEGER,
       defaultValue: 0,
     },
+    product_id: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      unique: true,
+    },
     created_at: {
       type: DataTypes.DATE,
       allowNull: true,
@@ -130,6 +135,14 @@ const Content = sequelize.define(
     tableName: "content",
     timestamps: true,
     underscored: true,
+    hooks: {
+      afterCreate: async (instance, options) => {
+        if (!instance.product_id) {
+          const pid = `content_${instance.content_id}`;
+          await instance.update({ product_id: pid }, { transaction: options.transaction });
+        }
+      },
+    },
   }
 );
 

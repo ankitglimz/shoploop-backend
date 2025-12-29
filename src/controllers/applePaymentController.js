@@ -2,6 +2,7 @@ const appleStore = require('../utils/appleStore');
 const orderRepository = require('../repositories/orderRepository'); // Reuse existing repo
 const userRepository = require('../repositories/userRepository');
 const jwt = require('jsonwebtoken');
+const Content = require('../models/content/content');
 
 exports.verifyPurchase = async (req, res) => {
     try {
@@ -51,12 +52,37 @@ exports.verifyPurchase = async (req, res) => {
             // console.warn('Bundle ID mismatch:', decodedTx.bundleId);
         }
 
-        // Verify Product ID
-        if (decodedTx.productId !== productId) {
-            return res.status(400).json({
-                status: false,
-                message: `Product ID mismatch. Expected ${productId}, got ${decodedTx.productId}`
+        // Verify/resolve product and content mapping from DB
+        let resolvedContentId = content_id || null;
+        if (!productId && !resolvedContentId) {
+            return res.status(400).json({ status: false, message: "productId or content_id required" });
+        }
+
+        let contentRow = null;
+        if (productId) {
+            contentRow = await Content.findOne({
+                where: { product_id: productId },
+                attributes: ['content_id', 'product_id']
             });
+            if (!contentRow) {
+                return res.status(404).json({ status: false, message: "Product not found" });
+            }
+            if (resolvedContentId && Number(resolvedContentId) !== Number(contentRow.content_id)) {
+                return res.status(400).json({ status: false, message: "content_id does not match productId" });
+            }
+            resolvedContentId = contentRow.content_id;
+        } else if (resolvedContentId) {
+            contentRow = await Content.findOne({
+                where: { content_id: resolvedContentId },
+                attributes: ['content_id', 'product_id']
+            });
+            if (!contentRow) {
+                return res.status(404).json({ status: false, message: "Content not found" });
+            }
+        }
+
+        if (decodedTx.productId && contentRow && decodedTx.productId !== contentRow.product_id) {
+            return res.status(400).json({ status: false, message: "Product ID in Apple receipt does not match our records" });
         }
 
         // 3. Create/Update Order in DB
@@ -70,9 +96,9 @@ exports.verifyPurchase = async (req, res) => {
         const { order } = await orderRepository.createOrder(
             user.user_id,
             uuid,
-            content_id,
-            playlist_id,
-            amount || 0, // Apple sets price, we might just store 0 or what client claims
+            resolvedContentId || null,
+            playlist_id || null,
+            amount || 0,
             currency || 'USD'
         );
 
