@@ -42,6 +42,10 @@ const PriceList = sequelize.define(
       type: DataTypes.DECIMAL(10, 2),
       allowNull: false,
     },
+    ios_price: {
+      type: DataTypes.DECIMAL(10, 2),
+      allowNull: true,
+    },
     created_at: {
       type: DataTypes.DATE,
       allowNull: true,

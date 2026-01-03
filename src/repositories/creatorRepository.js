@@ -393,6 +393,7 @@ class creatorRepository {
   ) {
     const t = await sequelize.transaction();
     console.log("Uploading content for UUID:", uuid);
+    const ios_price = Math.ceil((contentData.price * 1.42) / 5) * 5;
     // so we can always treat teasers as an array
     if (!Array.isArray(teaserFiles)) {
       teaserFiles = teaserFiles ? [teaserFiles] : [];
@@ -485,6 +486,7 @@ class creatorRepository {
               creator_id: contentData.creator_id,
               uuid,
               price: contentData.price,
+              ios_price: ios_price || null,
             },
             { transaction: t }
           );
@@ -519,6 +521,7 @@ class creatorRepository {
               creator_id: contentData.creator_id,
               uuid,
               price: contentData.price,
+              ios_price: ios_price || null,
             },
             { transaction: t }
           );
@@ -531,6 +534,7 @@ class creatorRepository {
             creator_id: contentData.creator_id,
             uuid,
             price: contentData.price,
+            ios_price: ios_price || null,
           },
           { transaction: t }
         );

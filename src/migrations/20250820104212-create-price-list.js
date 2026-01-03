@@ -47,6 +47,11 @@ module.exports = {
         allowNull: false,
       },
 
+      ios_price: {
+        type: Sequelize.DECIMAL(10, 2),
+        allowNull: true,
+      },
+
       created_at: {
         type: Sequelize.DATE,
         allowNull: true,
