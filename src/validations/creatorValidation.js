@@ -84,6 +84,7 @@ exports.creatorSchema = Joi.object({
     .trim()
     .insensitive() // allow case-insensitive matching
     .valid("less than 10 min", "10-20 min", "20-30 min", "greater than 30 min")
+    .empty("")
     .optional()
     .messages({
       "any.only":

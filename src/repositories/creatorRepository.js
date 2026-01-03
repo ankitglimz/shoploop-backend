@@ -115,6 +115,11 @@ class creatorRepository {
         profile_image_url = publicS3UrlProfile(key);
       }
 
+      const cn = channel_name && String(channel_name).trim() !== "" ? channel_name : null;
+      const cl = channel_link && String(channel_link).trim() !== "" ? channel_link : null;
+      const subs = subscribers && String(subscribers).trim() !== "" ? subscribers : null;
+      const clen = content_length && String(content_length).trim() !== "" ? content_length : null;
+
       const createCreator = await Creators.create({
         user_id: result.user_id,
         uuid: uuid,
@@ -123,10 +128,10 @@ class creatorRepository {
         email: email,
         username: username,
         mobile_no: result.mobile_no,
-        channel_name: channel_name,
-        channel_link: channel_link,
-        subscribers: subscribers,
-        content_length: content_length,
+        channel_name: cn,
+        channel_link: cl,
+        subscribers: subs,
+        content_length: clen,
         profile_image: profile_image_url,
       });
 
@@ -401,6 +406,26 @@ class creatorRepository {
 
     try {
       const timestamp = Date.now();
+      let normalizedTags = null;
+      if (contentData && contentData.tags !== undefined && contentData.tags !== "") {
+        try {
+          normalizedTags =
+            typeof contentData.tags === "string"
+              ? JSON.parse(contentData.tags)
+              : contentData.tags;
+        } catch (e) {
+          normalizedTags = null;
+        }
+      } else if (contentData && contentData.tag !== undefined && contentData.tag !== "") {
+        try {
+          normalizedTags =
+            typeof contentData.tag === "string"
+              ? JSON.parse(contentData.tag)
+              : contentData.tag;
+        } catch (e) {
+          normalizedTags = null;
+        }
+      }
 
       const videoExt = pickExtension(
         videoFile.mimetype,
@@ -439,7 +464,7 @@ class creatorRepository {
           uuid,
           title: contentData.title,
           genre: contentData.genre || null,
-          tag: contentData.tag || null,
+          tags: normalizedTags || null,
           description: contentData.description,
           age_restriction: contentData.age_restriction || false,
           is_playlist: isPlaylist,
