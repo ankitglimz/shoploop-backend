@@ -17,6 +17,7 @@ const mediaCallbackController = require("../controllers/mediaCallbackController"
 const blockController = require("../controllers/blockController");
 const reportController = require("../controllers/reportController");
 const applePaymentController = require("../controllers/applePaymentController");
+const walletController = require("../controllers/walletController");
 
 // Apple Payment Route
 router.post(
@@ -338,6 +339,39 @@ router.post(
   "/order/create-order",
   auth.authMiddleware,
   orderController.createRazorpayOrder
+);
+
+router.post(
+  "/order/verify-payment",
+  auth.authMiddleware,
+  orderController.verifyPayment
+);
+
+// Wallet
+router.post(
+  "/wallet/ensure-account",
+  auth.authMiddleware,
+  walletController.ensureAccount
+);
+router.get(
+  "/wallet/balance",
+  auth.authMiddleware,
+  walletController.getBalance
+);
+router.post(
+  "/wallet/credit",
+  auth.authMiddleware,
+  walletController.credit
+);
+router.post(
+  "/wallet/debit",
+  auth.authMiddleware,
+  walletController.debit
+);
+router.get(
+  "/wallet/transactions",
+  auth.authMiddleware,
+  walletController.transactions
 );
 
 router.post(
