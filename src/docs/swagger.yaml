@@ -1171,6 +1171,125 @@ components:
         message:
           type: string
           example: "reporter_uuid is required"
+  
+    WalletAccount:
+      type: object
+      properties:
+        wallet_account_id: { type: integer, example: 1 }
+        uuid: { type: string, format: uuid }
+        currency: { type: string, example: INR }
+        balance_cents: { type: integer, example: 12500 }
+        status:
+          type: string
+          enum: [active, frozen, closed]
+          example: active
+    WalletTransaction:
+      type: object
+      properties:
+        wallet_transaction_id: { type: integer, example: 10 }
+        wallet_account_id: { type: integer, example: 1 }
+        user_id: { type: integer, example: 42 }
+        uuid: { type: string, format: uuid }
+        type:
+          type: string
+          enum: [credit, debit]
+        amount_cents: { type: integer, example: 9900 }
+        currency: { type: string, example: INR }
+        idempotency_key: { type: string, example: pay_Nr9aBcD1Ef2g3h }
+        status:
+          type: string
+          enum: [pending, posted, failed, reversed]
+        ref_type: { type: string, nullable: true, example: razorpay }
+        ref_id: { type: string, nullable: true, example: pay_Nr9aBcD1Ef2g3h }
+        created_at: { type: string, format: date-time }
+    WalletCreditRequest:
+      type: object
+      required: [amount_cents]
+      properties:
+        amount_cents: { type: integer, minimum: 1, example: 5000 }
+        currency: { type: string, example: INR, default: INR }
+        ref_type: { type: string, nullable: true, example: razorpay }
+        ref_id: { type: string, nullable: true, example: pay_123 }
+    WalletDebitRequest:
+      type: object
+      required: [amount_cents]
+      properties:
+        amount_cents: { type: integer, minimum: 1, example: 2500 }
+        currency: { type: string, example: INR, default: INR }
+        ref_type: { type: string, nullable: true, example: purchase }
+        ref_id: { type: string, nullable: true, example: content_123 }
+    WalletEnsureAccountResponse:
+      type: object
+      properties:
+        status: { type: boolean, example: true }
+        data:
+          type: object
+          properties:
+            wallet_account_id: { type: integer }
+            currency: { type: string, example: INR }
+            balance_cents: { type: integer }
+            status: { type: string, example: active }
+    WalletBalanceResponse:
+      type: object
+      properties:
+        status: { type: boolean, example: true }
+        data:
+          type: object
+          properties:
+            wallet_account_id: { type: integer, nullable: true }
+            currency: { type: string, example: INR }
+            balance_cents: { type: integer }
+            status: { type: string, example: active }
+    WalletTransactionsResponse:
+      type: object
+      properties:
+        status: { type: boolean, example: true }
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/WalletTransaction'
+    NotificationRegisterTokenRequest:
+      type: object
+      required: [token, platform]
+      properties:
+        token: { type: string }
+        platform: { type: string, enum: [android, ios, web] }
+        app_version: { type: string, nullable: true }
+    NotificationPreference:
+      type: object
+      properties:
+        user_uuid: { type: string, format: uuid }
+        push_enabled: { type: boolean, example: true }
+        quiet_hours_start: { type: string, nullable: true, example: '22:00' }
+        quiet_hours_end: { type: string, nullable: true, example: '07:00' }
+    NotificationPreferenceUpdateRequest:
+      type: object
+      properties:
+        push_enabled: { type: boolean }
+        quiet_hours_start: { type: string, nullable: true }
+        quiet_hours_end: { type: string, nullable: true }
+    ScheduleNotificationRequest:
+      type: object
+      required: [send_at]
+      properties:
+        title: { type: string, nullable: true }
+        body: { type: string, nullable: true }
+        data: { type: object, additionalProperties: true, nullable: true }
+        send_at: { type: string, format: date-time, example: '2026-01-04T09:30:00Z' }
+        audience: { type: string, enum: [all, creators, viewers, uuid_list], default: all }
+        platform: { type: string, enum: [all, android, ios, web], default: all }
+        uuid_list: { type: array, items: { type: string, format: uuid }, nullable: true }
+    ScheduledNotification:
+      type: object
+      properties:
+        id: { type: integer, example: 1001 }
+        title: { type: string }
+        body: { type: string }
+        data: { type: object, additionalProperties: true, nullable: true }
+        send_at: { type: string, format: date-time }
+        audience: { type: string }
+        platform: { type: string }
+        status: { type: string, example: pending }
 
 paths:
   /api/check-auth:
@@ -3258,6 +3377,331 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+
+  /api/order/verify-payment:
+    post:
+      tags: [Payments]
+      summary: Verify Razorpay payment and grant access or credit wallet (for top-ups)
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [razorpay_order_id, razorpay_payment_id, razorpay_signature, order_id]
+              properties:
+                razorpay_order_id: { type: string, example: order_Nr9Yk9mC1a2b3c }
+                razorpay_payment_id: { type: string, example: pay_Nr9aBcD1Ef2g3h }
+                razorpay_signature: { type: string, example: abcdef123456 }
+                order_id: { type: integer, example: 45 }
+                content_id: { type: integer, nullable: true }
+                playlist_id: { type: integer, nullable: true }
+                wallet_topup: { type: boolean, nullable: true }
+      responses:
+        "200":
+          description: Verification result
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid signature
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+
+  # Wallet APIs
+  /api/wallet/ensure-account:
+    post:
+      tags: [Wallet]
+      summary: Ensure a wallet account exists for the authenticated user
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                currency: { type: string, example: INR, default: INR }
+      responses:
+        "200":
+          description: Wallet account
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WalletEnsureAccountResponse" }
+
+  /api/wallet/balance:
+    get:
+      tags: [Wallet]
+      summary: Get wallet balance
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      parameters:
+        - in: query
+          name: currency
+          schema: { type: string, example: INR, default: INR }
+      responses:
+        "200":
+          description: Current balance
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WalletBalanceResponse" }
+
+  /api/wallet/credit:
+    post:
+      tags: [Wallet]
+      summary: Credit user's wallet (server-side idempotent)
+      description: |
+        Use Idempotency-Key header to avoid double-credit on retries.
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: false
+          schema: { type: string }
+          description: Provide a unique key (e.g., Razorpay payment_id) for idempotency.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WalletCreditRequest" }
+      responses:
+        "200":
+          description: Wallet credited
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: boolean }
+                  data:
+                    type: object
+                    properties:
+                      balance_cents: { type: integer }
+                      transaction: { $ref: "#/components/schemas/WalletTransaction" }
+
+  /api/wallet/debit:
+    post:
+      tags: [Wallet]
+      summary: Debit user's wallet (server-side idempotent)
+      description: |
+        Debits the wallet if sufficient funds are present. Returns 400 if insufficient.
+        Use Idempotency-Key header to avoid double-debit on retries.
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: false
+          schema: { type: string }
+          description: Provide a unique key for idempotency.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WalletDebitRequest" }
+      responses:
+        "200":
+          description: Wallet debited
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: boolean }
+                  data:
+                    type: object
+                    properties:
+                      balance_cents: { type: integer }
+                      transaction: { $ref: "#/components/schemas/WalletTransaction" }
+        "400":
+          description: Insufficient funds or bad request
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+
+  /api/wallet/transactions:
+    get:
+      tags: [Wallet]
+      summary: List wallet transactions
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      parameters:
+        - in: query
+          name: limit
+          schema: { type: integer, default: 20, minimum: 1, maximum: 100 }
+        - in: query
+          name: offset
+          schema: { type: integer, default: 0, minimum: 0 }
+      responses:
+        "200":
+          description: Transactions list
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WalletTransactionsResponse" }
+
+  # Notification APIs
+  /api/notifications/register-token:
+    post:
+      tags: [Notifications]
+      summary: Register or update a device token and SNS endpoint
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NotificationRegisterTokenRequest" }
+      responses:
+        "200":
+          description: Token registered
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean, example: true }
+
+  /api/notifications/send-test:
+    post:
+      tags: [Notifications]
+      summary: Send a test push notification to the current user
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      responses:
+        "200":
+          description: Results per device token
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+
+  /api/notifications/preferences:
+    get:
+      tags: [Notifications]
+      summary: Get current user's notification preferences
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      responses:
+        "200":
+          description: Preferences
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  data: { $ref: "#/components/schemas/NotificationPreference" }
+    post:
+      tags: [Notifications]
+      summary: Update current user's notification preferences
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NotificationPreferenceUpdateRequest" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+
+  /api/notifications/schedule:
+    post:
+      tags: [Notifications]
+      summary: Schedule a notification
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ScheduleNotificationRequest" }
+      responses:
+        "200":
+          description: Scheduled
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  id: { type: integer }
+
+  /api/notifications/schedule/{id}:
+    get:
+      tags: [Notifications]
+      summary: Get a scheduled notification
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Scheduled notification
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  data: { $ref: "#/components/schemas/ScheduledNotification" }
+
+  /api/notifications/schedule/{id}/cancel:
+    post:
+      tags: [Notifications]
+      summary: Cancel a scheduled notification if pending
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Canceled
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
 
     delete:
       tags: [Blocks]

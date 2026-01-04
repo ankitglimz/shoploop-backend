@@ -20,7 +20,7 @@ app.use(
   cors({
     origin: ["https://www.glimznow.com", "http://localhost:3000"],
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "auth_token", "uuid"],
+    allowedHeaders: ["Content-Type", "auth_token", "uuid", "Idempotency-Key"],
     credentials: true, // only if you use cookies
   })
 );

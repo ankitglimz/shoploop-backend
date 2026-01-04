@@ -3,6 +3,7 @@ const crypto = require("crypto");
 const Orders = require("../models/orders/orders");
 const UserSubscription = require("../models/subscription/subscription");
 const PlaylistDetails = require("../models/playlist/playlist_details");
+const walletRepository = require("../repositories/walletRepository");
 
 exports.handle = async (req, res) => {
   console.log("Webhook received");
@@ -59,6 +60,33 @@ exports.handle = async (req, res) => {
         status: "successful",
         razorpay_payment_id,
       });
+
+      // Detect wallet top-up via notes on payment/order
+      const isTopup =
+        (payment?.notes && payment.notes.topup === "true") ||
+        (order?.notes && order.notes.topup === "true");
+
+      if (isTopup) {
+        try {
+          const amountSubunits = payment?.amount ?? order?.amount_paid ?? 0;
+          const currency = payment?.currency || order?.currency || "INR";
+          if (amountSubunits > 0) {
+            await walletRepository.credit({
+              user_id: internal.user_id,
+              uuid: internal.uuid,
+              amount_cents: amountSubunits,
+              currency,
+              idempotencyKey: razorpay_payment_id || `${razorpay_order_id}:paid`,
+              ref_type: "razorpay",
+              ref_id: razorpay_payment_id || razorpay_order_id,
+            });
+          }
+        } catch (e) {
+          console.error("Webhook wallet credit error:", e);
+        }
+        // For top-ups, do not create subscriptions
+        return res.json({ ok: true });
+      }
 
       const till = new Date();
       till.setDate(till.getDate() + 30);

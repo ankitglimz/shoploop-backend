@@ -2,6 +2,7 @@ const razorpay = require("../config/razorpay");
 const crypto = require("crypto");
 const orderRepository = require("../repositories/orderRepository");
 const userRepository = require("../repositories/userRepository");
+const walletRepository = require("../repositories/walletRepository");
 
 exports.createRazorpayOrder = async (req, res) => {
   try {
@@ -18,10 +19,12 @@ exports.createRazorpayOrder = async (req, res) => {
       currency
     );
 
+    const isTopup = Boolean(req.body?.wallet_topup) || Boolean(req.body?.topup);
     const options = {
       amount: amount * 100, // paise
       currency,
       receipt: `order_rcptid_${order.order_id}`,
+      notes: isTopup ? { topup: "true" } : undefined,
     };
 
     const razorOrder = await razorpay.orders.create(options);
@@ -84,6 +87,11 @@ exports.verifyPayment = async (req, res) => {
 
     // 2️⃣ Fetch the payment details from Razorpay
     const payment = await razorpay.payments.fetch(razorpay_payment_id);
+    // Also fetch the order to read notes (e.g., top-up flag)
+    let rOrder = null;
+    try {
+      rOrder = await razorpay.orders.fetch(razorpay_order_id);
+    } catch (_) {}
     console.log("Razorpay payment status:", payment.status);
 
     /**
@@ -111,27 +119,63 @@ exports.verifyPayment = async (req, res) => {
       console.error("Failed to update order status:", update.error);
     }
 
-    // 4️⃣ If the payment was captured (success), create the subscription
+    // 4️⃣ If the payment was captured (success), either credit wallet (top-up) or create subscription
     if (payment.status === "captured") {
       const uuid = req.headers["uuid"];
       const { user_id } = await userRepository.findUserByUUID(uuid);
 
-      const subscriptionTill = new Date();
-      subscriptionTill.setDate(subscriptionTill.getDate() + 30);
+      const isTopup =
+        Boolean(req.body?.wallet_topup) ||
+        Boolean(req.body?.topup) ||
+        (payment?.notes && payment.notes.topup === "true") ||
+        (rOrder?.notes && rOrder.notes.topup === "true");
+      if (isTopup) {
+        try {
+          const amountSubunits = payment.amount; // Razorpay returns subunits (e.g., paise)
+          const currency = payment.currency || (req.body?.currency || "INR");
+          const creditResult = await walletRepository.credit({
+            user_id,
+            uuid,
+            amount_cents: amountSubunits,
+            currency,
+            idempotencyKey: razorpay_payment_id,
+            ref_type: "razorpay",
+            ref_id: razorpay_payment_id,
+          });
+          return res.json({
+            status: true,
+            message: "Payment verified and wallet credited",
+            razorpay_status: payment.status,
+            wallet_balance_cents: creditResult.balance_cents,
+            wallet_transaction_id: creditResult.transaction.wallet_transaction_id,
+          });
+        } catch (e) {
+          console.error("Wallet credit error after capture:", e);
+          // Fallback to success response without credit (idempotent retries can fix)
+          return res.json({
+            status: true,
+            message: "Payment verified (wallet credit pending)",
+            razorpay_status: payment.status,
+          });
+        }
+      } else {
+        const subscriptionTill = new Date();
+        subscriptionTill.setDate(subscriptionTill.getDate() + 30);
 
-      await orderRepository.createSubscription(
-        user_id,
-        uuid,
-        content_id || null,
-        playlist_id || null,
-        subscriptionTill
-      );
+        await orderRepository.createSubscription(
+          user_id,
+          uuid,
+          content_id || null,
+          playlist_id || null,
+          subscriptionTill
+        );
 
-      return res.json({
-        status: true,
-        message: "Payment verified and subscription activated",
-        razorpay_status: payment.status,
-      });
+        return res.json({
+          status: true,
+          message: "Payment verified and subscription activated",
+          razorpay_status: payment.status,
+        });
+      }
     }
 
     // 5️⃣ For any other state (authorized, failed, refunded)
