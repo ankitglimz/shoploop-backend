@@ -19,23 +19,6 @@ const Orders = sequelize.define(
       allowNull: true,
       unique: true,
     },
-    google_purchase_token: {
-      type: DataTypes.TEXT,
-      allowNull: true,
-      unique: true,
-    },
-    google_order_id: {
-      type: DataTypes.TEXT,
-      allowNull: true,
-    },
-    google_product_id: {
-      type: DataTypes.TEXT,
-      allowNull: true,
-    },
-    google_package_name: {
-      type: DataTypes.TEXT,
-      allowNull: true,
-    },
     user_id: {
       type: DataTypes.INTEGER,
       allowNull: false,
