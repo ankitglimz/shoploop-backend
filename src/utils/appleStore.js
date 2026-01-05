@@ -15,7 +15,7 @@ const path = require("path");
 function generateToken() {
   const issuerId = process.env.ASC_ISSUER_ID;
   const keyId = process.env.ASC_KEY_ID;
-  const bundleId = process.env.APP_BUNDLE_ID;
+  const bundleId = process.env.APPLE_BUNDLE_ID;
 
   let privateKey = process.env.ASC_P8_PATH;
 
@@ -39,7 +39,7 @@ function generateToken() {
 
   if (!issuerId || !keyId || !privateKey || !bundleId) {
     throw new Error(
-      "Missing Apple IAP configuration (ISSUER_ID, KEY_ID, PRIVATE_KEY, BUNDLE_ID)"
+      "Missing Apple IAP configuration (ASC_ISSUER_ID, ASC_KEY_ID, PRIVATE_KEY, APPLE_BUNDLE_ID)"
     );
   }
 

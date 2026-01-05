@@ -3378,6 +3378,137 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /api/payment/apple/verify:
+    post:
+      tags: [Payments]
+      summary: Verify Apple IAP purchase and grant access
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                transactionId: { type: string, description: Apple transaction ID }
+                originalTransactionId: { type: string, description: Apple original transaction ID }
+                productId: { type: string, description: App Store product identifier }
+                content_id: { type: integer, nullable: true }
+                playlist_id: { type: integer, nullable: true }
+                amount: { type: number, nullable: true }
+                currency: { type: string, nullable: true, example: USD }
+                isSandbox: { type: boolean, nullable: true }
+      responses:
+        "200":
+          description: Verification successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: boolean }
+                  message: { type: string }
+                  data:
+                    type: object
+                    properties:
+                      order_id: { type: integer }
+                      apple_original_transaction_id: { type: string }
+                      subscription_till: { type: string, format: date-time }
+        "400":
+          description: Invalid request or not found in Apple records
+        "401":
+          description: Unauthorized
+
+  /api/payment/apple/subscription-status:
+    get:
+      tags: [Payments]
+      summary: Get Apple subscription status by originalTransactionId
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      parameters:
+        - in: query
+          name: originalTransactionId
+          required: true
+          schema: { type: string }
+        - in: query
+          name: isSandbox
+          required: false
+          schema: { type: boolean }
+      responses:
+        "200":
+          description: Apple subscription status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: boolean }
+                  data: { type: object, additionalProperties: true }
+        "401":
+          description: Unauthorized
+
+  /api/payment/apple/restore:
+    post:
+      tags: [Payments]
+      summary: Restore Apple purchase and regrant access
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                originalTransactionId: { type: string }
+                productId: { type: string, nullable: true }
+                content_id: { type: integer, nullable: true }
+                playlist_id: { type: integer, nullable: true }
+                isSandbox: { type: boolean, nullable: true }
+      responses:
+        "200":
+          description: Restore successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: boolean }
+                  data:
+                    type: object
+                    properties:
+                      order_id: { type: integer }
+                      apple_original_transaction_id: { type: string }
+                      subscription_till: { type: string, format: date-time }
+        "401":
+          description: Unauthorized
+
+  /api/payment/apple/notifications:
+    post:
+      tags: [Payments]
+      summary: App Store Server Notifications V2 webhook
+      description: Receives signedPayload from Apple. No auth required.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [signedPayload]
+              properties:
+                signedPayload: { type: string }
+      responses:
+        "200":
+          description: Processed
+        "202":
+          description: Accepted (ignored due to missing data)
+        "400":
+          description: Bad request
+
   /api/order/verify-payment:
     post:
       tags: [Payments]

@@ -26,6 +26,24 @@ router.post(
   applePaymentController.verifyPurchase
 );
 
+router.get(
+  "/payment/apple/subscription-status",
+  auth.authMiddleware,
+  applePaymentController.getAppleSubscriptionStatus
+);
+
+// App Store Server Notifications V2 (no auth)
+router.post(
+  "/payment/apple/notifications",
+  applePaymentController.handleServerNotification
+);
+
+router.post(
+  "/payment/apple/restore",
+  auth.authMiddleware,
+  applePaymentController.restorePurchase
+);
+
 // Search Route
 router.get("/search", searchController.search);
 
