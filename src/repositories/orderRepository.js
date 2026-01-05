@@ -75,3 +75,73 @@ exports.updateRazorpayOrderId = async (order_id, razorpay_order_id) => {
     return { ok: false, error };
   }
 };
+
+exports.findOrderByAppleOriginalTransactionId = async (
+  apple_original_transaction_id
+) => {
+  try {
+    const order = await Orders.findOne({
+      where: { apple_original_transaction_id },
+    });
+    return { ok: true, order };
+  } catch (error) {
+    return { ok: false, error };
+  }
+};
+
+exports.updateAppleOriginalTransactionId = async (
+  order_id,
+  apple_original_transaction_id
+) => {
+  try {
+    await Orders.update(
+      { apple_original_transaction_id },
+      { where: { order_id } }
+    );
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error };
+  }
+};
+
+exports.updateOrderStatusByAppleOriginalTransactionId = async (
+  apple_original_transaction_id,
+  status
+) => {
+  try {
+    await Orders.update(
+      { status },
+      { where: { apple_original_transaction_id } }
+    );
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error };
+  }
+};
+
+exports.findSubscription = async (user_id, content_id, playlist_id) => {
+  try {
+    const sub = await UserSubscription.findOne({
+      where: {
+        user_id,
+        content_id: content_id || null,
+        playlist_id: playlist_id || null,
+      },
+    });
+    return { ok: true, sub };
+  } catch (error) {
+    return { ok: false, error };
+  }
+};
+
+exports.updateSubscriptionTill = async (subscription_id, till) => {
+  try {
+    await UserSubscription.update(
+      { subscription_till: till },
+      { where: { subscription_id } }
+    );
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error };
+  }
+};
