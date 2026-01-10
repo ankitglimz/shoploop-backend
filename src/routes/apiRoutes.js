@@ -386,6 +386,11 @@ router.post(
   auth.authMiddleware,
   walletController.debit
 );
+router.post(
+  "/wallet/purchase",
+  auth.authMiddleware,
+  walletController.purchase
+);
 router.get(
   "/wallet/transactions",
   auth.authMiddleware,

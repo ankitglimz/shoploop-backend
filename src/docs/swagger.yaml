@@ -1218,6 +1218,44 @@ components:
         currency: { type: string, example: INR, default: INR }
         ref_type: { type: string, nullable: true, example: purchase }
         ref_id: { type: string, nullable: true, example: content_123 }
+    WalletPurchaseRequest:
+      type: object
+      properties:
+        content_id:
+          type: integer
+          nullable: true
+          example: 123
+        playlist_id:
+          type: integer
+          nullable: true
+          example: 456
+        currency:
+          type: string
+          example: INR
+          default: INR
+      oneOf:
+        - required: [content_id]
+        - required: [playlist_id]
+    WalletPurchaseResponse:
+      type: object
+      properties:
+        status:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: Purchased via wallet
+        purchased:
+          type: boolean
+          nullable: true
+          example: true
+        data:
+          type: object
+          nullable: true
+          properties:
+            balance_cents:
+              type: integer
+              example: 7500
     WalletEnsureAccountResponse:
       type: object
       properties:
@@ -3658,6 +3696,44 @@ paths:
                       transaction: { $ref: "#/components/schemas/WalletTransaction" }
         "400":
           description: Insufficient funds or bad request
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+
+  /api/wallet/purchase:
+    post:
+      tags: [Wallet]
+      summary: Purchase content or playlist using wallet balance
+      description: |
+        Calculates price, debits wallet, and grants access by creating a user_subscription.
+        Provide either content_id or playlist_id (exactly one). Uses Idempotency-Key for idempotency.
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: false
+          schema: { type: string }
+          description: Provide a stable key for idempotency (e.g., purchase intent ID).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WalletPurchaseRequest" }
+      responses:
+        "200":
+          description: Purchased or already purchased
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WalletPurchaseResponse" }
+        "400":
+          description: Insufficient funds or invalid input
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "404":
+          description: Price not found or playlist empty
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ErrorResponse" }
