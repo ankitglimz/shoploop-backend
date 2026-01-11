@@ -3,6 +3,55 @@ const NotificationPreference = require("../models/notifications/notificationPref
 const ScheduledNotification = require("../models/notifications/scheduledNotification");
 const { ensureEndpointArn, publishToEndpoint } = require("../utils/pushService");
 
+// Public register token (no full authMiddleware; only requires auth_token/uuid)
+const registerTokenPublic = async (req, res) => {
+  try {
+    const userUuid = req.headers?.uuid;
+    const authToken = req.headers?.auth_token;
+    if (!userUuid || !authToken) return res.status(401).json({ ok: false, error: "auth_token and uuid headers required" });
+
+    // Minimal token validation: ensure it belongs to the user
+    const authUserRepository = require("../repositories/authRepository");
+    const isValid = await authUserRepository.checkAuthentication(authToken, userUuid);
+    if (!isValid) return res.status(401).json({ ok: false, error: "invalid auth" });
+
+    const { token, platform, app_version } = req.body || {};
+    if (!token || !platform) return res.status(400).json({ ok: false, error: "token and platform required" });
+
+    // Ensure SNS endpoint
+    const ensured = await ensureEndpointArn({ platform, token });
+    if (!ensured.ok) return res.status(500).json({ ok: false, error: ensured.code });
+
+    // upsert by token and save endpoint_arn
+    const [row, created] = await DeviceToken.findOrCreate({
+      where: { token },
+      defaults: {
+        user_uuid: userUuid,
+        platform,
+        token,
+        endpoint_arn: ensured.endpointArn,
+        app_version,
+        last_seen_at: new Date(),
+      },
+    });
+
+    if (!created) {
+      await row.update({ 
+        user_uuid: userUuid, 
+        platform, 
+        endpoint_arn: ensured.endpointArn, 
+        app_version, 
+        last_seen_at: new Date(), 
+        is_deleted: 0 
+      });
+    }
+
+    return res.json({ ok: true });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err?.message || String(err) });
+  }
+};
+
 const registerToken = async (req, res) => {
   try {
     const userUuid = req.headers?.uuid;
@@ -183,6 +232,7 @@ const cancelScheduledNotification = async (req, res) => {
 };
 
 module.exports = {
+  registerTokenPublic,
   registerToken,
   sendTest,
   getPreferences,

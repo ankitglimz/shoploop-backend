@@ -71,6 +71,12 @@ router.post("/auth/google/signin", googleAuthController.signin);
 router.post("/auth/google/link", auth.authMiddleware, googleAuthController.link);
 router.post("/auth/google/unlink", auth.authMiddleware, googleAuthController.unlink);
 
+// Public device token registration (no full authMiddleware; only auth_token/uuid)
+router.post(
+  "/notifications/register-token-public",
+  notificationController.registerTokenPublic
+);
+
 router.post(
   "/notifications/register-token",
   auth.authMiddleware,
