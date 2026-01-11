@@ -13,6 +13,9 @@ const config = {
     host: process.env.DB_HOST,
     port: process.env.DB_PORT || 6543,
     dialect: process.env.DB_DIALECT || "postgres",
+    dialectOptions: {
+      ssl: process.env.DB_SSL === "false" ? false : { require: true, rejectUnauthorized: false },
+    },
   },
   test: {
     username: process.env.DB_USER,
@@ -21,6 +24,9 @@ const config = {
     host: process.env.DB_HOST,
     port: process.env.DB_PORT || 6543,
     dialect: process.env.DB_DIALECT || "postgres",
+    dialectOptions: {
+      ssl: process.env.DB_SSL === "false" ? false : { require: true, rejectUnauthorized: false },
+    },
   },
   production: {
     username: process.env.DB_USER,
@@ -29,6 +35,9 @@ const config = {
     host: process.env.DB_HOST,
     port: process.env.DB_PORT || 6543,
     dialect: process.env.DB_DIALECT || "postgres",
+    dialectOptions: {
+      ssl: process.env.DB_SSL === "false" ? false : { require: true, rejectUnauthorized: false },
+    },
   },
 };
 
