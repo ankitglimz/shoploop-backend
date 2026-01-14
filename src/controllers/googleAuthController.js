@@ -6,6 +6,7 @@ const userRepository = require("../repositories/userRepository");
 const uniqueGenerator = require("../utils/uniqueGenerator");
 const DeviceToken = require("../models/user/deviceToken");
 const { ensureEndpointArn } = require("../utils/pushService");
+const viewerRepository = require("../repositories/viewerRepository");
 
 const oauthClient = new OAuth2Client();
 
@@ -96,6 +97,31 @@ async function upsertDeviceToken({ uuid, platform, device_token, app_version }) 
   }
 }
 
+function sanitizeBaseUsername(v) {
+  if (!v || typeof v !== "string") return "user";
+  let base = v.toLowerCase();
+  const at = base.indexOf("@");
+  if (at > 0) base = base.slice(0, at);
+  base = base.replace(/[^a-z0-9._]/g, "");
+  if (!/^[a-z]/.test(base)) base = "u" + base;
+  if (base.length < 3) base = (base + "xxx").slice(0, 3);
+  if (base.length > 30) base = base.slice(0, 30);
+  return base;
+}
+
+async function ensureUniqueUsername(base, uuid) {
+  let candidate = base;
+  let attempt = 0;
+  while (true) {
+    const existing = await viewerRepository.getUsername(candidate);
+    if (!existing) return candidate;
+    attempt += 1;
+    const suffix = (uuid ? uuid.slice(-4) : "x") + (attempt > 1 ? String(attempt) : "");
+    const maxBaseLen = 30 - String(suffix).length;
+    candidate = base.slice(0, maxBaseLen) + suffix;
+  }
+}
+
 exports.signin = async (req, res) => {
   const schema = Joi.object({
     id_token: Joi.string().required(),
@@ -118,7 +144,7 @@ exports.signin = async (req, res) => {
       return res.json({ status: false, code: 401, message: verified.code });
     }
 
-    const { sub, email } = verified.data;
+    const { sub, email, name: fullName } = verified.data;
 
     let user = await userRepository.findUserByFirebaseUid(firebase_uid);
     if (!user) user = await userRepository.findUserByGoogleSub(sub);
@@ -156,6 +182,29 @@ exports.signin = async (req, res) => {
 
     const auth_token = await upsertAuthToken(user);
 
+    let viewer = await viewerRepository.getViewerDetail(user.uuid);
+    if (!viewer) {
+      const base = sanitizeBaseUsername(fullName || email || user.uuid || "user");
+      const username = await ensureUniqueUsername(base, user.uuid);
+      let first_name = null;
+      let last_name = null;
+      if (fullName && typeof fullName === "string") {
+        const parts = fullName.trim().split(/\s+/);
+        first_name = parts[0] || null;
+        const rest = parts.slice(1).join(" ");
+        last_name = rest || null;
+      }
+      viewer = await viewerRepository.createViewer(
+        user.uuid,
+        first_name,
+        last_name,
+        email || null,
+        username,
+        null
+      );
+      await userRepository.updateUser(user.uuid, 0, username, email || null);
+    }
+
     await upsertDeviceToken({
       uuid: user.uuid,
       platform,
@@ -170,6 +219,7 @@ exports.signin = async (req, res) => {
       auth_token,
       uuid: user.uuid,
       user,
+      viewer,
     });
   } catch (err) {
     console.error(err);
