@@ -46,7 +46,7 @@ const Viewers = sequelize.define(
     },
     mobile_no: {
       type: DataTypes.STRING,
-      allowNull: false,
+      allowNull: true,
       unique: true,
       validate: {
         notEmpty: true,
