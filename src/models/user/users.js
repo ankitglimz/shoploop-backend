@@ -32,6 +32,11 @@ const Users = sequelize.define(
       allowNull: true,
       unique: true,
     },
+    apple_sub: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      unique: true,
+    },
     email: {
       type: DataTypes.STRING,
       allowNull: true,

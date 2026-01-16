@@ -9,6 +9,7 @@ const auth = require("../middlewares/authMiddleware");
 const { fileUpload, uploadSingle, uploadContent } = require("../config/multer");
 const notificationController = require("../controllers/notificationController");
 const googleAuthController = require("../controllers/googleAuthController");
+const appleAuthController = require("../controllers/appleAuthController");
 const searchController = require("../controllers/searchController");
 const homepageController = require("../controllers/homepageController");
 const creatorDashboardController = require("../controllers/creatorDashboardController");
@@ -70,6 +71,11 @@ router.post("/user/resend-otp", userController.resendOTP); //Checked
 router.post("/auth/google/signin", googleAuthController.signin);
 router.post("/auth/google/link", auth.authMiddleware, googleAuthController.link);
 router.post("/auth/google/unlink", auth.authMiddleware, googleAuthController.unlink);
+
+// Apple Auth
+router.post("/auth/apple/signin", appleAuthController.signin);
+router.post("/auth/apple/link", auth.authMiddleware, appleAuthController.link);
+router.post("/auth/apple/unlink", auth.authMiddleware, appleAuthController.unlink);
 
 // Public device token registration (no full authMiddleware; only auth_token/uuid)
 router.post(

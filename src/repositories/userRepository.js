@@ -71,6 +71,17 @@ class userRepository {
     return result;
   }
 
+  async createAppleUser({ uuid, apple_sub, email }) {
+    const result = await Users.create({
+      uuid,
+      mobile_no: null,
+      apple_sub: apple_sub || null,
+      email: email || null,
+      otp_verified: 1,
+    });
+    return result;
+  }
+
   async getUserDetail(uuid) {
     const userRecord = await Users.findOne({
       where: {
@@ -212,6 +223,11 @@ class userRepository {
     return await Users.findOne({ where: { google_sub } });
   }
 
+  async findUserByAppleSub(apple_sub) {
+    if (!apple_sub) return null;
+    return await Users.findOne({ where: { apple_sub } });
+  }
+
   async findUserByEmail(email) {
     if (!email) return null;
     return await Users.findOne({ where: { email } });
@@ -222,6 +238,16 @@ class userRepository {
     return await Users.findOne({
       where: {
         google_sub,
+        uuid: { [Op.ne]: exceptUuid },
+      },
+    });
+  }
+
+  async findOtherUserWithAppleSub(apple_sub, exceptUuid) {
+    if (!apple_sub) return null;
+    return await Users.findOne({
+      where: {
+        apple_sub,
         uuid: { [Op.ne]: exceptUuid },
       },
     });
@@ -241,6 +267,15 @@ class userRepository {
     const data = {};
     if (firebase_uid !== undefined) data.firebase_uid = firebase_uid;
     if (google_sub !== undefined) data.google_sub = google_sub;
+    if (email !== undefined) data.email = email;
+
+    await Users.update(data, { where: { uuid } });
+    return true;
+  }
+
+  async updateUserAppleFields(uuid, { apple_sub, email }) {
+    const data = {};
+    if (apple_sub !== undefined) data.apple_sub = apple_sub;
     if (email !== undefined) data.email = email;
 
     await Users.update(data, { where: { uuid } });
