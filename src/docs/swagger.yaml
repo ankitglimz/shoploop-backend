@@ -119,6 +119,55 @@ components:
           type: object
           nullable: true
           additionalProperties: true
+    AppleSigninRequest:
+      type: object
+      required: [id_token, platform, device_token]
+      properties:
+        id_token:
+          type: string
+          description: Apple ID token from Sign-In
+        platform:
+          type: string
+          enum: [android, ios]
+        device_token:
+          type: string
+          description: Push device token
+        app_version:
+          type: string
+          nullable: true
+    AppleLinkRequest:
+      type: object
+      required: [id_token]
+      properties:
+        id_token:
+          type: string
+          description: Apple ID token from Sign-In
+    AppleSigninResponse:
+      type: object
+      properties:
+        status: { type: boolean }
+        code: { type: integer }
+        message: { type: string }
+        auth_token: { type: string }
+        uuid: { type: string }
+        user:
+          type: object
+          nullable: true
+          additionalProperties: true
+        viewer:
+          type: object
+          nullable: true
+          additionalProperties: true
+    AppleLinkResponse:
+      type: object
+      properties:
+        status: { type: boolean }
+        code: { type: integer }
+        message: { type: string }
+        user:
+          type: object
+          nullable: true
+          additionalProperties: true
     WishlistCreateRequest:
       type: object
       required: [wishlist_name]
@@ -1455,6 +1504,52 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/GoogleLinkResponse" }
+  /api/auth/apple/signin:
+    post:
+      summary: Sign in using Apple ID token
+      tags: [Authentication]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AppleSigninRequest" }
+      responses:
+        "200":
+          description: Apple sign-in result
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppleSigninResponse" }
+  /api/auth/apple/link:
+    post:
+      summary: Link Apple account to the current authenticated user
+      tags: [Authentication]
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AppleLinkRequest" }
+      responses:
+        "200":
+          description: Apple account link result
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppleLinkResponse" }
+  /api/auth/apple/unlink:
+    post:
+      summary: Unlink Apple account from the current authenticated user
+      tags: [Authentication]
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      responses:
+        "200":
+          description: Apple account unlink result
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppleLinkResponse" }
   /api/user/createWishlist:
     post:
       summary: Create a wishlist (optionally with an initial content item)
