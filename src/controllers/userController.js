@@ -423,15 +423,15 @@ exports.otpVerified = async (req, res) => {
     const BYPASS_NUMBERS = new Set(["8890668409"]);
 
     // if bypass number, enforce OTP = "12345" without DB checks
-    if (BYPASS_NUMBERS.has(String(mobile_no))) {
-      if (otp !== "1234") {
-        return res.json({
-          status: false,
-          code: 201,
-          message: "Invalid OTP!",
-        });
-      }
-    } else {
+    // if (BYPASS_NUMBERS.has(String(mobile_no))) {
+    //   if (otp !== "1234") {
+    //     return res.json({
+    //       status: false,
+    //       code: 201,
+    //       message: "Invalid OTP!",
+    //     });
+    //   }
+    // } else {
       // --- normal OTP flow ---
       const validOTP = await userRepository.validUserByOTP(mobile_no, otp);
       if (!validOTP) {
@@ -453,7 +453,7 @@ exports.otpVerified = async (req, res) => {
           message: "OTP Expired!",
         });
       }
-    }
+  
 
     // Check if user exists
     let user = await userRepository.findUserByMobile(mobile_no);
