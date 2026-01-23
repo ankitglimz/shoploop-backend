@@ -13,8 +13,8 @@ const sns = new SNSClient({
 });
 
 function getPlatformArn(platform) {
-  if (platform === "ios") return process.env.SNS_PLATFORM_ARN_IOS;
-  // Treat web as android/FCM if using FCM web tokens via SNS GCM app
+  const p = String(platform || "").trim().toLowerCase();
+  if (p === "ios") return process.env.SNS_PLATFORM_ARN_IOS;
   return process.env.SNS_PLATFORM_ARN_ANDROID;
 }
 
