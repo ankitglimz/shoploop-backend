@@ -164,7 +164,15 @@ class viewerRepository {
         transaction: t,
       });
 
-      if (affectedCount === 0) {
+      const [Count] = await Users.update(updateData, {
+        where: {
+          uuid: uuid,
+          is_deleted: 0,
+        },
+        transaction: t,
+      });
+
+      if (affectedCount === 0 || Count === 0) {
         await t.rollback();
         return {
           ok: false,
