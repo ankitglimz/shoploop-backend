@@ -1,6 +1,10 @@
 const jwt = require("jsonwebtoken");
 const Joi = require("joi");
-const { JWK, JWS } = require("node-jose");
+let __joseImportPromise = null;
+async function __getJose() {
+  if (!__joseImportPromise) __joseImportPromise = import("jose");
+  return __joseImportPromise;
+}
 
 const userRepository = require("../repositories/userRepository");
 const uniqueGenerator = require("../utils/uniqueGenerator");
@@ -9,26 +13,16 @@ const { ensureEndpointArn } = require("../utils/pushService");
 const viewerRepository = require("../repositories/viewerRepository");
 
 const APPLE_ISSUER = "https://appleid.apple.com";
-let appleJwks = null;
-
-async function loadAppleJWKS() {
-  const https = require("https");
-  const response = await new Promise((resolve, reject) => {
-    https.get(`${APPLE_ISSUER}/auth/keys`, (res) => {
-      let data = "";
-      res.on("data", chunk => data += chunk);
-      res.on("end", () => {
-        try {
-          resolve(JSON.parse(data));
-        } catch (e) {
-          reject(e);
-        }
-      });
-    }).on("error", reject);
-  });
-  appleJwks = await JWK.asKeyStore(response);
+let appleJWKS = null;
+async function __getAppleJWKS() {
+  if (!appleJWKS) {
+    const { createRemoteJWKSet } = await __getJose();
+    appleJWKS = createRemoteJWKSet(new URL(`${APPLE_ISSUER}/auth/keys`));
+  }
+  return appleJWKS;
 }
-loadAppleJWKS();
+
+// JWKS handled by jose's createRemoteJWKSet
 
 function getAudiencesForPlatform(platform) {
   const ids = [];
@@ -53,36 +47,32 @@ async function verifyAppleIdToken({ idToken, platform }) {
     return { ok: false, code: "env/missing-apple-client-id" };
   }
 
-  let lastError = null;
-  for (const audience of audiences) {
-    try {
-      const key = appleJwks.get(JSON.parse(Buffer.from(idToken.split('.')[0], 'base64')).kid);
-      if (!key) throw new Error('Key not found');
-      const { payload } = await JWS.createVerify(key).verify(idToken);
-      const claims = JSON.parse(payload.toString());
+  try {
+    const { jwtVerify } = await __getJose();
+    const jwks = await __getAppleJWKS();
+    const { payload } = await jwtVerify(idToken, jwks, { issuer: APPLE_ISSUER });
+    const claims = payload || {};
 
-      if (!claims?.sub) return { ok: false, code: "apple/invalid-token" };
-      if (claims.iss !== APPLE_ISSUER) throw new Error('Invalid issuer');
-      if (claims.aud !== audience) throw new Error('Invalid audience');
+    if (!claims.sub) return { ok: false, code: "apple/invalid-token" };
 
-      return {
-        ok: true,
-        data: {
-          sub: claims.sub,
-          email: claims.email || null,
-          email_verified: claims.email_verified ?? null,
-        },
-      };
-    } catch (err) {
-      lastError = err;
-    }
+    const audOk = audiences.includes(claims.aud);
+    if (!audOk) return { ok: false, code: "apple/verify-failed", error: "Invalid audience" };
+
+    return {
+      ok: true,
+      data: {
+        sub: claims.sub,
+        email: claims.email || null,
+        email_verified: claims.email_verified ?? null,
+      },
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      code: "apple/verify-failed",
+      error: err?.message || String(err),
+    };
   }
-
-  return {
-    ok: false,
-    code: "apple/verify-failed",
-    error: lastError?.message || String(lastError),
-  };
 }
 
 async function upsertAuthToken(user) {
@@ -179,7 +169,11 @@ exports.signin = async (req, res) => {
   try {
     const { id_token, platform, device_token, app_version } = value;
 
-    const verified = await verifyAppleIdToken({ idToken: id_token, platform });
+    let verified = await verifyAppleIdToken({ idToken: id_token, platform });
+    if (!verified.ok) {
+      const tryPlatform = platform === "ios" ? "android" : "ios";
+      verified = await verifyAppleIdToken({ idToken: id_token, platform: tryPlatform });
+    }
     if (!verified.ok) {
       return res.json({ status: false, code: 401, message: verified.code, error: verified.error });
     }
