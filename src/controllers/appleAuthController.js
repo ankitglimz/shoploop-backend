@@ -1,6 +1,6 @@
 const jwt = require("jsonwebtoken");
 const Joi = require("joi");
-const { createRemoteJWKSet, jwtVerify } = require("jose");
+const { JWK, JWS } = require("node-jose");
 
 const userRepository = require("../repositories/userRepository");
 const uniqueGenerator = require("../utils/uniqueGenerator");
@@ -9,54 +9,80 @@ const { ensureEndpointArn } = require("../utils/pushService");
 const viewerRepository = require("../repositories/viewerRepository");
 
 const APPLE_ISSUER = "https://appleid.apple.com";
-const appleJwks = createRemoteJWKSet(new URL(`${APPLE_ISSUER}/auth/keys`));
+let appleJwks = null;
 
-function getAudienceForPlatform(platform) {
+async function loadAppleJWKS() {
+  const https = require("https");
+  const response = await new Promise((resolve, reject) => {
+    https.get(`${APPLE_ISSUER}/auth/keys`, (res) => {
+      let data = "";
+      res.on("data", chunk => data += chunk);
+      res.on("end", () => {
+        try {
+          resolve(JSON.parse(data));
+        } catch (e) {
+          reject(e);
+        }
+      });
+    }).on("error", reject);
+  });
+  appleJwks = await JWK.asKeyStore(response);
+}
+loadAppleJWKS();
+
+function getAudiencesForPlatform(platform) {
+  const ids = [];
   if (platform === "ios") {
-    return (
-      process.env.APPLE_CLIENT_ID_IOS ||
-      process.env.APPLE_BUNDLE_ID ||
-      process.env.APPLE_CLIENT_ID ||
-      null
-    );
+    // For native iOS, Apple sets aud to the app's Bundle ID
+    if (process.env.APPLE_BUNDLE_ID) ids.push(process.env.APPLE_BUNDLE_ID);
+    if (process.env.APPLE_CLIENT_ID_IOS) ids.push(process.env.APPLE_CLIENT_ID_IOS);
+    if (process.env.APPLE_CLIENT_ID) ids.push(process.env.APPLE_CLIENT_ID);
+  } else {
+    // For Android/web, use the Services ID (Web Client ID)
+    if (process.env.APPLE_SERVICE_ID) ids.push(process.env.APPLE_SERVICE_ID);
+    if (process.env.APPLE_CLIENT_ID_ANDROID) ids.push(process.env.APPLE_CLIENT_ID_ANDROID);
+    if (process.env.APPLE_CLIENT_ID) ids.push(process.env.APPLE_CLIENT_ID);
   }
-  return (
-    process.env.APPLE_CLIENT_ID_ANDROID ||
-    process.env.APPLE_SERVICE_ID ||
-    process.env.APPLE_CLIENT_ID ||
-    null
-  );
+  // de-duplicate while preserving order
+  return [...new Set(ids)];
 }
 
 async function verifyAppleIdToken({ idToken, platform }) {
-  const audience = getAudienceForPlatform(platform);
-  if (!audience) {
+  const audiences = getAudiencesForPlatform(platform);
+  if (!audiences || audiences.length === 0) {
     return { ok: false, code: "env/missing-apple-client-id" };
   }
 
-  try {
-    const { payload } = await jwtVerify(idToken, appleJwks, {
-      issuer: APPLE_ISSUER,
-      audience,
-    });
+  let lastError = null;
+  for (const audience of audiences) {
+    try {
+      const key = appleJwks.get(JSON.parse(Buffer.from(idToken.split('.')[0], 'base64')).kid);
+      if (!key) throw new Error('Key not found');
+      const { payload } = await JWS.createVerify(key).verify(idToken);
+      const claims = JSON.parse(payload.toString());
 
-    if (!payload?.sub) return { ok: false, code: "apple/invalid-token" };
+      if (!claims?.sub) return { ok: false, code: "apple/invalid-token" };
+      if (claims.iss !== APPLE_ISSUER) throw new Error('Invalid issuer');
+      if (claims.aud !== audience) throw new Error('Invalid audience');
 
-    return {
-      ok: true,
-      data: {
-        sub: payload.sub,
-        email: payload.email || null,
-        email_verified: payload.email_verified ?? null,
-      },
-    };
-  } catch (err) {
-    return {
-      ok: false,
-      code: "apple/verify-failed",
-      error: err?.message || String(err),
-    };
+      return {
+        ok: true,
+        data: {
+          sub: claims.sub,
+          email: claims.email || null,
+          email_verified: claims.email_verified ?? null,
+        },
+      };
+    } catch (err) {
+      lastError = err;
+    }
   }
+
+  return {
+    ok: false,
+    code: "apple/verify-failed",
+    error: lastError?.message || String(lastError),
+  };
 }
 
 async function upsertAuthToken(user) {
@@ -155,7 +181,7 @@ exports.signin = async (req, res) => {
 
     const verified = await verifyAppleIdToken({ idToken: id_token, platform });
     if (!verified.ok) {
-      return res.json({ status: false, code: 401, message: verified.code });
+      return res.json({ status: false, code: 401, message: verified.code, error: verified.error });
     }
 
     const { sub, email } = verified.data;
@@ -249,7 +275,7 @@ exports.link = async (req, res) => {
     }
 
     if (!verified.ok) {
-      return res.json({ status: false, code: 401, message: verified.code });
+      return res.json({ status: false, code: 401, message: verified.code, error: verified.error });
     }
 
     const { sub, email } = verified.data;
