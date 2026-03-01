@@ -7,6 +7,7 @@ const UserOTP = require("../models/user/userOTP");
 const UserAuth = require("../models/user/userAuth");
 const Wishlist = require("../models/wishlists/wishlist");
 const WishlistDetails = require("../models/wishlists/wishlist_details");
+const WishlistShares = require("../models/wishlists/wishlist_shares");
 const Viewers = require("../models/viewers/viewer");
 const Creators = require("../models/creator/creators");
 const Like = require("../models/likes/like");
@@ -22,6 +23,7 @@ const WatchHistory = require("../models/watchHistory/watchHistory")(
 );
 const fs = require("fs");
 const path = require("path");
+const crypto = require("crypto");
 const { uploadLocalFileMultipart } = require("../utils/s3Upload");
 const fsPromises = require("fs/promises");
 const { publicS3UrlProfile } = require("../utils/uploader");
@@ -463,8 +465,251 @@ class userRepository {
 
       return { ok: true, data: wishlist };
     } catch (error) {
-      await t.rollback();
       console.log(error);
+      return {
+        ok: false,
+        code: 500,
+        message: "Failed to create wishlist",
+        error: error.message,
+      };
+    }
+  }
+
+  async createOrRotateWishlistShare(uuid, wishlist_id) {
+    try {
+      const { user_id } = await this.findUserByUUID(uuid);
+      const wishlist = await Wishlist.findOne({
+        where: { wishlist_id, user_id, is_deleted: 0 },
+      });
+
+      if (!wishlist) {
+        return {
+          ok: false,
+          code: 404,
+          message: "Wishlist not found",
+        };
+      }
+
+      const share_token = crypto.randomBytes(24).toString("hex");
+
+      const existing = await WishlistShares.findOne({
+        where: { wishlist_id },
+      });
+
+      if (existing) {
+        await existing.update({
+          share_token,
+          is_active: 1,
+          created_by_uuid: uuid,
+        });
+      } else {
+        await WishlistShares.create({
+          wishlist_id,
+          share_token,
+          is_active: 1,
+          created_by_uuid: uuid,
+        });
+      }
+
+      const apiBase = process.env.API_BASE_URL;
+      const share_url = apiBase
+        ? `${apiBase}/api/open/wishlist/${share_token}`
+        : `/api/open/wishlist/${share_token}`;
+
+      return {
+        ok: true,
+        data: { wishlist_id, share_token, share_url },
+      };
+    } catch (error) {
+      console.error("Error in createOrRotateWishlistShare:", error);
+      return {
+        ok: false,
+        code: 500,
+        message: "Failed to create wishlist share",
+        error: error.message,
+      };
+    }
+  }
+
+  async getWishlistByShareToken(token) {
+    try {
+      const share = await WishlistShares.findOne({
+        where: { share_token: token, is_active: 1 },
+      });
+      if (!share) {
+        return {
+          ok: false,
+          code: 404,
+          message: "Shared wishlist not found",
+        };
+      }
+
+      const wishlist = await Wishlist.findOne({
+        where: { wishlist_id: share.wishlist_id, is_deleted: 0 },
+      });
+
+      if (!wishlist) {
+        return {
+          ok: false,
+          code: 404,
+          message: "Wishlist not found",
+        };
+      }
+
+      // Reuse existing list logic by querying wishlist items
+      const query = `WITH rows AS (
+        SELECT
+          w.wishlist_id,
+          w.wishlist_name,
+          w.user_id,
+          w.uuid,
+          w.created_at,
+          w.updated_at,
+          CASE
+            WHEN c.content_id IS NOT NULL THEN
+              json_build_object(
+                'content_id',            c.content_id,
+                'title',                 c.title,
+                'description',           c.description,
+                'thumbnail',             c.thumbnail,
+                'video',                 c.video,
+                'teaser',                c.teaser,
+                'creator_username',      cr.username,
+                'creator_first_name',    cr.first_name,
+                'creator_last_name',     cr.last_name,
+                'creator_profile_image', cr.profile_image,
+                'likes_count',          c.likes_count,
+                'comment_count',        c.comment_count,
+                'views_count',          c.views_count,
+                'is_paid',              c.is_paid,
+                'price',                p.price
+              )
+            ELSE NULL
+          END AS item
+        FROM wishlist w
+        LEFT JOIN wishlist_details wd
+          ON wd.wishlist_id = w.wishlist_id
+        AND wd.is_deleted = 0
+        LEFT JOIN content c
+          ON c.content_id = wd.content_id
+        AND c.is_deleted = 0
+        LEFT JOIN price_lists p
+          ON p.content_id = c.content_id
+        LEFT JOIN creator cr
+          ON cr.user_id = c.user_id
+        AND cr.is_deleted = 0
+        WHERE w.is_deleted = 0
+          AND w.wishlist_id = :wishlist_id
+      )
+      SELECT
+        wishlist_id,
+        wishlist_name,
+        user_id,
+        uuid,
+        created_at,
+        updated_at,
+        COUNT(*) FILTER (WHERE item IS NOT NULL) AS no_of_videos,
+        COALESCE(json_agg(item) FILTER (WHERE item IS NOT NULL), '[]'::json) AS items
+      FROM rows
+      GROUP BY wishlist_id, wishlist_name, user_id, uuid, created_at, updated_at;`;
+
+      const results = await sequelize.query(query, {
+        replacements: { wishlist_id: wishlist.wishlist_id },
+        type: sequelize.QueryTypes.SELECT,
+      });
+
+      return {
+        ok: true,
+        data: {
+          share_token: token,
+          wishlist: results?.[0] || null,
+        },
+      };
+    } catch (error) {
+      console.error("Error in getWishlistByShareToken:", error);
+      return {
+        ok: false,
+        code: 500,
+        message: "Failed to fetch shared wishlist",
+        error: error.message,
+      };
+    }
+  }
+
+  async addContentToSharedWishlist(uuid, token, content_id) {
+    try {
+      if (!uuid) {
+        return {
+          ok: false,
+          code: 401,
+          message: "uuid header missing",
+        };
+      }
+
+      const { user_id } = await this.findUserByUUID(uuid);
+      const share = await WishlistShares.findOne({
+        where: { share_token: token, is_active: 1 },
+      });
+
+      if (!share) {
+        return {
+          ok: false,
+          code: 404,
+          message: "Shared wishlist not found",
+        };
+      }
+
+      const wishlist = await Wishlist.findOne({
+        where: { wishlist_id: share.wishlist_id, is_deleted: 0 },
+      });
+      if (!wishlist) {
+        return { ok: false, code: 404, message: "Wishlist not found" };
+      }
+
+      // Ensure content exists
+      const content = await Content.findOne({
+        where: { content_id, is_deleted: 0 },
+      });
+      if (!content) {
+        return { ok: false, code: 404, message: "Content not found" };
+      }
+
+      // Enforced by DB unique constraint (wishlist_id, content_id)
+      const existing = await WishlistDetails.findOne({
+        where: {
+          wishlist_id: wishlist.wishlist_id,
+          content_id,
+          is_deleted: 0,
+        },
+      });
+      if (existing) {
+        return {
+          ok: true,
+          message: "Content already exists in wishlist.",
+          data: existing,
+        };
+      }
+
+      const result = await WishlistDetails.create({
+        uuid,
+        user_id,
+        wishlist_id: wishlist.wishlist_id,
+        content_id,
+      });
+
+      return {
+        ok: true,
+        message: "Content added to shared wishlist.",
+        data: result,
+      };
+    } catch (error) {
+      console.error("Error in addContentToSharedWishlist:", error);
+      return {
+        ok: false,
+        code: 500,
+        message: "Failed to add content to shared wishlist",
+        error: error.message,
+      };
     }
   }
 

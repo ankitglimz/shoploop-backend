@@ -27,7 +27,6 @@ const WishlistDetails = sequelize.define(
       },
       onUpdate: "CASCADE",
       onDelete: "CASCADE",
-      unique: "unique_user_content", // ✅ part of composite unique
     },
     uuid: {
       type: DataTypes.UUID,
@@ -48,7 +47,6 @@ const WishlistDetails = sequelize.define(
       },
       onUpdate: "CASCADE",
       onDelete: "CASCADE",
-      unique: "unique_user_content", // ✅ part of composite unique
     },
     is_deleted: {
       type: DataTypes.INTEGER,
@@ -72,7 +70,7 @@ const WishlistDetails = sequelize.define(
     indexes: [
       {
         unique: true,
-        fields: ["user_id", "content_id"], // ✅ enforce uniqueness at DB level
+        fields: ["wishlist_id", "content_id"],
       },
     ],
   }

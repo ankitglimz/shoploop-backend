@@ -181,6 +181,52 @@ components:
       required: [wishlist_name]
       properties:
         wishlist_name: { type: string }
+    WishlistShareCreateResponse:
+      type: object
+      properties:
+        status: { type: boolean }
+        code: { type: integer }
+        message: { type: string }
+        data:
+          type: object
+          properties:
+            wishlist_id: { type: integer }
+            share_token: { type: string }
+            share_url: { type: string }
+    SharedWishlistAddItemRequest:
+      type: object
+      required: [content_id]
+      properties:
+        content_id: { type: integer }
+    SellerCreateRequest:
+      type: object
+      required: [username]
+      properties:
+        username: { type: string }
+        first_name: { type: string, nullable: true }
+        last_name: { type: string, nullable: true }
+        email: { type: string, nullable: true }
+        business_name: { type: string, nullable: true }
+        website_url: { type: string, nullable: true }
+        bio: { type: string, nullable: true }
+        profile_image: { type: string, nullable: true }
+    SellerLeadSubmitRequest:
+      type: object
+      required: [full_name, brand_name]
+      properties:
+        full_name: { type: string }
+        brand_name: { type: string }
+        instagram_handle: { type: string, nullable: true }
+        email: { type: string, nullable: true }
+        phone_no: { type: string, nullable: true }
+        city_state: { type: string, nullable: true }
+        website: { type: string, nullable: true }
+        sell_as: { type: string, nullable: true }
+        sell_as_other: { type: string, nullable: true }
+        top_skus:
+          type: array
+          maxItems: 3
+          items: { type: string }
     LikeRequest:
       type: object
       required: [content_id]
@@ -1379,6 +1425,57 @@ components:
         status: { type: string, example: pending }
 
 paths:
+  /api/open/content/{contentId}:
+    get:
+      summary: Open content in web (redirect)
+      description: Public redirect endpoint suitable for in-app browser.
+      tags: [Open]
+      parameters:
+        - in: path
+          name: contentId
+          required: true
+          schema: { type: integer }
+        - in: query
+          name: t
+          required: false
+          schema: { type: integer }
+          description: teaser index
+      responses:
+        "302":
+          description: Redirect to frontend content URL
+        "404":
+          description: Content not found
+
+  /api/open/wishlist/{token}:
+    get:
+      summary: Open shared wishlist in web (redirect)
+      description: Public redirect endpoint suitable for in-app browser.
+      tags: [Open]
+      parameters:
+        - in: path
+          name: token
+          required: true
+          schema: { type: string }
+      responses:
+        "302":
+          description: Redirect to frontend shared wishlist URL
+
+  /api/open/seller/{sellerId}:
+    get:
+      summary: Open seller website (redirect)
+      description: Public redirect endpoint to seller's configured website_url.
+      tags: [Open]
+      parameters:
+        - in: path
+          name: sellerId
+          required: true
+          schema: { type: integer }
+      responses:
+        "302":
+          description: Redirect to seller website
+        "404":
+          description: Seller not found or website not set
+
   /api/check-auth:
     get:
       summary: Check authentication for a given auth_token and uuid
@@ -1565,6 +1662,177 @@ paths:
       responses:
         "200":
           description: Wishlist created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+
+
+  /api/seller/profile/create:
+    post:
+      summary: Create seller profile
+      tags: [Seller]
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SellerCreateRequest" }
+      responses:
+        "200":
+          description: Seller created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+
+  /api/seller/profile/getDetail:
+    get:
+      summary: Get current seller profile
+      tags: [Seller]
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      responses:
+        "200":
+          description: Seller detail
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+
+  /api/seller/profile/update:
+    put:
+      summary: Update seller profile
+      tags: [Seller]
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200":
+          description: Seller updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+
+  /api/seller/profile/getDetail/{sellerId}:
+    get:
+      summary: Get seller profile by id
+      tags: [Seller]
+      parameters:
+        - in: path
+          name: sellerId
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Seller detail
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+        "404":
+          description: Seller not found
+
+  /api/seller-leads/submit:
+    post:
+      summary: Submit seller onboarding lead (E-Marketing)
+      tags: [Seller Leads]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SellerLeadSubmitRequest" }
+      responses:
+        "200":
+          description: Lead created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+
+  /api/seller-leads:
+    get:
+      summary: List seller onboarding leads (E-Marketing)
+      tags: [Seller Leads]
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      parameters:
+        - in: query
+          name: page
+          required: false
+          schema: { type: integer, default: 1 }
+        - in: query
+          name: limit
+          required: false
+          schema: { type: integer, default: 20 }
+      responses:
+        "200":
+          description: Leads fetched
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+
+  /api/user/wishlist/{wishlist_id}/share:
+    post:
+      summary: Create/rotate a share link for a wishlist
+      tags: [Wishlist]
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      parameters:
+        - in: path
+          name: wishlist_id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Share token created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WishlistShareCreateResponse" }
+
+  /api/wishlist/shared/{token}:
+    get:
+      summary: Fetch a shared wishlist by token
+      tags: [Wishlist]
+      parameters:
+        - in: path
+          name: token
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Shared wishlist fetched
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiResponse" }
+
+  /api/wishlist/shared/{token}/items:
+    post:
+      summary: Add an item to a shared wishlist
+      tags: [Wishlist]
+      security:
+        - AuthTokenHeader: []
+          UUIDHeader: []
+      parameters:
+        - in: path
+          name: token
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SharedWishlistAddItemRequest" }
+      responses:
+        "200":
+          description: Item added
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiResponse" }

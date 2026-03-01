@@ -19,6 +19,8 @@ const blockController = require("../controllers/blockController");
 const reportController = require("../controllers/reportController");
 const applePaymentController = require("../controllers/applePaymentController");
 const walletController = require("../controllers/walletController");
+const sellerController = require("../controllers/sellerController");
+const sellerLeadController = require("../controllers/sellerLeadController");
 
 // Apple Payment Route
 router.post(
@@ -118,6 +120,11 @@ router.get(
   auth.authMiddleware,
   notificationController.getScheduledNotification
 );
+
+// Public open / redirect endpoints (for in-app browser)
+router.get("/open/content/:contentId", userController.openContent);
+router.get("/open/wishlist/:token", userController.openSharedWishlist);
+router.get("/open/seller/:sellerId", sellerController.openSellerWebsite);
 router.post(
   "/notifications/schedule/:id/cancel",
   auth.authMiddleware,
@@ -128,6 +135,27 @@ router.post(
   "/user/createWishlist",
   auth.authMiddleware,
   userController.createWishlist
+);
+
+// E-Marketing seller onboarding leads
+router.post("/seller-leads/submit", sellerLeadController.submitLead);
+router.get(
+  "/seller-leads",
+  auth.authMiddleware,
+  sellerLeadController.listLeads
+);
+
+// Shareable / collaborative wishlist
+router.post(
+  "/user/wishlist/:wishlist_id/share",
+  auth.authMiddleware,
+  userController.createWishlistShareLink
+);
+router.get("/wishlist/shared/:token", userController.getSharedWishlist);
+router.post(
+  "/wishlist/shared/:token/items",
+  auth.authMiddleware,
+  userController.addToSharedWishlist
 );
 router.get(
   "/user/getUserWishlist",
@@ -233,8 +261,42 @@ router.post(
   creatorController.createCreator
 );
 
+// Seller APIs (aliases of Creator APIs)
+router.post(
+  "/seller/create",
+  auth.authMiddleware,
+  creatorController.createCreator
+);
+
+// Seller Profile APIs (new Seller model)
+router.post(
+  "/seller/profile/create",
+  auth.authMiddleware,
+  sellerController.createSeller
+);
+router.get(
+  "/seller/profile/getDetail",
+  auth.authMiddleware,
+  sellerController.getSellerDetail
+);
+router.put(
+  "/seller/profile/update",
+  auth.authMiddleware,
+  sellerController.updateSeller
+);
+router.get(
+  "/seller/profile/getDetail/:sellerId",
+  sellerController.getSellerDetailById
+);
+
 router.get(
   "/creator/getDetail",
+  auth.authMiddleware,
+  creatorController.getCreatorDetail
+);
+
+router.get(
+  "/seller/getDetail",
   auth.authMiddleware,
   creatorController.getCreatorDetail
 );
@@ -244,8 +306,19 @@ router.get(
   creatorController.getCreatorDetailById
 );
 
+router.get(
+  "/seller/getDetail/:creatorId",
+  creatorController.getCreatorDetailById
+);
+
 router.put(
   "/creator/update",
+  auth.authMiddleware,
+  creatorController.updateCreator
+);
+
+router.put(
+  "/seller/update",
   auth.authMiddleware,
   creatorController.updateCreator
 );
@@ -268,6 +341,13 @@ router.post(
     });
     next();
   },
+  auth.authMiddleware,
+  fileUpload("content"),
+  creatorController.uploadContent
+);
+
+router.post(
+  "/seller/content/upload",
   auth.authMiddleware,
   fileUpload("content"),
   creatorController.uploadContent
@@ -301,8 +381,16 @@ router.delete(
 // Get content by ID
 router.get("/creator/content/:contentId", creatorController.getContentById);
 
+router.get("/seller/content/:contentId", creatorController.getContentById);
+
 router.delete(
   "/creator/content/:contentId",
+  auth.authMiddleware,
+  creatorController.deleteContent
+);
+
+router.delete(
+  "/seller/content/:contentId",
   auth.authMiddleware,
   creatorController.deleteContent
 );
@@ -312,6 +400,12 @@ router.get("/content", creatorController.getAllContent);
 
 router.get(
   "/creator/content",
+  auth.authMiddleware,
+  creatorController.getCreatorContent
+);
+
+router.get(
+  "/seller/content",
   auth.authMiddleware,
   creatorController.getCreatorContent
 );

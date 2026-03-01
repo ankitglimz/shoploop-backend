@@ -53,6 +53,177 @@ exports.checkAuthentication = async (req, res) => {
     });
   }
 };
+
+exports.createWishlistShareLink = async (req, res) => {
+  try {
+    const uuid = req.headers["uuid"];
+    const { wishlist_id } = req.params;
+
+    if (!wishlist_id) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: "wishlist_id is required",
+      });
+    }
+
+    const result = await userRepository.createOrRotateWishlistShare(
+      uuid,
+      Number(wishlist_id)
+    );
+
+    if (!result.ok) {
+      return res.status(result.code || 500).json({
+        status: false,
+        code: result.code || 500,
+        message: result.message,
+        error: result.error,
+      });
+    }
+
+    return res.status(200).json({
+      status: true,
+      code: 200,
+      data: result.data,
+      message: "Wishlist share link generated successfully",
+    });
+  } catch (error) {
+    logger.logError("Error in createWishlistShareLink:", error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: "Failed to generate wishlist share link",
+    });
+  }
+};
+
+exports.getSharedWishlist = async (req, res) => {
+  try {
+    const { token } = req.params;
+    if (!token) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: "token is required",
+      });
+    }
+
+    const result = await userRepository.getWishlistByShareToken(String(token));
+    if (!result.ok) {
+      return res.status(result.code || 500).json({
+        status: false,
+        code: result.code || 500,
+        message: result.message,
+        error: result.error,
+      });
+    }
+
+    return res.status(200).json({
+      status: true,
+      code: 200,
+      data: result.data,
+      message: "Shared wishlist fetched successfully",
+    });
+  } catch (error) {
+    logger.logError("Error in getSharedWishlist:", error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: "Failed to fetch shared wishlist",
+    });
+  }
+};
+
+exports.addToSharedWishlist = async (req, res) => {
+  try {
+    const uuid = req.headers["uuid"];
+    const { token } = req.params;
+    const { content_id } = req.body;
+
+    if (!token) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: "token is required",
+      });
+    }
+
+    if (!content_id) {
+      return res.status(400).json({
+        status: false,
+        code: 400,
+        message: "content_id is required",
+      });
+    }
+
+    const result = await userRepository.addContentToSharedWishlist(
+      uuid,
+      String(token),
+      Number(content_id)
+    );
+
+    if (!result.ok) {
+      return res.status(result.code || 500).json({
+        status: false,
+        code: result.code || 500,
+        message: result.message,
+        error: result.error,
+      });
+    }
+
+    return res.status(200).json({
+      status: true,
+      code: 200,
+      data: result.data,
+      message: result.message,
+    });
+  } catch (error) {
+    logger.logError("Error in addToSharedWishlist:", error);
+    return res.status(500).json({
+      status: false,
+      code: 500,
+      message: "Failed to add to shared wishlist",
+    });
+  }
+};
+
+exports.openContent = async (req, res) => {
+  try {
+    const { contentId } = req.params;
+    if (!contentId) return res.status(400).send("contentId is required");
+
+    const content = await Content.findOne({ where: { content_id: contentId } });
+    if (!content) return res.status(404).send("Content not found");
+
+    const slug = content.title
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9\s-]/g, "")
+      .replace(/\s+/g, "-");
+
+    const baseUrl = process.env.FRONTEND_BASE_URL || "https://www.glimznow.com";
+    const t = req.query.t !== undefined && req.query.t !== null ? req.query.t : 0;
+    const target = `${baseUrl}/video/${slug}?t=${t}`;
+    return res.redirect(302, target);
+  } catch (error) {
+    logger.logError("Error in openContent:", error);
+    return res.status(500).send("Failed to open content");
+  }
+};
+
+exports.openSharedWishlist = async (req, res) => {
+  try {
+    const { token } = req.params;
+    if (!token) return res.status(400).send("token is required");
+
+    const baseUrl = process.env.FRONTEND_BASE_URL || "https://www.glimznow.com";
+    const target = `${baseUrl}/wishlist/shared/${encodeURIComponent(token)}`;
+    return res.redirect(302, target);
+  } catch (error) {
+    logger.logError("Error in openSharedWishlist:", error);
+    return res.status(500).send("Failed to open shared wishlist");
+  }
+};
 exports.login = async (req, res) => {
   const data = req.body;
   const { error } = userValidation.userSchema.validate(data);
@@ -1152,19 +1323,25 @@ exports.addShare = async (req, res) => {
 exports.getContentShareLink = async (req, res) => {
   try {
     const uuid = req.headers["uuid"];
-    const { contentId, teaser_index } = req.body; // type: 'content', 'creator', 'wishlist'
-    console.log("contentId and teaserIndex in getShareLink:", id, teaser_index);
+    const { contentId, teaser_index } = req.body;
 
-    if (!id || !type) {
+    if (!contentId) {
       return res.status(400).json({
         status: false,
         code: 400,
-        message: "ID and teaserIndex are required",
+        message: "contentId is required",
       });
     }
     const content = await Content.findOne({
       where: { content_id: contentId },
     });
+    if (!content) {
+      return res.status(404).json({
+        status: false,
+        code: 404,
+        message: "Content not found",
+      });
+    }
     const slug = content.title
       .toLowerCase()
       .trim()
@@ -1175,8 +1352,9 @@ exports.getContentShareLink = async (req, res) => {
 
     // Generate Link
     // You might want to move the base URL to an environment variable
-    const baseUrl = "https://www.glimznow.com";
-    let link = `${baseUrl}/video/${slug}?t=${teaser_index}`;
+    const baseUrl = process.env.FRONTEND_BASE_URL || "https://www.glimznow.com";
+    const t = teaser_index !== undefined && teaser_index !== null ? teaser_index : 0;
+    let link = `${baseUrl}/video/${slug}?t=${t}`;
 
     return res.status(200).json({
       status: true,
